@@ -1,0 +1,120 @@
+{
+  "id": "sharp-4sc00as1",
+  "display_name": "Sharp 4S-C00AS1",
+  "capabilities": {
+    "decoders": {
+      "mpeg2": ["1920x1080@30"],
+      "h264":  ["1920x1080@60"],
+      "hevc":  ["3840x2160@60"]
+    }
+  },
+  "startup_mode_nvram": true,
+  "compositor": {
+    "socket": "wayland-augma",
+    "renderer": "pixman",
+    "drm_devices": "/dev/dri/card0",
+    "libseat_backend": "seatd",
+    "output_mode": "1920x1080@60",
+    "render_format": "ARGB8888",
+    "allow_opaque_fallback": false,
+    "xkb": { "layout": "us" },
+    "repeat_rate": 25,
+    "repeat_delay": 400,
+    "dev_bindings": false
+  },
+  "keymap": "sharp-4sc00as1",
+  "remote": {
+    "id": "sharp-4sc00as1",
+    "name": "SHARP 4K TUNER 純正リモコン",
+    "numpad": "jp12",
+    "labels": {
+      "ok": "決定",
+      "back": "戻る",
+      "exit": "終了",
+      "menu": "ホーム",
+      "tools": "ツール",
+      "epg": "番組表",
+      "info": "番組情報",
+      "display": "画面表示",
+      "ch_step": "選局",
+      "data": "d データ",
+      "direct_input": "3桁入力",
+      "subtitle": "字幕",
+      "audio_track": "音声切換",
+      "output_reset": "出力リセット/HDMI",
+      "colors": "青赤緑黄"
+    }
+  },
+  "databroadcast": {
+    "adapter": "auto",
+    "socket": "/run/augma/databroadcast.sock"
+  },
+  "osd": {
+    "surface": "layer-shell",
+    "overscan_inset_pct": 0.0,
+    "max_fps": 30
+  },
+  "players": [
+    {
+      "name": "uhd-tlv",
+      "types": ["BS4K", "CS4K", "GR", "GR-ALT", "BS", "CS"],
+      "adapter": "xcode6",
+      "argv": [
+        "xcode6-player",
+        "--resident",
+        "--hdr",
+        "${hdr}",
+        "--bpc",
+        "${bpc}"
+      ],
+      "input": "player-url",
+      "resident": true,
+      "formats": ["tlv", "ts"],
+      "stop_timeout_ms": 4000
+    }
+  ],
+  "device": {
+    "modules": [
+      {
+        "module": "xcode6-hdmi",
+        "sysfs_dir": "/sys/devices/platform/soc/ffee0000.hdmi"
+      },
+      {
+        "module": "xcode6-antenna",
+        "mode_path": "/sys/bus/platform/devices/ffeef450.frontpanel/antenna_power_mode",
+        "short_path": "/sys/bus/platform/devices/ffeef450.frontpanel/antenna_short",
+        "options": [
+          { "id": "0", "label": "切" },
+          { "id": "1", "label": "入" },
+          { "id": "2", "label": "オート" }
+        ]
+      },
+      {
+        "module": "xcode6-led",
+        "path": "/sys/bus/platform/devices/ffeef450.frontpanel/power_led",
+        "normal_label": "電源ランプ（通常時）",
+        "standby_label": "電源ランプ（待機時）",
+        "normal": "green",
+        "standby": "red",
+        "options": [
+          { "id": "off", "label": "消灯", "value": 0 },
+          { "id": "red", "label": "赤", "value": 1 },
+          { "id": "green", "label": "緑", "value": 16 }
+        ]
+      },
+      { "module": "pcsc", "reader_match": "XCode6 ACAS" },
+      { "module": "procinfo" },
+      {
+        "module": "ota",
+        "manifest_url": "https://augma.huggy.moe/ota/sharp-4sc00as1/manifest.json",
+        "status_cmd": "augma-ota status",
+        "check_cmd": "augma-ota check",
+        "apply_cmd": "augma-ota apply"
+      }
+    ]
+  },
+  "ui": {
+    "autoplay": true,
+    "transitions": false
+  }
+}

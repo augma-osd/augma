@@ -1,0 +1,14 @@
+option('compositor', type : 'feature', value : 'auto',
+  description : 'Build augma-compositor (wlroots 0.15/0.16, Linux only)')
+option('wayland', type : 'feature', value : 'auto',
+  description : 'Build the Wayland front-end of augma-osd (disabled => preview-only build, e.g. macOS)')
+option('platforms', type : 'array', choices : ['xcode6'], value : [],
+  description : 'Platform adapter modules compiled into augma-osd (Linux only)')
+option('curl', type : 'feature', value : 'auto',
+  description : 'libcurl: mirakurun TvBackend + stream pump')
+option('pcsc', type : 'feature', value : 'auto',
+  description : 'libpcsclite: generic PC/SC smartcard device module')
+option('default_profile', type : 'string', value : 'generic',
+  description : 'Default profile name when config.json omits profile')
+option('default_state_dir', type : 'string', value : '/var/lib/augma',
+  description : 'Default persistent state directory')

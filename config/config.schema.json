@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Augma Configuration",
+  "type": "object",
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "profile": { "type": "string" },
+    "profile_overrides": { "type": "object" },
+    "keymap": { "type": ["string", "null"] },
+    "theme": { "type": "string", "default": "sao" },
+    "locale": { "type": "string", "enum": ["ja", "en"], "default": "ja" },
+    "fonts": {
+      "type": "object",
+      "properties": {
+        "ui": { "type": "string" }
+      }
+    },
+    "state_dir": { "type": "string", "default": "/var/lib/augma" },
+    "tv": {
+      "type": "object",
+      "properties": {
+        "adapter": { "type": "string", "enum": ["mirakurun", "mock"] },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "url"],
+            "properties": {
+              "name": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        },
+        "endpoint": { "type": "string" },
+        "priority": { "type": "integer", "default": 0 },
+        "decode": { "type": "boolean", "default": true },
+        "channel_types": { "type": "array", "items": { "type": "string" } },
+        "service_types": { "type": "array", "items": { "type": "integer" } },
+        "timeout_ms": { "type": "integer", "minimum": 500 },
+        "epg_refresh_s": { "type": "integer", "minimum": 10 }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "properties": {
+        "banner_timeout_ms": { "type": "integer", "minimum": 0 },
+        "zap_timeout_ms": { "type": "integer", "minimum": 500 },
+        "alert_timeout_ms": { "type": "integer", "minimum": 500 },
+        "repeat_hz": { "type": "integer", "minimum": 1, "maximum": 60 },
+        "power_action": { "type": "string", "enum": ["standby", "none"] },
+        "autoplay": { "type": "boolean" }
+      }
+    },
+    "plugins": { "type": "array", "items": { "type": "object" } }
+  }
+}

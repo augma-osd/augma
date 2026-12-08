@@ -1,0 +1,59 @@
+{
+  "id": "preview",
+  "display_name": "Augma Headless Preview",
+  "keymap": "default",
+  "remote": {
+    "id": "sharp-4sc00as1",
+    "name": "SHARP 4K TUNER 純正リモコン",
+    "numpad": "jp12",
+    "labels": {
+      "ok": "決定",
+      "back": "戻る",
+      "exit": "終了",
+      "menu": "ホーム",
+      "tools": "ツール",
+      "epg": "番組表",
+      "info": "番組情報",
+      "display": "画面表示",
+      "ch_step": "選局",
+      "data": "d データ",
+      "direct_input": "3桁入力",
+      "subtitle": "字幕",
+      "audio_track": "音声切換",
+      "output_reset": "出力リセット/HDMI",
+      "colors": "青赤緑黄"
+    }
+  },
+  "databroadcast": {
+    "adapter": "none"
+  },
+  "osd": {
+    "surface": "auto",
+    "overscan_inset_pct": 0.0,
+    "max_fps": 30
+  },
+  "tv": {
+    "adapter": "mock",
+    "endpoints": [
+      { "name": "home", "url": "http://127.0.0.1:40772" },
+      { "name": "backup", "url": "http://192.0.2.2:40772" }
+    ],
+    "endpoint": "home",
+    "channel_types": ["GR", "BS", "CS", "BS4K"]
+  },
+  "players": [
+    {
+      "name": "preview-noop",
+      "adapter": "noop",
+      "formats": ["tlv", "ts"]
+    }
+  ],
+  "device": {
+    "modules": [
+      { "module": "mock" }
+    ]
+  },
+  "ui": {
+    "autoplay": false
+  }
+}

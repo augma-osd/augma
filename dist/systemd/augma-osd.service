@@ -1,0 +1,19 @@
+[Unit]
+Description=Augma TV OSD
+BindsTo=augma-compositor.service
+After=augma-compositor.service network.target pcscd.service
+
+[Service]
+CPUAffinity=0
+Nice=5
+Environment=XDG_RUNTIME_DIR=/run/augma
+Environment=WAYLAND_DISPLAY=wayland-augma
+StateDirectory=augma
+ExecStart=/usr/bin/augma-osd --config /etc/augma/config.json
+Restart=always
+RestartSec=1
+KillMode=mixed
+TimeoutStopSec=8
+
+[Install]
+WantedBy=multi-user.target

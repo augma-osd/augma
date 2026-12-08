@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "profile": "sharp-4sc00as1",
+  "profile_overrides": {},
+  "keymap": null,
+  "theme": "sao",
+  "color_scheme": "light",
+  "locale": "ja",
+  "fonts": {
+    "ui": "Kosugi Maru, Rounded M+ 1m for ARIB, Noto Sans CJK JP, IPAPGothic, WenQuanYi Zen Hei, DejaVu Sans"
+  },
+  "state_dir": "/var/lib/augma",
+  "tv": {
+    "adapter": "mirakurun",
+    "endpoints": [
+      { "name": "local", "url": "http://127.0.0.1:40772" }
+    ],
+    "endpoint": "local",
+    "priority": 0,
+    "decode": true,
+    "channel_types": ["GR", "BS", "CS", "BS4K"],
+    "service_types": [1, 173],
+    "timeout_ms": 5000,
+    "epg_refresh_s": 120
+  },
+  "ui": {
+    "banner_timeout_ms": 4000,
+    "zap_timeout_ms": 1800,
+    "direct_timeout_ms": 3500,
+    "alert_timeout_ms": 3500,
+    "repeat_hz": 12,
+    "power_action": "standby",
+    "autoplay": true,
+    "zap_mode": "jp12",
+    "color_bands": {
+      "BLUE": "GR",
+      "RED": "BS",
+      "GREEN": "CS",
+      "YELLOW": "BS4K"
+    }
+  },
+  "plugins": []
+}

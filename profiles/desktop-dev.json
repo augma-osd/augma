@@ -1,0 +1,66 @@
+{
+  "id": "desktop-dev",
+  "display_name": "Desktop Dev",
+  "compositor": {
+    "socket": "wayland-augma-dev",
+    "renderer": "pixman",
+    "output_mode": "preferred",
+    "render_format": "ARGB8888",
+    "allow_opaque_fallback": false,
+    "xkb": { "layout": "us" },
+    "repeat_rate": 25,
+    "repeat_delay": 400,
+    "dev_bindings": true
+  },
+  "keymap": "default",
+  "remote": {
+    "id": "pc-keyboard",
+    "name": "PC キーボード",
+    "numpad": "jp12",
+    "labels": {
+      "ok": "Enter",
+      "back": "BS",
+      "exit": "Esc",
+      "menu": "M",
+      "tools": "T",
+      "epg": "G",
+      "info": "I",
+      "ch_step": "PgUp/Dn",
+      "data": "F9",
+      "direct_input": "D",
+      "subtitle": "S",
+      "audio_track": "A",
+      "band": "F5–F8/B",
+      "colors": "F1–F4"
+    }
+  },
+  "databroadcast": {
+    "adapter": "auto",
+    "socket": "/run/augma/databroadcast.sock",
+    "argv": ["augma-databroadcast"]
+  },
+  "osd": {
+    "surface": "auto",
+    "overscan_inset_pct": 0.0,
+    "max_fps": 30
+  },
+  "players": [
+    {
+      "name": "mpv-ts",
+      "adapter": "exec",
+      "formats": ["ts"],
+      "argv": ["mpv", "--no-terminal", "--fs", "-"],
+      "input": "stdin",
+      "stop_timeout_ms": 3000
+    }
+  ],
+  "device": {
+    "modules": [
+      { "module": "mock" },
+      { "module": "procinfo" }
+    ]
+  },
+  "ui": {
+    "autoplay": false
+  }
+}

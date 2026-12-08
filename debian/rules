@@ -1,0 +1,23 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+DEB_HOST_GNU_TYPE ?= $(shell dpkg-architecture -qDEB_HOST_GNU_TYPE)
+
+PLATFORMS :=
+DEFAULT_PROFILE := generic
+ifneq (,$(filter $(DEB_HOST_ARCH),armhf armel))
+  PLATFORMS := xcode6
+  DEFAULT_PROFILE := sharp-4sc00as1
+endif
+
+%:
+	dh $@ --buildsystem=meson
+
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		-Dplatforms=$(PLATFORMS) \
+		-Ddefault_profile=$(DEFAULT_PROFILE)
+	meson configure obj-$(DEB_HOST_GNU_TYPE) --buildtype=release
+
+override_dh_auto_test:
+	# Preview / Wayland runtime tests require live render environment; skip in chroot builds.

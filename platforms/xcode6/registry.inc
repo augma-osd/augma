@@ -1,0 +1,5 @@
+AUGMA_REGISTER_PLAYER(augma_player_xcode6)
+AUGMA_REGISTER_DEVICE_MODULE(augma_devmod_xcode6_hdmi)
+AUGMA_REGISTER_DEVICE_MODULE(augma_devmod_xcode6_antenna)
+AUGMA_REGISTER_DEVICE_MODULE(augma_devmod_xcode6_led)
+AUGMA_REGISTER_SYSTEM(augma_system_xcode6)
