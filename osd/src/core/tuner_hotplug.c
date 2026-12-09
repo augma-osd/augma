@@ -1277,27 +1277,86 @@ int augma_tuner_hotplug_sync(const char *tv_endpoint,
     return 0;
 }
 
+#include "core/loop.h"
+#include <string.h>
+
+static AugmaTunerEntry g_mock_tuners[3] = {
+    { "ISDB-S/S3-0", "Integrated 4K Satellite Tuner", "/dev/dvb/adapter0", "BS, CS, BS4K", 0, true,  true, true },
+    { "USB-Tuner-1", "USB ISDB-T Terrestrial Tuner",  "/dev/dvb/adapter1", "GR",           1, true,  true, true },
+    { "USB-Tuner-2", "USB Multi-Band Hybrid Tuner",   "/dev/dvb/adapter2", "GR, BS, CS",   2, false, true, false },
+};
+static const size_t g_mock_tuner_count = 3;
+
+static const AugmaScanChannelEntry g_mock_scan_chs[7] = {
+    { "ch13", "473 MHz", "テスト総合1",   "26.8 dB", true },
+    { "ch14", "479 MHz", "テストEテレ",   "26.4 dB", true },
+    { "ch15", "485 MHz", "テスト放送1",   "25.4 dB", true },
+    { "ch16", "491 MHz", "テレビテスト",  "25.3 dB", true },
+    { "ch18", "503 MHz", "サンテスト1",   "23.2 dB", true },
+    { "ch24", "539 MHz", "メトロTV1",     "26.9 dB", true },
+    { "ch26", "551 MHz", "テスト教育",    "17.1 dB", true },
+};
+static const size_t g_mock_scan_ch_count = 7;
+static bool g_mock_scanning = false;
+static bool g_mock_scan_done_pending = false;
+static uint64_t g_mock_scan_start_ms = 0;
+
+static void mock_scan_advance(void) {
+    if (!g_mock_scanning) return;
+    uint64_t now = augma_monotonic_ms();
+    uint64_t elapsed = (now > g_mock_scan_start_ms) ? (now - g_mock_scan_start_ms) : 0;
+    if (elapsed >= 2800) {
+        g_mock_scanning = false;
+        g_mock_scan_done_pending = true;
+    }
+}
+
 size_t augma_tuner_list_entries(const char *tv_endpoint,
                                 AugmaTunerEntry *out,
                                 size_t max_out) {
     (void)tv_endpoint;
-    (void)out;
-    (void)max_out;
-    return 0;
+    if (!out || max_out == 0) return g_mock_tuner_count;
+    size_t n = g_mock_tuner_count < max_out ? g_mock_tuner_count : max_out;
+    for (size_t i = 0; i < n; i++) out[i] = g_mock_tuners[i];
+    return n;
 }
 bool augma_tuner_toggle_enabled(const char *tv_endpoint, const char *name) {
     (void)tv_endpoint;
-    (void)name;
+    if (!name) return false;
+    for (size_t i = 0; i < g_mock_tuner_count; i++) {
+        if (strcmp(g_mock_tuners[i].name, name) == 0) {
+            g_mock_tuners[i].enabled = !g_mock_tuners[i].enabled;
+            return true;
+        }
+    }
     return false;
 }
 bool augma_tuner_toggle_udev_pin(const char *tv_endpoint, const char *name) {
     (void)tv_endpoint;
-    (void)name;
+    if (!name) return false;
+    for (size_t i = 0; i < g_mock_tuner_count; i++) {
+        if (strcmp(g_mock_tuners[i].name, name) == 0) {
+            g_mock_tuners[i].pinned = !g_mock_tuners[i].pinned;
+            return true;
+        }
+    }
     return false;
 }
 void augma_tuner_format_summary(const char *tv_endpoint, char *out, size_t out_cap) {
     (void)tv_endpoint;
-    if (out && out_cap > 0) augma_strlcpy(out, "MockTuner-GR/BS/CS/BS4K", out_cap);
+    if (!out || out_cap == 0) return;
+    size_t pos = 0;
+    out[0] = '\0';
+    for (size_t i = 0; i < g_mock_tuner_count; i++) {
+        if (!g_mock_tuners[i].enabled) continue;
+        int w = snprintf(out + pos, out_cap - pos, "%s%s [%s]",
+                         pos > 0 ? "  •  " : "",
+                         g_mock_tuners[i].name,
+                         g_mock_tuners[i].types);
+        if (w < 0 || (size_t)w >= out_cap - pos) break;
+        pos += (size_t)w;
+    }
+    if (pos == 0) augma_strlcpy(out, "MockTuner (Disabled)", out_cap);
 }
 bool augma_tuner_scan_gr_async(const char *tv_endpoint,
                                bool only_if_missing,
@@ -1307,29 +1366,61 @@ bool augma_tuner_scan_gr_async(const char *tv_endpoint,
     (void)only_if_missing;
     (void)replace_existing;
     (void)adapter_override;
-    return false;
+    g_mock_scanning = true;
+    g_mock_scan_done_pending = false;
+    g_mock_scan_start_ms = augma_monotonic_ms();
+    return true;
 }
-void augma_tuner_scan_cancel(void) {}
+void augma_tuner_scan_cancel(void) {
+    g_mock_scanning = false;
+    g_mock_scan_done_pending = false;
+}
 void augma_tuner_scan_status(bool *out_running,
                              char *out_cur_ch, size_t cur_ch_sz,
                              int *out_pct, int *out_eta_s,
                              int *out_locked_count,
                              char *out_found_list, size_t found_sz) {
-    if (out_running) *out_running = false;
-    if (out_cur_ch && cur_ch_sz > 0) out_cur_ch[0] = '\0';
-    if (out_pct) *out_pct = 0;
-    if (out_eta_s) *out_eta_s = 0;
-    if (out_locked_count) *out_locked_count = 0;
+    mock_scan_advance();
+    uint64_t now = augma_monotonic_ms();
+    uint64_t elapsed = (now > g_mock_scan_start_ms) ? (now - g_mock_scan_start_ms) : 0;
+    size_t unlocked = g_mock_scanning ? (size_t)(elapsed / 400) : g_mock_scan_ch_count;
+    if (unlocked > g_mock_scan_ch_count) unlocked = g_mock_scan_ch_count;
+    int pct = g_mock_scanning ? (int)((elapsed * 100) / 2800) : 100;
+    if (pct > 100) pct = 100;
+    int eta = g_mock_scanning ? (int)((2800 - (elapsed < 2800 ? elapsed : 2800) + 999) / 1000) : 0;
+
+    if (out_running) *out_running = g_mock_scanning;
+    if (out_cur_ch && cur_ch_sz > 0) {
+        if (g_mock_scanning && unlocked < g_mock_scan_ch_count) {
+            snprintf(out_cur_ch, cur_ch_sz, "%s (%s)",
+                     g_mock_scan_chs[unlocked].ch_label,
+                     g_mock_scan_chs[unlocked].freq_label);
+        } else {
+            augma_strlcpy(out_cur_ch, "ch27 (557 MHz)", cur_ch_sz);
+        }
+    }
+    if (out_pct) *out_pct = pct;
+    if (out_eta_s) *out_eta_s = eta;
+    if (out_locked_count) *out_locked_count = (int)unlocked;
     if (out_found_list && found_sz > 0) out_found_list[0] = '\0';
 }
 bool augma_tuner_scan_poll_result(int *out_added_channels, int *out_locked_channels) {
-    (void)out_added_channels;
-    (void)out_locked_channels;
-    return false;
+    mock_scan_advance();
+    if (!g_mock_scan_done_pending) return false;
+    g_mock_scan_done_pending = false;
+    if (out_added_channels) *out_added_channels = 2;
+    if (out_locked_channels) *out_locked_channels = (int)g_mock_scan_ch_count;
+    return true;
 }
 size_t augma_tuner_scan_get_items(AugmaScanChannelEntry *out, size_t max_out) {
-    (void)out;
-    (void)max_out;
-    return 0;
+    mock_scan_advance();
+    uint64_t now = augma_monotonic_ms();
+    uint64_t elapsed = (now > g_mock_scan_start_ms) ? (now - g_mock_scan_start_ms) : 0;
+    size_t unlocked = g_mock_scanning ? (size_t)(elapsed / 400) : g_mock_scan_ch_count;
+    if (unlocked > g_mock_scan_ch_count) unlocked = g_mock_scan_ch_count;
+    if (!out || max_out == 0) return unlocked;
+    size_t n = unlocked < max_out ? unlocked : max_out;
+    for (size_t i = 0; i < n; i++) out[i] = g_mock_scan_chs[i];
+    return n;
 }
 #endif

@@ -451,7 +451,7 @@ static cairo_surface_t *make_demo_station_logo(void) {
     cairo_select_font_face(cr, "sans-serif", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
     cairo_set_font_size(cr, 18.0);
     cairo_move_to(cr, 50.0, 24.0);
-    cairo_show_text(cr, "NHK");
+    cairo_show_text(cr, "PUB");
     cairo_set_font_size(cr, 34.0);
     cairo_move_to(cr, 30.0, 60.0);
     cairo_show_text(cr, "BS4K");
@@ -795,13 +795,13 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
         augma_ui_action(ui, model, ACT_RIGHT, false, t0);
         augma_ui_action(ui, model, ACT_OK, false, t0); /* Step 1 -> Step 2 (Scan) */
         static const AugmaScanChannelEntry sample_chs[7] = {
-            { "ch13", "473 MHz", "NHKEテレ1大阪", "26.8 dB", true },
-            { "ch14", "479 MHz", "読売テレビ1",    "26.4 dB", true },
-            { "ch15", "485 MHz", "ABCテレビ1",     "25.4 dB", true },
-            { "ch16", "491 MHz", "MBS",            "25.3 dB", true },
-            { "ch18", "503 MHz", "テレビ大阪1",    "23.2 dB", true },
-            { "ch24", "539 MHz", "NHK総合1大阪",   "26.9 dB", true },
-            { "ch26", "551 MHz", "サンテレビ1",    "17.1 dB", true },
+            { "ch13", "473 MHz", "テストEテレ",   "26.8 dB", true },
+            { "ch14", "479 MHz", "テスト放送1",   "26.4 dB", true },
+            { "ch15", "485 MHz", "テレビテスト",  "25.4 dB", true },
+            { "ch16", "491 MHz", "サンテスト1",   "25.3 dB", true },
+            { "ch18", "503 MHz", "メトロTV1",     "23.2 dB", true },
+            { "ch24", "539 MHz", "テスト総合1",   "26.9 dB", true },
+            { "ch26", "551 MHz", "テスト教育",    "17.1 dB", true },
         };
         augma_ui_update_scan_wizard(ui, true, false, 45, 32, 7, 0,
                                     "ch27 (557 MHz)", sample_chs, 7);
@@ -919,7 +919,7 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
         AugmaUi *ui = make_fresh_ui(cfg);
         AugmaError err;
         augma_error_set(&err, AUGMA_ERR_TUNER_PREEMPTED,
-                        "KonomiTV/0.15 (192.0.2.50)（優先度 2・BS4K 101 NHK BSプレミアム4K）");
+                        "KonomiTV/0.15 (192.0.2.50)（優先度 2・BS4K 101 公共放送 4K）");
         augma_ui_show_alert(ui, &err, true, t0);
         AugmaView v;
         augma_ui_build_view(ui, model, wall_ms, -1, &v);
