@@ -42,6 +42,7 @@ static void sao_destroy(AugmaTheme *theme) {
         if (t->settings_card_cache[i]) cairo_surface_destroy(t->settings_card_cache[i]);
         if (t->tools_card_cache[i]) cairo_surface_destroy(t->tools_card_cache[i]);
     }
+    if (t->settings_warm_cache) cairo_surface_destroy(t->settings_warm_cache);
     if (t->trans_cache) {
         cairo_surface_destroy(t->trans_cache);
         t->trans_cache = NULL;
@@ -185,13 +186,14 @@ static void sao_prewarm(AugmaTheme *theme, const AugmaView *view, const AugmaVie
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
 
-    surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
-                                         SAO_SETTINGS_RECT.w, SAO_SETTINGS_RECT.h);
-    cr = cairo_create(surface);
+    t->settings_warm_cache = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
+        SAO_SETTINGS_RECT.w, SAO_SETTINGS_RECT.h);
+    t->settings_warm_view = *settings_view;
+    cr = cairo_create(t->settings_warm_cache);
     cairo_translate(cr, -SAO_SETTINGS_RECT.x, -SAO_SETTINGS_RECT.y);
     sao_paint_settings(t, cr, settings_view);
     cairo_destroy(cr);
-    cairo_surface_destroy(surface);
+    cairo_surface_flush(t->settings_warm_cache);
 }
 
 static size_t sao_bounds(AugmaTheme *theme, const AugmaView *v, AugmaRect *out, size_t max) {
@@ -478,7 +480,22 @@ static void paint_content(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         if (sao_clip_hits(t, SAO_DRAWER_RECT)) sao_paint_drawer(t, cr, v);
         break;
     case SCREEN_SETTINGS:
-        if (sao_clip_hits(t, SAO_SETTINGS_RECT)) sao_paint_settings(t, cr, v);
+        if (sao_clip_hits(t, SAO_SETTINGS_RECT)) {
+            if (t->settings_warm_cache && v->color_scheme == t->settings_warm_view.color_scheme &&
+                memcmp(&v->settings, &t->settings_warm_view.settings, sizeof(v->settings)) == 0) {
+                cairo_save(cr);
+                cairo_rectangle(cr, SAO_SETTINGS_RECT.x, SAO_SETTINGS_RECT.y,
+                                SAO_SETTINGS_RECT.w, SAO_SETTINGS_RECT.h);
+                cairo_clip(cr);
+                if (t->rendering_transition_cache) cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
+                cairo_set_source_surface(cr, t->settings_warm_cache,
+                                         SAO_SETTINGS_RECT.x, SAO_SETTINGS_RECT.y);
+                cairo_paint(cr);
+                cairo_restore(cr);
+            } else {
+                sao_paint_settings(t, cr, v);
+            }
+        }
         break;
     case SCREEN_ABOUT:
         if (sao_clip_hits(t, SAO_ABOUT_RECT)) sao_paint_about(t, cr, v);
@@ -553,7 +570,9 @@ static void sao_paint(AugmaTheme *theme, cairo_t *cr, const AugmaView *v) {
                 cairo_paint(ccr);
                 cairo_set_operator(ccr, CAIRO_OPERATOR_OVER);
                 cairo_translate(ccr, -bounds.x, -bounds.y);
+                t->rendering_transition_cache = true;
                 paint_content(t, ccr, v);
+                t->rendering_transition_cache = false;
                 cairo_destroy(ccr);
                 t->trans_serial = v->serial;
                 t->trans_screen = v->screen;
