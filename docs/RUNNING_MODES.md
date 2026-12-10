@@ -37,7 +37,7 @@ nix-shell --run 'make preview'
 ```
 
 - **Meson flags used by `make preview`**: `-Dcompositor=disabled -Dwayland=disabled -Dplatforms=[]`.
-- **Profile**: Automatically defaults to `preview` (`profiles/preview.json`), which uses the `mock` TV backend, `noop` player, `none` databroadcast adapter, and `mock` device module.
+- **Profile**: Automatically defaults to `preview` (`profiles/preview.json`), which uses the `mock` TV backend, `noop` player and `mock` device module.
 
 ---
 
@@ -76,7 +76,7 @@ ninja -C build-generic install
   - `compositor`: socket `wayland-augma`, `gles2` renderer, `preferred` output mode, `ARGB8888`.
   - `osd`: `layer-shell` surface, `max_fps: 30`.
   - `players`: `augma-player --resident` (accepts `ts` and `tlv` via `player-url`).
-  - `databroadcast`: `unix_ctl` (`adapter: "auto"`, socket `/run/augma/databroadcast.sock`, spawns `augma-databroadcast` if needed).
+  - Data broadcasting is provided by an installed interactive plugin.
   - `device`: `procinfo`.
 
 ### `systemd` Services

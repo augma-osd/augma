@@ -603,7 +603,6 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
     AugmaConfig pcfg = *cfg;
     if (cfg->tv_json) pcfg.tv_json = json_object_get(cfg->tv_json);
     if (cfg->players_json) pcfg.players_json = json_object_get(cfg->players_json);
-    if (cfg->databroadcast_json) pcfg.databroadcast_json = json_object_get(cfg->databroadcast_json);
     if (cfg->device_modules_json) pcfg.device_modules_json = json_object_get(cfg->device_modules_json);
     snprintf(pcfg.state_dir, sizeof(pcfg.state_dir), "%s/.preview_state", out_dir);
     mkdir_p(pcfg.state_dir);
@@ -620,7 +619,6 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
     AugmaApp *app = augma_app_new(&pcfg, true);
     if (pcfg.tv_json) json_object_put(pcfg.tv_json);
     if (pcfg.players_json) json_object_put(pcfg.players_json);
-    if (pcfg.databroadcast_json) json_object_put(pcfg.databroadcast_json);
     if (pcfg.device_modules_json) json_object_put(pcfg.device_modules_json);
     if (!app) {
         AUGMA_ERR("preview", "failed to initialize app");

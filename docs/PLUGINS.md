@@ -16,3 +16,9 @@ it must release the surface when it exits. Installing or removing a manifest
 takes effect when Augma restarts. Channel mapping, commentary sources and
 rendering belong to the plugin; no commentary-specific messages are added to the
 shared binary protocol.
+
+## Interactive broadcast applications
+
+`interactive-v1` plugins declare an `activation` and optional `capabilities`
+(`broadcast-feed`, `remote-input`, `video-rect`). Augma supplies session metadata
+and the requested capabilities over the standard I/O socket.

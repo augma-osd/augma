@@ -34,11 +34,6 @@
       "colors": "F1–F4"
     }
   },
-  "databroadcast": {
-    "adapter": "auto",
-    "socket": "/run/augma/databroadcast.sock",
-    "argv": ["augma-databroadcast"]
-  },
   "osd": {
     "surface": "layer-shell",
     "overscan_inset_pct": 0.0,

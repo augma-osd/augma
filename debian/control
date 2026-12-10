@@ -6,7 +6,7 @@ Build-Depends:
  debhelper-compat (= 13),
  libaribtlv-dev (>= 0.6.3),
  libaribcaption-dev,
- libaugma-protocol-dev,
+ libaugma-protocol-dev (>= 1.1.0),
  libcairo2-dev,
  libcurl4-openssl-dev,
  libdrm-dev,
@@ -28,7 +28,7 @@ Standards-Version: 4.6.2
 Package: augma
 Architecture: any
 Depends: ${misc:Depends}, ${shlibs:Depends}, libaribcaption0, fontconfig, systemd
-Recommends: augma-databroadcast, fonts-augma
+Recommends: augma-plugin-aribdatabroadcast, fonts-augma
 Suggests: adbd, xcode6-player
 Description: Augma transparent Wayland TV compositor and OSD
  Hardware-agnostic transparent Wayland layer-shell OSD (augma-osd) and

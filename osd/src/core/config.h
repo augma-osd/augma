@@ -85,7 +85,6 @@ typedef struct {
     /* Raw JSON subtrees for backends/devices/players (owned by AugmaConfig) */
     struct json_object *tv_json;
     struct json_object *players_json;        /* always a json array of route objects */
-    struct json_object *databroadcast_json;  /* json object or NULL */
     struct json_object *device_modules_json; /* json array */
 } AugmaConfig;
 

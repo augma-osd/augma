@@ -24,9 +24,6 @@
       "colors": "青赤緑黄"
     }
   },
-  "databroadcast": {
-    "adapter": "none"
-  },
   "osd": {
     "surface": "auto",
     "overscan_inset_pct": 0.0,

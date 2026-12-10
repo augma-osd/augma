@@ -1,6 +1,5 @@
 #include "core/app.h"
 #include "core/tuner_hotplug.h"
-#include "backend/databroadcast/databroadcast.h"
 #include "plugin/process.h"
 #include "broadcast_clock_service.h"
 #include "core/endpoints.h"
@@ -40,7 +39,6 @@ struct AugmaApp {
     AugmaTheme *theme;
     AugmaTvBackend *tv;
     AugmaPlayerRouter *router;
-    AugmaDataBroadcastBackend *databroadcast;
     AugmaProcessPlugins *plugins;
     AugmaDevice *device;
     uint64_t ota_resume_service;
@@ -300,8 +298,8 @@ static void reset_video_rect(AugmaApp *app) {
 
 static void close_databroadcast(AugmaApp *app) {
     if (!app) return;
-    bool was_active = app->model.databroadcast_active || augma_databroadcast_active(app->databroadcast);
-    augma_databroadcast_close(app->databroadcast);
+    bool was_active = app->model.databroadcast_active || augma_process_plugins_active(app->plugins);
+    augma_process_plugins_close(app->plugins);
     app->model.databroadcast_active = false;
     reset_video_rect(app);
     if (was_active) mark_dirty(app);
@@ -310,6 +308,16 @@ static void close_databroadcast(AugmaApp *app) {
 static void on_db_ready(void *ud) {
     (void)ud;
     AUGMA_DEBUG("databroadcast", "host ready");
+}
+
+static bool plugin_attach_feed(void *ud, int fd) {
+    AugmaApp *app = ud;
+    return augma_player_router_attach_feed(app->router, fd);
+}
+
+static void plugin_detach_feed(void *ud) {
+    AugmaApp *app = ud;
+    augma_player_router_detach_feed(app->router);
 }
 
 static void on_db_video_rect(void *ud, const AugmaVideoRectMsg *rect) {
@@ -322,14 +330,14 @@ static void on_db_video_rect(void *ud, const AugmaVideoRectMsg *rect) {
     mark_dirty(app);
 }
 
-static void on_db_exited(void *ud, AugmaDbExitReason reason, bool unexpected) {
+static void on_db_exited(void *ud, AugmaPluginExitReason reason, bool unexpected) {
     AugmaApp *app = ud;
     if (!app) return;
     app->model.databroadcast_active = false;
     reset_video_rect(app);
     if (unexpected) {
         AugmaError err;
-        const char *why = (reason == AUGMA_DB_EXIT_FEED_EOF) ? "feed EOF" : "renderer exited";
+        const char *why = (reason == AUGMA_PLUGIN_EXIT_FEED_EOF) ? "feed EOF" : "renderer exited";
         augma_error_set(&err, AUGMA_ERR_DBCAST_CLOSED, "%s", why);
         augma_ui_show_alert(app->ui, &err, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
@@ -340,8 +348,9 @@ static void on_db_exited(void *ud, AugmaDbExitReason reason, bool unexpected) {
 static bool open_databroadcast(AugmaApp *app) {
     if (!app) return false;
 
-    if (!augma_databroadcast_supported(app->databroadcast) ||
-        !(augma_player_router_caps(app->router) & AUGMA_CAP_DBCAST_FEED)) {
+    if (!augma_process_plugins_can_activate(app->plugins, "data") ||
+        (augma_process_plugins_needs_feed(app->plugins, "data") &&
+         !(augma_player_router_caps(app->router) & AUGMA_CAP_DBCAST_FEED))) {
         AugmaError info;
         augma_error_info(&info, "DATA_UNSUPPORTED", "データ放送",
                          "この再生環境ではデータ放送を利用できません", "");
@@ -366,10 +375,10 @@ static bool open_databroadcast(AugmaApp *app) {
     const AugmaProgram *program = NULL;
     augma_model_programs(&app->model, svc->id, augma_wall_ms(), &program, 1);
 
-    AugmaDbctlOpen open_msg;
+    AugmaPluginSession open_msg;
     memset(&open_msg, 0, sizeof(open_msg));
-    open_msg.mode = (fmt == AUGMA_FMT_TLV) ? AUGMA_DB_MODE_B60 : AUGMA_DB_MODE_B24;
-    open_msg.input_source = AUGMA_DB_SRC_ONAIR;
+    open_msg.stream_format = (fmt == AUGMA_FMT_TLV) ? AUGMA_PLUGIN_STREAM_TLV : AUGMA_PLUGIN_STREAM_TS;
+    open_msg.input_source = AUGMA_PLUGIN_SOURCE_ONAIR;
     open_msg.service_id = svc->service_id;
     open_msg.network_id = svc->network_id;
     if (svc->stream_id) {
@@ -386,7 +395,7 @@ static bool open_databroadcast(AugmaApp *app) {
     }
 
     AugmaError err = {0};
-    if (!augma_databroadcast_open(app->databroadcast, &open_msg, app->router, &err)) {
+    if (!augma_process_plugins_open(app->plugins, "data", &open_msg, &err)) {
         if ((app->cfg.remote.caps & AUGMA_RCAP_DATA) && app->cfg.remote.labels.data[0]) {
             snprintf(err.next, sizeof(err.next),
                      "サービス状態を確認してから［%s］で再試行してください",
@@ -958,6 +967,11 @@ static void setting_confirm_timeout(void *ud) {
 static void on_setting_done(void *ud, const char *id, bool ok,
                             const AugmaError *err, const char *message) {
     AugmaApp *app = ud;
+    if (ok && !strncmp(id, "plugin.", 7)) {
+        app->model.databroadcast_supported = augma_process_plugins_can_activate(app->plugins, "data");
+        if (!app->model.databroadcast_supported) close_databroadcast(app);
+        augma_core_settings_set_remote(app->core_settings, &app->cfg.remote, app->model.databroadcast_supported);
+    }
     bool ota_ready = strcmp(id, "ota.ready") == 0;
     if (ota_ready) id = "ota.apply";
     if (strcmp(id, "ota.apply") == 0 && app->ota_background) {
@@ -1748,7 +1762,6 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
     app->cfg = *cfg;
     if (cfg->tv_json) app->cfg.tv_json = json_object_get(cfg->tv_json);
     if (cfg->players_json) app->cfg.players_json = json_object_get(cfg->players_json);
-    if (cfg->databroadcast_json) app->cfg.databroadcast_json = json_object_get(cfg->databroadcast_json);
     if (cfg->device_modules_json) app->cfg.device_modules_json = json_object_get(cfg->device_modules_json);
 
     app->system_ops = augma_find_system_ops(app->cfg.startup_mode_nvram ? "xcode6" : "posix");
@@ -1843,14 +1856,15 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
 
     AugmaError err = {0};
     app->router = augma_player_router_create(&app->host, app->cfg.players_json, &err);
-    AugmaDbCallbacks db_cbs = {
+    AugmaPluginSessionCallbacks db_cbs = {
         .ud = app,
         .on_ready = on_db_ready,
         .on_video_rect = on_db_video_rect,
         .on_exited = on_db_exited,
+        .attach_feed = plugin_attach_feed,
+        .detach_feed = plugin_detach_feed,
     };
-    app->databroadcast = augma_databroadcast_create(app->loop, app->cfg.databroadcast_json, &db_cbs);
-    if (!app->inline_worker) app->plugins = augma_process_plugins_new(app->loop, app->cfg.state_dir);
+    if (!app->inline_worker) app->plugins = augma_process_plugins_new(app->loop, app->cfg.state_dir, &db_cbs);
     app->device = augma_device_create(&app->host, app->cfg.device_modules_json, &err);
     app->logos = augma_logo_cache_new(&app->host, app->cfg.state_dir);
 
@@ -1863,7 +1877,7 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
     app->model.locale = app->cfg.locale;
     app->model.color_scheme = app->cfg.color_scheme;
     app->model.remote = app->cfg.remote;
-    app->model.databroadcast_supported = augma_databroadcast_supported(app->databroadcast);
+    app->model.databroadcast_supported = augma_process_plugins_can_activate(app->plugins, "data");
     app->model.video_rect.mode = AUGMA_VRECT_RESET;
     app->model.route_ud = app;
     app->model.is_service_playable = app_is_service_playable;
@@ -1945,7 +1959,6 @@ void augma_app_free(AugmaApp *app) {
     if (app->worker) { augma_worker_free(app->worker); app->worker = NULL; }
     if (app->ui) augma_ui_free(app->ui);
     if (app->tv && app->tv->ops->destroy) app->tv->ops->destroy(app->tv);
-    augma_databroadcast_destroy(app->databroadcast);
     augma_process_plugins_free(app->plugins);
     if (app->router) augma_player_router_destroy(app->router);
 #ifdef AUGMA_HAVE_CAPTION
@@ -2131,11 +2144,11 @@ void augma_app_handle_action(AugmaApp *app, AugmaAction a, bool is_repeat) {
             return;
         }
 
-        AugmaDbKey db_key;
-        if (augma_action_to_db_key(a, &db_key)) {
+        AugmaPluginKey db_key;
+        if (augma_action_to_plugin_key(a, &db_key)) {
             bool allow_repeat = (a == ACT_UP || a == ACT_DOWN || a == ACT_LEFT || a == ACT_RIGHT);
             if (!is_repeat || allow_repeat) {
-                augma_databroadcast_send_key(app->databroadcast, db_key);
+                augma_process_plugins_key(app->plugins, db_key);
             }
             return;
         }

@@ -10,7 +10,7 @@ fc_dep = dependency('fontconfig', required : false)
 systemd_dep = dependency('libsystemd', required : false)
 aribtlv_dep = dependency('libaribtlv', required : false)
 aribcaption_dep = dependency('libaribcaption', required : false)
-augma_proto_dep = dependency('augma-protocol', required : false)
+augma_proto_dep = dependency('augma-protocol', version : '>=1.1.0', required : false)
 
 osd_c_args = []
 if get_option('buildtype') != 'release'
@@ -30,8 +30,9 @@ else
   endif
   augma_proto_fallback_sources += custom_target(
     'augma-protocol-ctl-c',
+    input : proto_ctl,
     output : 'augma_protocol_ctl.c',
-    command : ['cp', proto_ctl, '@OUTPUT@'],
+    command : ['cp', '@INPUT@', '@OUTPUT@'],
   )
   osd_c_args += ['-I' + proto_inc]
 endif
@@ -124,8 +125,8 @@ osd_lib_sources = files(
   'src/themes/sao/sao_volume.c',
   'src/backend/player/noop.c',
   'src/backend/player/router.c',
-  'src/backend/databroadcast/none.c',
-  'src/backend/databroadcast/unix_ctl.c',
+  'src/plugin/input.c',
+  'src/plugin/session.c',
   'src/backend/device/device.c',
 )
 if get_option('buildtype') != 'release'

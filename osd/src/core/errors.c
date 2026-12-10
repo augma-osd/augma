@@ -160,6 +160,15 @@ static const ErrorTemplate ERROR_TABLE[] = {
         "Inspect /etc/augma/config.json and profile settings",
     },
     {
+        AUGMA_ERR_PLUGIN_UNAVAILABLE,
+        "プラグインを起動できません",
+        "プラグインの起動に失敗しました (%s)。",
+        "プラグインの状態を確認して再試行してください",
+        "Plugin Unavailable",
+        "The plugin could not be started (%s).",
+        "Check the plugin and retry",
+    },
+    {
         AUGMA_ERR_DBCAST_UNAVAILABLE,
         "データ放送を起動できません",
         "データ放送レンダラーに接続できませんでした (%s)。",

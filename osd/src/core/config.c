@@ -545,12 +545,6 @@ bool augma_config_load(AugmaConfig *cfg, const char *config_path, const char *fo
         }
     }
 
-    /* DataBroadcast backend JSON */
-    struct json_object *prof_db = augma_json_get_obj(merged_prof, "databroadcast");
-    struct json_object *root_db = augma_json_get_obj(root, "databroadcast");
-    if (prof_db || root_db) {
-        cfg->databroadcast_json = augma_json_merge(prof_db, root_db);
-    }
 
     /* Device modules array */
     struct json_object *dev = augma_json_get_obj(merged_prof, "device");
@@ -570,7 +564,6 @@ void augma_config_free(AugmaConfig *cfg) {
     if (!cfg) return;
     if (cfg->tv_json) json_object_put(cfg->tv_json);
     if (cfg->players_json) json_object_put(cfg->players_json);
-    if (cfg->databroadcast_json) json_object_put(cfg->databroadcast_json);
     if (cfg->device_modules_json) json_object_put(cfg->device_modules_json);
     memset(cfg, 0, sizeof(*cfg));
 }
