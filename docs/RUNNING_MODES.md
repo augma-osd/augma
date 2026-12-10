@@ -2,6 +2,9 @@
 
 Augma supports four primary running modes depending on whether you are rendering UI previews, developing on a Linux desktop, running on a generic Linux HTPC, or deploying to embedded set-top box hardware.
 
+After setup, Start TV refreshes the service list and starts a playable channel;
+while the tuner server is still scanning, it waits for that list to become available.
+
 ---
 
 ## Summary Matrix

@@ -68,6 +68,7 @@ struct AugmaApp {
     bool volatile_visible;
     AugmaSettingCategory volatile_cat;
     bool first_refresh_done;
+    bool scan_start_pending;
     bool startup_pending;
     bool startup_timed_out;
     bool skip_startup_autoplay;
@@ -1206,6 +1207,13 @@ static void intent_scan_wizard_close(void *ud) {
     mark_dirty(app);
 }
 
+static void intent_scan_wizard_start_tv(void *ud) {
+    AugmaApp *app = ud;
+    app->scan_start_pending = true;
+    do_tv_refresh(app);
+    mark_dirty(app);
+}
+
 static void intent_ota_close(void *ud);
 
 static void on_ota_background_done(void *ud, const char *id, bool ok,
@@ -1283,6 +1291,39 @@ static void do_tv_refresh(AugmaApp *app);
 
 static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
     AugmaApp *app = ud;
+    if (app->scan_start_pending && ok) {
+        const AugmaService *service = augma_model_find_service(&app->model, app->model.current_service);
+        if (!service || !augma_model_service_playable(&app->model, service)) {
+            service = NULL;
+            for (size_t i = 0; i < augma_model_service_count(&app->model); i++) {
+                const AugmaService *candidate = augma_model_service_at(&app->model, i);
+                if (candidate && augma_model_service_playable(&app->model, candidate)) {
+                    service = candidate;
+                    break;
+                }
+            }
+        }
+        if (service) {
+            app->scan_start_pending = false;
+            app->first_refresh_done = true;
+            app->model.tv_loaded = true;
+            app->model.tv_failed = false;
+            app->model.current_service = service->id;
+            rebuild_settings(app);
+            intent_tune(app, service->id);
+            mark_dirty(app);
+            return;
+        }
+        char channel[96];
+        int pct, eta;
+        if (app->tv && app->tv->ops->scan_info &&
+            app->tv->ops->scan_info(app->tv, channel, sizeof(channel), &pct, &eta)) {
+            if (app->retry_timer_id > 0) augma_loop_cancel_timer(app->loop, app->retry_timer_id);
+            app->retry_timer_id = augma_loop_add_timer(app->loop, 5000, false, on_retry_timer, app);
+            return;
+        }
+        app->scan_start_pending = false;
+    }
     if (ok && !app->first_refresh_done && augma_model_service_count(&app->model) == 0) {
         char scan_ch[96] = {0};
         int scan_pct = 0, scan_eta_s = 0;
@@ -1947,6 +1988,7 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
         .scan_wizard_toggle_pin = intent_scan_wizard_toggle_pin,
         .scan_wizard_toggle_hide = intent_scan_wizard_toggle_hide,
         .scan_wizard_close = intent_scan_wizard_close,
+        .scan_wizard_start_tv = intent_scan_wizard_start_tv,
     };
     app->ui = augma_ui_new(&uic, &intents, app);
     return app;

@@ -371,7 +371,7 @@ static void refresh_done(void *arg) {
         memcpy(m->services, j->services, j->n_services * sizeof(AugmaService));
         update_setting_flags(m);
 
-        if (j->scan_active && (j->caps & AUGMA_TV_CAP_SCAN)) {
+        if (j->scan_active) {
             m->is_scanning = true;
             m->scan_progress = j->scan_progress;
             m->scan_eta_s = j->scan_eta_s;
@@ -383,7 +383,7 @@ static void refresh_done(void *arg) {
                      m->scan_type, m->scan_current_ch, m->scan_new_count);
             m->scan_strip_style = AUGMA_BADGE_ACCENT;
             m->scan_strip_visible = true;
-            start_scan_poller(m);
+            if (j->caps & AUGMA_TV_CAP_SCAN) start_scan_poller(m);
         } else {
             m->is_scanning = false;
             m->scan_eta_s = 0;

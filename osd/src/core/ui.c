@@ -1796,7 +1796,7 @@ void augma_ui_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, bool is_re
                     ui->serial++;
                 } else if (ui->scan_wiz_cursor == 2) {
                     set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
-                    if (ui->intents.scan_wizard_close) ui->intents.scan_wizard_close(ui->ud);
+                    if (ui->intents.scan_wizard_start_tv) ui->intents.scan_wizard_start_tv(ui->ud);
                 }
             }
         } else if (a == ACT_BACK) {

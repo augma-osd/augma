@@ -26,6 +26,7 @@ typedef struct {
     void (*scan_wizard_toggle_pin)(void *ud, const char *tuner_name);
     void (*scan_wizard_toggle_hide)(void *ud, uint64_t service_id);
     void (*scan_wizard_close)(void *ud);
+    void (*scan_wizard_start_tv)(void *ud);
 } AugmaUiIntents;
 
 typedef struct {
