@@ -65,6 +65,7 @@ static const char *screen_name(AugmaScreen s) {
     case SCREEN_SETTINGS:       return "SETTINGS_MENU";
     case SCREEN_ABOUT:          return "ABOUT_AUGMA";
     case SCREEN_TUNER_CONFLICT: return "TUNER_CONFLICT";
+    case SCREEN_OTA:            return "OTA";
     case SCREEN_NUMERIC_ZAP:    return "NUMERIC_ZAP";
     case SCREEN_STANDBY:        return "STANDBY";
     default:                    return "UNKNOWN";
@@ -1156,6 +1157,43 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
         augma_ui_build_view(ui, model, wall_ms, -1, &v);
         ok &= render_one(theme, &v, out_dir, "30_channel_drawer_scrolled.png", true, false, false, manifest);
         augma_ui_free(ui);
+    }
+
+    /* 44..49 — OTA Update Screen (Done / Pending / Failed in Light & Dark) */
+    {
+        static const struct {
+            const char *fname;
+            AugmaColorScheme scheme;
+            AugmaActionState state;
+            const char *msg;
+        } ota_cases[] = {
+            { "44_ota_done_light.png",    AUGMA_SCHEME_LIGHT, AUGMA_ACTION_DONE,
+              "すでに最新です (0.1.0-lan-20261210)" },
+            { "45_ota_pending_light.png", AUGMA_SCHEME_LIGHT, AUGMA_ACTION_PENDING,
+              "イメージをダウンロード中... 64% (0.1.1-lan-20261211)" },
+            { "46_ota_failed_light.png",  AUGMA_SCHEME_LIGHT, AUGMA_ACTION_FAILED,
+              "マニフェストを取得できませんでした (HTTP 503)" },
+            { "47_ota_done_dark.png",     AUGMA_SCHEME_DARK,  AUGMA_ACTION_DONE,
+              "すでに最新です (0.1.0-lan-20261210)" },
+            { "48_ota_pending_dark.png",  AUGMA_SCHEME_DARK,  AUGMA_ACTION_PENDING,
+              "イメージをダウンロード中... 64% (0.1.1-lan-20261211)" },
+            { "49_ota_failed_dark.png",   AUGMA_SCHEME_DARK,  AUGMA_ACTION_FAILED,
+              "マニフェストを取得できませんでした (HTTP 503)" },
+        };
+        for (size_t i = 0; i < sizeof(ota_cases) / sizeof(ota_cases[0]); i++) {
+            model->color_scheme = ota_cases[i].scheme;
+            AugmaUi *ui = make_fresh_ui(cfg);
+            AugmaView v;
+            augma_ui_build_view(ui, model, wall_ms, -1, &v);
+            v.screen = SCREEN_OTA;
+            v.transition_t = 1.0f;
+            v.ota.state = ota_cases[i].state;
+            augma_strlcpy(v.ota.message, ota_cases[i].msg, sizeof(v.ota.message));
+            ok &= render_one(theme, &v, out_dir, ota_cases[i].fname,
+                             ota_cases[i].scheme == AUGMA_SCHEME_LIGHT,
+                             false, false, manifest);
+            augma_ui_free(ui);
+        }
     }
 
     char mpath[512];

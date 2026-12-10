@@ -62,7 +62,7 @@ static void ota_update_fd(void *ud, int fd, uint32_t events) {
     if (o->update_cb) {
         AugmaError e;
         if (!ok) augma_error_info(&e, "ERR_OTA_APPLY", "システム更新に失敗しました",
-                                  o->update_status, "設定からもう一度お試しください");
+                                  o->update_status, "しばらくしてからもう一度お試しください");
         o->update_cb(o->update_ud, "ota.apply", ok, ok ? NULL : &e, o->update_status);
     }
 }
@@ -88,7 +88,7 @@ static bool ota_start_update(OtaDev *o, AugmaSettingResultCb cb, void *ud) {
     o->update_cb = cb;
     o->update_ud = ud;
     o->update_state = AUGMA_ACTION_PENDING;
-    augma_strlcpy(o->update_status, "更新を準備しています", sizeof(o->update_status));
+    augma_strlcpy(o->update_status, "更新を確認しています...", sizeof(o->update_status));
     o->update_watch = augma_loop_add_fd(o->host->loop, pfd[0], AUGMA_IO_IN, ota_update_fd, o);
     return true;
 }
@@ -148,7 +148,7 @@ static void refresh_ota(OtaDev *o) {
     if (run_ota_cmd(o, o->status_cmd, buf, sizeof(buf)) && buf[0]) {
         augma_strlcpy(o->current_status, buf, sizeof(o->current_status));
     } else {
-        augma_strlcpy(o->current_status, "OTA ステータス未取得", sizeof(o->current_status));
+        augma_strlcpy(o->current_status, "バージョン情報未取得", sizeof(o->current_status));
     }
 }
 
@@ -175,8 +175,13 @@ static bool ota_get(void *self, const char *id, AugmaSettingValue *out) {
         return true;
     }
     if (strcmp(id, "ota.apply") == 0) {
+        out->action_state = o->update_state == AUGMA_ACTION_PENDING ? AUGMA_ACTION_PENDING : AUGMA_ACTION_IDLE;
+        augma_strlcpy(out->text, "更新 / UPDATE", sizeof(out->text));
+        return true;
+    }
+    if (strcmp(id, "ota.progress") == 0) {
         out->action_state = o->update_state;
-        augma_strlcpy(out->text, o->update_state == AUGMA_ACTION_IDLE ? "更新 / UPDATE" : o->update_status, sizeof(out->text));
+        augma_strlcpy(out->text, o->update_status, sizeof(out->text));
         return true;
     }
     if (strcmp(id, "ota.factory_reset") == 0) {
@@ -190,7 +195,7 @@ static void ota_set(void *self, const char *id, const AugmaSettingValue *v,
                     AugmaSettingResultCb cb, void *ud) {
     (void)self;
     (void)v;
-    if (cb) cb(ud, id, false, NULL, "読み取り専用項目です");
+    if (cb) cb(ud, id, false, NULL, "この項目は変更できません");
 }
 
 static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void *ud) {
@@ -201,14 +206,14 @@ static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void
         if (!ok) {
             AugmaError e;
             augma_error_info(&e, "ERR_OTA_CHECK",
-                             "更新確認に失敗しました",
-                             msg[0] ? msg : "ネットワークまたは manifest URL を確認してください", "");
+                             "更新の確認に失敗しました",
+                             msg[0] ? msg : "ネットワーク接続または更新先URLをご確認ください", "");
             if (cb) cb(ud, id, false, &e, e.why);
             return;
         }
         refresh_ota(o);
         if (o->host && o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
-        if (cb) cb(ud, id, true, NULL, msg[0] ? msg : "最新の状態です");
+        if (cb) cb(ud, id, true, NULL, msg[0] ? msg : "お使いのシステムは最新です");
         return;
     }
     if (strcmp(id, "ota.apply") == 0) {
@@ -217,7 +222,7 @@ static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void
             AugmaError e;
             augma_error_info(&e, "ERR_OTA_APPLY",
                              "システム更新に失敗しました",
-                             "更新プロセスを開始できませんでした", "設定からもう一度お試しください");
+                             "更新を開始できませんでした", "しばらくしてからもう一度お試しください");
             o->update_state = AUGMA_ACTION_FAILED;
             augma_strlcpy(o->update_status, e.why, sizeof(o->update_status));
             if (cb) cb(ud, id, false, &e, e.why);
@@ -240,7 +245,7 @@ static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void
         fputs("1\n", f);
         fclose(f);
         sync();
-        if (cb) cb(ud, id, true, NULL, "初期化を実行します。再起動中...");
+        if (cb) cb(ud, id, true, NULL, "初期化を開始します。まもなく再起動します...");
         pid_t pid = fork();
         if (pid == 0) {
             execl("/bin/systemctl", "systemctl", "reboot", (char *)NULL);
@@ -277,7 +282,7 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
     o->descs[0] = (AugmaSettingDesc){
         .id = "ota.current",
         .label = "ファームウェア情報",
-        .hint = "現在の起動スロットとバージョン",
+        .hint = "現在のバージョンと起動スロット",
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE,
@@ -286,15 +291,15 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
     o->descs[1] = (AugmaSettingDesc){
         .id = "ota.check",
         .label = "更新を確認",
-        .hint = "最新ファームウェアの有無を確認",
+        .hint = "新しいバージョンがあるか確認",
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_ACTION,
         .order = 21,
     };
     o->descs[2] = (AugmaSettingDesc){
         .id = "ota.apply",
-        .label = "更新を実行",
-        .hint = "待機スロットへ書き込み再起動して適用",
+        .label = "システムを更新",
+        .hint = "最新のシステムに更新して再起動",
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_DANGER,
@@ -309,7 +314,7 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
         .order = 90,
     };
     snprintf(o->descs[3].hint, sizeof(o->descs[3].hint), "%s",
-             h->root_overlayfs ? "設定・チャンネル・overlayデータを消去して再起動" : "OverlayFS 起動時のみ利用できます");
+             h->root_overlayfs ? "設定やチャンネルを初期化して再起動" : "OverlayFS 起動時のみ利用できます");
 
     o->provider = (AugmaSettingsProvider){
         .name = "ota",

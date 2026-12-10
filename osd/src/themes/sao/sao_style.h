@@ -225,6 +225,7 @@ void sao_paint_visor_top(SaoTheme *t, cairo_t *cr, const AugmaView *v);
 
 /* Screen painters */
 void sao_paint_splash(SaoTheme *t, cairo_t *cr, const AugmaView *v);
+void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v);
 void sao_paint_about(SaoTheme *t, cairo_t *cr, const AugmaView *v);
 void sao_paint_conflict(SaoTheme *t, cairo_t *cr, const AugmaView *v);
 void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v);

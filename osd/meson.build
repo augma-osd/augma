@@ -112,6 +112,7 @@ osd_lib_sources = files(
   'src/themes/sao/sao_theme.c',
   'src/themes/sao/sao_primitives.c',
   'src/themes/sao/sao_splash.c',
+  'src/themes/sao/sao_ota.c',
   'src/themes/sao/sao_about.c',
   'src/themes/sao/sao_conflict.c',
   'src/themes/sao/sao_scan_wizard.c',

@@ -1487,7 +1487,7 @@ void augma_ui_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, bool is_re
     if (ui->screen == SCREEN_OTA) {
         const AugmaSettingEntry *e = m && m->settings ? augma_settings_find(m->settings, "ota.apply") : NULL;
         AugmaSettingValue v = {0};
-        if (e && e->provider && e->provider->get) e->provider->get(e->provider->self, "ota.apply", &v);
+        if (e && e->provider && e->provider->get) e->provider->get(e->provider->self, "ota.progress", &v);
         if (v.action_state != AUGMA_ACTION_PENDING && (a == ACT_BACK || a == ACT_EXIT)) {
             ui->alert_visible = false;
             set_screen(ui, m, SCREEN_SETTINGS, now_ms, 0);
@@ -2406,7 +2406,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
     if (ui->screen == SCREEN_OTA && m && m->settings) {
         const AugmaSettingEntry *e = augma_settings_find(m->settings, "ota.apply");
         AugmaSettingValue value = {0};
-        if (e && e->provider && e->provider->get && e->provider->get(e->provider->self, "ota.apply", &value)) {
+        if (e && e->provider && e->provider->get && e->provider->get(e->provider->self, "ota.progress", &value)) {
             out->ota.state = value.action_state;
             augma_strlcpy(out->ota.message, value.text, sizeof(out->ota.message));
         }
