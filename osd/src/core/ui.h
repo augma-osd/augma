@@ -13,6 +13,7 @@ typedef struct {
     void (*want_program_window)(void *ud, const uint64_t *services, size_t count);
     void (*setting_set)(void *ud, const char *id, const AugmaSettingValue *v);
     void (*setting_invoke)(void *ud, const char *id);
+    void (*ota_close)(void *ud);
     void (*settings_visible)(void *ud, AugmaSettingCategory cat, bool visible);
     void (*retry)(void *ud);
     void (*cancel_startup)(void *ud);
@@ -62,6 +63,7 @@ void     augma_ui_start_standby(AugmaUi *ui, int64_t now_ms);
 void     augma_ui_confirm_setting(AugmaUi *ui, bool pending, int64_t now_ms);
 void     augma_ui_hold_splash(AugmaUi *ui, bool hold, int64_t now_ms);
 void     augma_ui_show_about(AugmaUi *ui, int64_t now_ms);
+void     augma_ui_show_ota(AugmaUi *ui, int64_t now_ms);
 void     augma_ui_show_conflict(AugmaUi *ui, uint64_t target_service,
                                 const AugmaTunePreflight *pf,
                                 int64_t now_ms);

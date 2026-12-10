@@ -43,6 +43,7 @@ struct AugmaApp {
     AugmaDataBroadcastBackend *databroadcast;
     AugmaProcessPlugins *plugins;
     AugmaDevice *device;
+    uint64_t ota_resume_service;
     AugmaLogoCache *logos;
     AugmaSettingsRegistry *settings;
     AugmaCoreSettings *core_settings;
@@ -1179,9 +1180,27 @@ static void intent_setting_invoke(void *ud, const char *id) {
     }
     const AugmaSettingEntry *e = augma_settings_find(app->settings, id);
     if (!e || !e->provider || !e->provider->invoke) return;
+    if (strcmp(id, "ota.apply") == 0) {
+        app->ota_resume_service = app->model.live_state == LIVE_PLAYING ? app->model.current_service : 0;
+        augma_process_plugins_stop(app->plugins);
+        close_databroadcast(app);
+        if (app->router) augma_player_router_stop(app->router, NULL, NULL);
+        app->model.live_state = LIVE_IDLE;
+        augma_ui_show_ota(app->ui, (int64_t)augma_monotonic_ms());
+        mark_dirty(app);
+    }
     e->provider->invoke(e->provider->self, id, on_setting_done, app);
     if (strcmp(id, "procinfo.debug_unlock") == 0) {
         augma_settings_registry_rebuild(app->settings);
+    }
+}
+
+static void intent_ota_close(void *ud) {
+    AugmaApp *app = ud;
+    if (app->ota_resume_service) {
+        uint64_t service = app->ota_resume_service;
+        app->ota_resume_service = 0;
+        intent_tune(app, service);
     }
 }
 
@@ -1856,6 +1875,7 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
         .want_program_window = intent_want_program_window,
         .setting_set = intent_setting_set,
         .setting_invoke = intent_setting_invoke,
+        .ota_close = intent_ota_close,
         .settings_visible = intent_settings_visible,
         .retry = intent_retry,
         .cancel_startup = intent_cancel_startup,

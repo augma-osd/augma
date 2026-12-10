@@ -119,7 +119,7 @@ static size_t sao_bounds(AugmaTheme *theme, const AugmaView *v, AugmaRect *out, 
     if (show_stalled_pill(v) && n < max)
         out[n++] = pad_rect(SAO_STALLED_RECT, 3);
 
-    if (v->screen == SCREEN_SPLASH) {
+    if (v->screen == SCREEN_SPLASH || v->screen == SCREEN_OTA) {
         out[n++] = (AugmaRect){ 0, 0, AUGMA_LOGICAL_W, AUGMA_LOGICAL_H };
         return n;
     }
@@ -198,6 +198,7 @@ static size_t sao_damage(AugmaTheme *theme, const AugmaView *prev, const AugmaVi
         return n;
 
     case SCREEN_SPLASH:
+    case SCREEN_OTA:
     case SCREEN_ABOUT:
     case SCREEN_TUNER_CONFLICT:
     case SCREEN_SCAN_WIZARD:
@@ -336,6 +337,29 @@ static void paint_content(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         sao_paint_splash(t, cr, v);
         if (v->alert.visible && sao_clip_hits(t, sao_alert_bounds(t, v)))
             sao_paint_alert(t, cr, v);
+        return;
+    }
+
+    if (v->screen == SCREEN_OTA) {
+        const SaoPalette *pal = sao_pal(v);
+        cairo_set_source_rgb(cr, 0.06, 0.09, 0.15);
+        cairo_paint(cr);
+        AugmaRect card = { 320, 310, 1280, 460 };
+        sao_draw_card(cr, card, SAO_RAD_MAIN, 82, pal, NULL, NULL);
+        augma_text_draw(&t->tc, cr, t->f_panel_hdr, pal->ink_primary,
+                        (AugmaRect){360, 325, 1200, 60}, AUGMA_ALIGN_LEFT,
+                        AUGMA_VALIGN_MIDDLE, 1, false, "システム更新");
+        augma_text_draw(&t->tc, cr, t->f_title, pal->ink_primary,
+                        (AugmaRect){400, 440, 1120, 90}, AUGMA_ALIGN_CENTER,
+                        AUGMA_VALIGN_MIDDLE, 2, false, v->ota.message);
+        const char *hint = v->ota.state == AUGMA_ACTION_FAILED ?
+            "更新に失敗しました。[戻る] で設定に戻り、もう一度お試しください。" :
+            v->ota.state == AUGMA_ACTION_DONE ? "[戻る] で設定に戻ります。" :
+            "更新中は電源を切らないでください。";
+        augma_text_draw(&t->tc, cr, t->f_row, pal->ink_secondary,
+                        (AugmaRect){400, 590, 1120, 70}, AUGMA_ALIGN_CENTER,
+                        AUGMA_VALIGN_MIDDLE, 2, false, hint);
+        if (v->alert.visible) sao_paint_alert(t, cr, v);
         return;
     }
 

@@ -12,6 +12,7 @@ typedef enum {
     SCREEN_ABOUT,
     SCREEN_TUNER_CONFLICT,
     SCREEN_SCAN_WIZARD,
+    SCREEN_OTA,
     SCREEN_NUMERIC_ZAP,
     SCREEN_STANDBY,
 } AugmaScreen;
@@ -130,6 +131,11 @@ typedef struct {
         char qr_title[64];
         char qr_text[256];
     } settings;
+
+    struct {
+        AugmaActionState state;
+        char message[256];
+    } ota;
 
     struct {
         AugmaViewSettingRow rows[4];

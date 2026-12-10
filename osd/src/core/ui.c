@@ -780,6 +780,10 @@ void augma_ui_show_about(AugmaUi *ui, int64_t now_ms) {
     set_screen(ui, NULL, SCREEN_ABOUT, now_ms, 0);
 }
 
+void augma_ui_show_ota(AugmaUi *ui, int64_t now_ms) {
+    set_screen(ui, NULL, SCREEN_OTA, now_ms, 0);
+}
+
 void augma_ui_show_conflict(AugmaUi *ui, uint64_t target_service,
                             const AugmaTunePreflight *pf, int64_t now_ms) {
     if (!ui || !pf) return;
@@ -1480,6 +1484,17 @@ bool augma_ui_handle_text_key(AugmaUi *ui, uint32_t evdev_key, bool shift) {
 
 void augma_ui_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, bool is_repeat, int64_t now_ms) {
     if (!ui || a == ACT_NONE) return;
+    if (ui->screen == SCREEN_OTA) {
+        const AugmaSettingEntry *e = m && m->settings ? augma_settings_find(m->settings, "ota.apply") : NULL;
+        AugmaSettingValue v = {0};
+        if (e && e->provider && e->provider->get) e->provider->get(e->provider->self, "ota.apply", &v);
+        if (v.action_state != AUGMA_ACTION_PENDING && (a == ACT_BACK || a == ACT_EXIT)) {
+            ui->alert_visible = false;
+            set_screen(ui, m, SCREEN_SETTINGS, now_ms, 0);
+            if (ui->intents.ota_close) ui->intents.ota_close(ui->ud);
+        }
+        return;
+    }
     if (ui->setting_confirmation) {
         if (!is_repeat && (a == ACT_OK || a == ACT_BACK)) {
             if (ui->intents.confirm_setting) ui->intents.confirm_setting(ui->ud, a == ACT_OK);
@@ -2001,6 +2016,7 @@ void augma_ui_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, bool is_re
     case SCREEN_ABOUT:
     case SCREEN_TUNER_CONFLICT:
     case SCREEN_SCAN_WIZARD:
+    case SCREEN_OTA:
     case SCREEN_SPLASH:
     case SCREEN_STANDBY:
         break;
@@ -2384,6 +2400,15 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
             augma_strlcpy(out->about.player, m->about_player, sizeof(out->about.player));
         } else {
             augma_strlcpy(out->about.player, "Multi-Route Player Router (MMT/TLV + MPEG-TS)", sizeof(out->about.player));
+        }
+    }
+
+    if (ui->screen == SCREEN_OTA && m && m->settings) {
+        const AugmaSettingEntry *e = augma_settings_find(m->settings, "ota.apply");
+        AugmaSettingValue value = {0};
+        if (e && e->provider && e->provider->get && e->provider->get(e->provider->self, "ota.apply", &value)) {
+            out->ota.state = value.action_state;
+            augma_strlcpy(out->ota.message, value.text, sizeof(out->ota.message));
         }
     }
 

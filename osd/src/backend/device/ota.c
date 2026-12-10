@@ -6,6 +6,8 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <errno.h>
 
 typedef struct {
     AugmaDeviceModule base;
@@ -17,7 +19,79 @@ typedef struct {
     char check_cmd[256];
     char apply_cmd[256];
     char current_status[96];
+    char update_status[256];
+    char pending_line[512];
+    size_t pending_len;
+    AugmaActionState update_state;
+    int update_fd, update_watch;
+    pid_t update_pid;
+    AugmaSettingResultCb update_cb;
+    void *update_ud;
 } OtaDev;
+
+static void ota_update_fd(void *ud, int fd, uint32_t events) {
+    (void)events;
+    OtaDev *o = ud;
+    char buf[512];
+    ssize_t n = read(fd, buf, sizeof(buf));
+    if (n > 0) {
+        for (ssize_t i = 0; i < n; i++) {
+            if (buf[i] == '\n' || buf[i] == '\r') {
+                if (o->pending_len) {
+                    o->pending_line[o->pending_len] = 0;
+                    augma_strlcpy(o->update_status, o->pending_line, sizeof(o->update_status));
+                    o->pending_len = 0;
+                    if (o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
+                }
+            } else if (o->pending_len + 1 < sizeof(o->pending_line)) {
+                o->pending_line[o->pending_len++] = buf[i];
+            }
+        }
+        return;
+    }
+    if (n < 0 && (errno == EAGAIN || errno == EINTR)) return;
+    augma_loop_remove_fd(o->host->loop, o->update_watch);
+    close(o->update_fd);
+    o->update_watch = 0;
+    o->update_fd = -1;
+    int st = 0;
+    bool ok = waitpid(o->update_pid, &st, 0) == o->update_pid && WIFEXITED(st) && WEXITSTATUS(st) == 0;
+    o->update_pid = 0;
+    o->update_state = ok ? AUGMA_ACTION_DONE : AUGMA_ACTION_FAILED;
+    if (o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
+    if (o->update_cb) {
+        AugmaError e;
+        if (!ok) augma_error_info(&e, "ERR_OTA_APPLY", "システム更新に失敗しました",
+                                  o->update_status, "設定からもう一度お試しください");
+        o->update_cb(o->update_ud, "ota.apply", ok, ok ? NULL : &e, o->update_status);
+    }
+}
+
+static bool ota_start_update(OtaDev *o, AugmaSettingResultCb cb, void *ud) {
+    int pfd[2];
+    if (pipe(pfd) != 0) return false;
+    pid_t pid = fork();
+    if (pid < 0) { close(pfd[0]); close(pfd[1]); return false; }
+    if (!pid) {
+        close(pfd[0]);
+        dup2(pfd[1], STDOUT_FILENO);
+        dup2(pfd[1], STDERR_FILENO);
+        close(pfd[1]);
+        if (o->manifest_url[0]) setenv("AUGMA_OTA_MANIFEST", o->manifest_url, 1);
+        execl("/bin/sh", "sh", "-c", o->apply_cmd, (char *)NULL);
+        _exit(127);
+    }
+    close(pfd[1]);
+    fcntl(pfd[0], F_SETFL, fcntl(pfd[0], F_GETFL) | O_NONBLOCK);
+    o->update_fd = pfd[0];
+    o->update_pid = pid;
+    o->update_cb = cb;
+    o->update_ud = ud;
+    o->update_state = AUGMA_ACTION_PENDING;
+    augma_strlcpy(o->update_status, "更新を準備しています", sizeof(o->update_status));
+    o->update_watch = augma_loop_add_fd(o->host->loop, pfd[0], AUGMA_IO_IN, ota_update_fd, o);
+    return true;
+}
 
 static void trim_line(char *s) {
     size_t n = strlen(s);
@@ -101,7 +175,8 @@ static bool ota_get(void *self, const char *id, AugmaSettingValue *out) {
         return true;
     }
     if (strcmp(id, "ota.apply") == 0) {
-        augma_strlcpy(out->text, "更新 / UPDATE", sizeof(out->text));
+        out->action_state = o->update_state;
+        augma_strlcpy(out->text, o->update_state == AUGMA_ACTION_IDLE ? "更新 / UPDATE" : o->update_status, sizeof(out->text));
         return true;
     }
     if (strcmp(id, "ota.factory_reset") == 0) {
@@ -137,18 +212,16 @@ static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void
         return;
     }
     if (strcmp(id, "ota.apply") == 0) {
-        bool ok = run_ota_cmd(o, o->apply_cmd, msg, sizeof(msg));
-        if (!ok) {
+        if (o->update_state == AUGMA_ACTION_PENDING) return;
+        if (!ota_start_update(o, cb, ud)) {
             AugmaError e;
             augma_error_info(&e, "ERR_OTA_APPLY",
                              "システム更新に失敗しました",
-                             msg[0] ? msg : "ダウンロード・検証または書き込みに失敗しました", "");
+                             "更新プロセスを開始できませんでした", "設定からもう一度お試しください");
+            o->update_state = AUGMA_ACTION_FAILED;
+            augma_strlcpy(o->update_status, e.why, sizeof(o->update_status));
             if (cb) cb(ud, id, false, &e, e.why);
-            return;
         }
-        refresh_ota(o);
-        if (o->host && o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
-        if (cb) cb(ud, id, true, NULL, msg[0] ? msg : "更新を適用しました（再起動してください）");
         return;
     }
     if (strcmp(id, "ota.factory_reset") == 0) {
@@ -252,7 +325,12 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
     return &o->base;
 }
 
-static void ota_destroy(AugmaDeviceModule *m) { free(m); }
+static void ota_destroy(AugmaDeviceModule *m) {
+    OtaDev *o = (OtaDev *)m;
+    if (o->update_watch) augma_loop_remove_fd(o->host->loop, o->update_watch);
+    if (o->update_pid > 0) close(o->update_fd);
+    free(o);
+}
 static const AugmaSettingsProvider *ota_settings(AugmaDeviceModule *m) {
     return &((OtaDev *)m)->provider;
 }

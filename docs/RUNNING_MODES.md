@@ -110,6 +110,14 @@ sudo make install
 
 ## 5. Build Options & CLI Reference
 
+### OTA update interaction
+
+After the user confirms an update, Augma stops live playback and displays a
+dedicated update screen. Download, verification, writing and restart are shown
+as the updater reports them while the UI remains responsive. A failed update
+shows the actual error and permits retry or return to settings; duplicate update
+requests are disabled while one is running.
+
 ### Meson Options (`meson_options.txt`)
 
 | Option | Default | Description |
