@@ -15,8 +15,9 @@ typedef struct {
 } AugmaTunerEntry;
 
 /*
- * Scans local DVB/PX4/ISDB tuner device nodes and automatically appends any
- * newly discovered tuners to the local tuner override (and restarts mirakc).
+ * Discovers local DVB/PX4/ISDB tuners and registers new devices. Generated DVB
+ * entries with a pinned udev identity are migrated to stable frontend paths;
+ * custom commands and the user's enabled state are preserved.
  */
 int augma_tuner_hotplug_sync(const char *tv_endpoint,
                              char *added_summary,

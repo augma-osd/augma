@@ -147,13 +147,49 @@ static void paint_quick_tools(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                         AUGMA_VALIGN_MIDDLE, 1, false, "▲▼ 選択　◀▶ / 決定 変更　戻る");
 }
 
-static void sao_prewarm(AugmaTheme *theme, const AugmaView *view) {
+static void sao_prewarm(AugmaTheme *theme, const AugmaView *view, const AugmaView *settings_view,
+                        const AugmaSettingsRegistry *settings) {
     SaoTheme *t = (SaoTheme *)theme;
     cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
         QUICK_TOOLS_RECT.w + 8, QUICK_TOOLS_RECT.h + 8);
     cairo_t *cr = cairo_create(surface);
     cairo_translate(cr, 4 - QUICK_TOOLS_RECT.x, 4 - QUICK_TOOLS_RECT.y);
     paint_quick_tools(t, cr, view);
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
+
+    const int32_t label_width = (SAO_SETTINGS_SUB_RECT.w - 56) / 2 - 20;
+    surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 860, 100);
+    cr = cairo_create(surface);
+    const SaoPalette *pal = sao_pal(view);
+    for (size_t c = 0; c < augma_settings_category_count(settings); c++) {
+        AugmaSettingCategory cat = augma_settings_category_at(settings, c);
+        char title[32], subtitle[48];
+        augma_settings_category_meta(cat, NULL, title, subtitle);
+        augma_text_draw(&t->tc, cr, t->f_panel_hdr, pal->ink_primary,
+                        (AugmaRect){0, 0, 860, 54}, AUGMA_ALIGN_LEFT,
+                        AUGMA_VALIGN_MIDDLE, 1, false, title);
+        size_t count = augma_settings_item_count(settings, cat);
+        for (size_t i = 0; i < count && i < 5; i++) {
+            const AugmaSettingEntry *entry = augma_settings_item_at(settings, cat, i);
+            if (!entry || !entry->desc) continue;
+            augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
+                            (AugmaRect){0, 0, label_width, 38}, AUGMA_ALIGN_LEFT,
+                            AUGMA_VALIGN_MIDDLE, 1, false, entry->desc->label);
+            if (entry->desc->hint[0])
+                augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
+                                (AugmaRect){0, 52, label_width - 8, 32}, AUGMA_ALIGN_LEFT,
+                                AUGMA_VALIGN_MIDDLE, 1, false, entry->desc->hint);
+        }
+    }
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
+
+    surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
+                                         SAO_SETTINGS_RECT.w, SAO_SETTINGS_RECT.h);
+    cr = cairo_create(surface);
+    cairo_translate(cr, -SAO_SETTINGS_RECT.x, -SAO_SETTINGS_RECT.y);
+    sao_paint_settings(t, cr, settings_view);
     cairo_destroy(cr);
     cairo_surface_destroy(surface);
 }

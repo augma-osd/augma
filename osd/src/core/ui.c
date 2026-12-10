@@ -2642,3 +2642,17 @@ void augma_ui_build_tools_view(const AugmaUi *ui, const AugmaModel *m, AugmaView
     augma_ui_build_view(&snapshot, m, 0, 0, out);
     out->transition_t = 1.0f;
 }
+
+void augma_ui_build_settings_view(const AugmaUi *ui, const AugmaModel *m, AugmaView *out) {
+    AugmaUi snapshot = *ui;
+    snapshot.screen = SCREEN_SETTINGS;
+    snapshot.set_cat_idx = 0;
+    snapshot.set_rail_focused = true;
+    snapshot.set_sources_open = false;
+    snapshot.set_local_editor = 0;
+    snapshot.set_logout_focused = false;
+    snapshot.set_row_cursor = 0;
+    snapshot.set_row_scroll = 0;
+    augma_ui_build_view(&snapshot, m, 0, 0, out);
+    out->transition_t = 1.0f;
+}

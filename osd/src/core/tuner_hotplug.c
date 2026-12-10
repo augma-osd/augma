@@ -289,12 +289,14 @@ static size_t find_tuners_insert_offset(const char *cfg, size_t len) {
     return (size_t)(last_pos - cfg);
 }
 
-static void trigger_mirakc_restart(void) {
+static void trigger_mirakc_restart(bool wait) {
     pid_t pid = fork();
     if (pid == 0) {
-        execl("/bin/systemctl", "systemctl", "restart", "--no-block", "mirakc", (char *)NULL);
+        if (wait) execl("/bin/systemctl", "systemctl", "restart", "mirakc", (char *)NULL);
+        else execl("/bin/systemctl", "systemctl", "restart", "--no-block", "mirakc", (char *)NULL);
         _exit(127);
     }
+    if (wait && pid > 0) (void)waitpid(pid, NULL, 0);
 }
 
 bool augma_tuner_config_upsert(const char *kind, const char *name,
@@ -329,7 +331,7 @@ bool augma_tuner_config_upsert(const char *kind, const char *name,
         if (!error[0]) snprintf(error, error_size, "mirakc-edit: %s", strerror(errno));
         return false;
     }
-    trigger_mirakc_restart();
+    trigger_mirakc_restart(false);
     return true;
 }
 
@@ -456,6 +458,72 @@ static bool add_udev_pin_rule(int adapter, const char *name, bool reload_now) {
     return true;
 }
 
+static bool migrate_generated_tuners(char **config, size_t *config_len) {
+    const char *input = *config;
+    size_t tuners_end = find_tuners_insert_offset(input, *config_len);
+    char *updated = NULL;
+    size_t updated_len = 0;
+    FILE *out = open_memstream(&updated, &updated_len);
+    if (!out) return false;
+    bool changed = false;
+    const char *p = input;
+    const char *limit = input + tuners_end;
+    while (p < limit) {
+        char name[64];
+        if (sscanf(p, "  - name: %63[^\n]", name) != 1 ||
+            strncmp(p, "  - name: ", 10) != 0) {
+            const char *nl = memchr(p, '\n', (size_t)(limit - p));
+            size_t n = nl ? (size_t)(nl + 1 - p) : (size_t)(limit - p);
+            fwrite(p, 1, n, out);
+            p += n;
+            continue;
+        }
+        const char *next = strstr(p + 1, "\n  - name:");
+        const char *end = next && next < limit ? next + 1 : limit;
+        const char *cmd = strstr(p, "    command: /usr/bin/recisdb tune --no-decode -i /dev/dvb/adapter");
+        int adapter = -1, matched = 0;
+        if (!is_tuner_pinned_udev(name) || !cmd || cmd >= end ||
+            sscanf(cmd, "    command: /usr/bin/recisdb tune --no-decode -i /dev/dvb/adapter%d/frontend0 -c {{{channel}}} -%n",
+                   &adapter, &matched) != 1 || adapter < 0 || cmd + matched >= end || cmd[matched] != '\n') {
+            fwrite(p, 1, (size_t)(end - p), out);
+            p = end;
+            continue;
+        }
+        char old_device[96];
+        snprintf(old_device, sizeof(old_device), "    device: /dev/dvb/adapter%d/frontend0\n", adapter);
+        const char *device = strstr(p, "    device: ");
+        if (device && device < end && strncmp(device, old_device, strlen(old_device)) != 0) {
+            fwrite(p, 1, (size_t)(end - p), out);
+            p = end;
+            continue;
+        }
+        const char *line = p;
+        while (line < end) {
+            const char *nl = memchr(line, '\n', (size_t)(end - line));
+            const char *after = nl ? nl + 1 : end;
+            if (line == device) {
+                fprintf(out, "    device: /dev/dvb/by-augma/%s/frontend0\n", name);
+            } else if (line == cmd) {
+                if (!device || device >= end)
+                    fprintf(out, "    device: /dev/dvb/by-augma/%s/frontend0\n", name);
+                fprintf(out, "    command: /usr/bin/recisdb tune --no-decode -i /dev/dvb/by-augma/%s/frontend0 -c {{{channel}}} -\n", name);
+            } else {
+                fwrite(line, 1, (size_t)(after - line), out);
+            }
+            line = after;
+        }
+        changed = true;
+        p = end;
+    }
+    fwrite(limit, 1, *config_len - tuners_end, out);
+    fclose(out);
+    if (!changed) { free(updated); return false; }
+    free(*config);
+    *config = updated;
+    *config_len = updated_len;
+    return true;
+}
+
 int augma_tuner_hotplug_sync(const char *tv_endpoint,
                              char *added_summary,
                              size_t added_summary_cap) {
@@ -465,7 +533,6 @@ int augma_tuner_hotplug_sync(const char *tv_endpoint,
 
     DiscoveredTuner found[MAX_DISCOVERED_TUNERS];
     size_t n_found = scan_hardware_tuners(found, MAX_DISCOVERED_TUNERS);
-    if (n_found == 0) return 0;
 
     bool pinned_any = false;
     for (size_t i = 0; i < n_found; i++) {
@@ -488,6 +555,7 @@ int augma_tuner_hotplug_sync(const char *tv_endpoint,
     size_t cfg_len = 0;
     char *cfg = read_whole_file(MIRAKC_TUNERS_PATH, &cfg_len);
     if (!cfg) return -1;
+    bool migrated = migrate_generated_tuners(&cfg, &cfg_len);
 
     char insert_buf[4096];
     size_t ins_len = 0;
@@ -523,7 +591,7 @@ int augma_tuner_hotplug_sync(const char *tv_endpoint,
         AUGMA_INFO("tuner", "auto-discovered %s [%s] -> %s", t->name, t->types, t->command);
     }
 
-    if (added == 0) {
+    if (added == 0 && !migrated) {
         free(cfg);
         return 0;
     }
@@ -549,7 +617,7 @@ int augma_tuner_hotplug_sync(const char *tv_endpoint,
         return -1;
     }
 
-    trigger_mirakc_restart();
+    trigger_mirakc_restart(added_summary == NULL);
     return added;
 }
 
@@ -1013,7 +1081,7 @@ static void *gr_scan_thread(void *arg) {
                     if (ok && split < cfg_len && fwrite(cfg + split, 1, cfg_len - split, out) != (cfg_len - split)) ok = false;
                     if (fclose(out) != 0) ok = false;
                     if (ok && rename(tmp_path, MIRAKC_CHANNELS_PATH) == 0) {
-                        trigger_mirakc_restart();
+                        trigger_mirakc_restart(false);
                     } else {
                         unlink(tmp_path);
                         added = 0;
@@ -1162,7 +1230,7 @@ bool augma_tuner_toggle_enabled(const char *tv_endpoint, const char *name) {
         unlink(tmp_path);
         return false;
     }
-    trigger_mirakc_restart();
+    trigger_mirakc_restart(false);
     return true;
 }
 
