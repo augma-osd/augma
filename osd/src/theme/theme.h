@@ -15,6 +15,7 @@ typedef struct AugmaThemeOps {
     const char *display_name;
     AugmaTheme *(*create)(const AugmaThemeEnv *env);
     void (*destroy)(AugmaTheme *t);
+    void (*prewarm)(AugmaTheme *t, const AugmaView *v);
     size_t (*bounds)(AugmaTheme *t, const AugmaView *v, AugmaRect *out, size_t max);
     size_t (*damage)(AugmaTheme *t, const AugmaView *prev, const AugmaView *next,
                      AugmaRect *out, size_t max);

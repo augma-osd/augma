@@ -165,6 +165,7 @@ typedef struct {
     AugmaTheme base;
     AugmaTextCtx tc;
     cairo_surface_t *settings_card_cache[2];
+    cairo_surface_t *tools_card_cache[2];
     PangoFontDescription *f_hero;       /* 42px Bold */
     PangoFontDescription *f_clock;      /* 30px Bold */
     PangoFontDescription *f_header;     /* 26px Bold */
@@ -180,6 +181,7 @@ typedef struct {
 
     /* Offscreen surface cache for transition_t alpha blits */
     cairo_surface_t *trans_cache;
+    AugmaRect trans_bounds;
     uint32_t trans_serial;
     AugmaScreen trans_screen;
     AugmaColorScheme trans_scheme;

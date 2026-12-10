@@ -2633,3 +2633,12 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
     out->volume.muted = ui->receiver_volume ? (ui->receiver_status & 128) != 0 : (m && m->audio_muted);
     out->volume.deadline_ms = ui->vol_deadline_ms;
 }
+
+void augma_ui_build_tools_view(const AugmaUi *ui, const AugmaModel *m, AugmaView *out) {
+    AugmaUi snapshot = *ui;
+    snapshot.screen = SCREEN_QUICK_TOOLS;
+    snapshot.tools_cursor = 0;
+    snapshot.tools_scroll = 0;
+    augma_ui_build_view(&snapshot, m, 0, 0, out);
+    out->transition_t = 1.0f;
+}

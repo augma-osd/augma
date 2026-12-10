@@ -1530,6 +1530,11 @@ static void on_theme_changed(void *ud, const char *theme_name) {
     if (!nt) return;
     if (app->theme && app->theme->ops->destroy) app->theme->ops->destroy(app->theme);
     app->theme = nt;
+    if (nt->ops->prewarm) {
+        AugmaView view;
+        augma_ui_build_tools_view(app->ui, &app->model, &view);
+        nt->ops->prewarm(nt, &view);
+    }
     augma_strlcpy(app->state.theme, theme_name, sizeof(app->state.theme));
     augma_state_save(app->cfg.state_dir, &app->state);
     mark_dirty(app);
@@ -1996,6 +2001,11 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
         .scan_wizard_start_tv = intent_scan_wizard_start_tv,
     };
     app->ui = augma_ui_new(&uic, &intents, app);
+    if (app->theme->ops->prewarm) {
+        AugmaView view;
+        augma_ui_build_tools_view(app->ui, &app->model, &view);
+        app->theme->ops->prewarm(app->theme, &view);
+    }
     return app;
 }
 

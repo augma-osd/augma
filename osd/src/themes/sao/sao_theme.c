@@ -40,6 +40,7 @@ static void sao_destroy(AugmaTheme *theme) {
     if (!t) return;
     for (size_t i = 0; i < 2; i++) {
         if (t->settings_card_cache[i]) cairo_surface_destroy(t->settings_card_cache[i]);
+        if (t->tools_card_cache[i]) cairo_surface_destroy(t->tools_card_cache[i]);
     }
     if (t->trans_cache) {
         cairo_surface_destroy(t->trans_cache);
@@ -85,14 +86,44 @@ static bool show_stalled_pill(const AugmaView *v) {
 
 static const AugmaRect QUICK_TOOLS_RECT = { 1410, 190, 460, 600 };
 
+static void paint_tools_card(SaoTheme *t, cairo_t *cr, const SaoPalette *pal) {
+    cairo_matrix_t matrix;
+    cairo_get_matrix(cr, &matrix);
+    if (matrix.xx != 1.0 || matrix.yy != 1.0 || matrix.xy != 0.0 || matrix.yx != 0.0) {
+        sao_draw_card(cr, QUICK_TOOLS_RECT, SAO_RAD_MAIN, 68, pal, NULL, NULL);
+        return;
+    }
+    size_t index = pal->is_dark ? 1 : 0;
+    if (!t->tools_card_cache[index]) {
+        t->tools_card_cache[index] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
+            QUICK_TOOLS_RECT.w + 8, QUICK_TOOLS_RECT.h + 8);
+        cairo_t *cache = cairo_create(t->tools_card_cache[index]);
+        cairo_translate(cache, 4 - QUICK_TOOLS_RECT.x, 4 - QUICK_TOOLS_RECT.y);
+        sao_draw_card(cache, QUICK_TOOLS_RECT, SAO_RAD_MAIN, 68, pal, NULL, NULL);
+        cairo_destroy(cache);
+        cairo_surface_flush(t->tools_card_cache[index]);
+    }
+    cairo_save(cr);
+    cairo_rectangle(cr, QUICK_TOOLS_RECT.x - 4, QUICK_TOOLS_RECT.y - 4,
+                    QUICK_TOOLS_RECT.w + 8, QUICK_TOOLS_RECT.h + 8);
+    cairo_clip(cr);
+    cairo_set_source_surface(cr, t->tools_card_cache[index],
+                             QUICK_TOOLS_RECT.x - 4, QUICK_TOOLS_RECT.y - 4);
+    cairo_paint(cr);
+    cairo_restore(cr);
+}
+
 static void paint_quick_tools(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     const SaoPalette *pal = sao_pal(v);
-    sao_draw_card(cr, QUICK_TOOLS_RECT, SAO_RAD_MAIN, 68, pal, NULL, NULL);
-    augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
-                    (AugmaRect){1434, 204, 410, 42}, AUGMA_ALIGN_LEFT,
-                    AUGMA_VALIGN_MIDDLE, 1, false, "ツール / TOOLS");
+    paint_tools_card(t, cr, pal);
+    AugmaRect header = {1434, 204, 410, 42};
+    if (sao_clip_hits(t, header))
+        augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
+                        header, AUGMA_ALIGN_LEFT,
+                        AUGMA_VALIGN_MIDDLE, 1, false, "ツール / TOOLS");
     for (size_t i = 0; i < v->tools.n_rows; i++) {
         int y = 274 + (int)i * 88;
+        if (!sao_clip_hits(t, (AugmaRect){1426, y - 2, 428, 80})) continue;
         bool selected = i == v->tools.focus_row;
         cairo_save(cr);
         sao_round_rect(cr, 1428, y, 424, 76, 10);
@@ -109,9 +140,22 @@ static void paint_quick_tools(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                         (AugmaRect){1712, y, 124, 76}, AUGMA_ALIGN_RIGHT,
                         AUGMA_VALIGN_MIDDLE, 1, true, v->tools.rows[i].value_text);
     }
-    augma_text_draw(&t->tc, cr, t->f_badge, pal->ink_secondary,
-                    (AugmaRect){1432, 742, 420, 34}, AUGMA_ALIGN_LEFT,
-                    AUGMA_VALIGN_MIDDLE, 1, false, "▲▼ 選択　◀▶ / 決定 変更　戻る");
+    AugmaRect footer = {1432, 742, 420, 34};
+    if (sao_clip_hits(t, footer))
+        augma_text_draw(&t->tc, cr, t->f_badge, pal->ink_secondary,
+                        footer, AUGMA_ALIGN_LEFT,
+                        AUGMA_VALIGN_MIDDLE, 1, false, "▲▼ 選択　◀▶ / 決定 変更　戻る");
+}
+
+static void sao_prewarm(AugmaTheme *theme, const AugmaView *view) {
+    SaoTheme *t = (SaoTheme *)theme;
+    cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
+        QUICK_TOOLS_RECT.w + 8, QUICK_TOOLS_RECT.h + 8);
+    cairo_t *cr = cairo_create(surface);
+    cairo_translate(cr, 4 - QUICK_TOOLS_RECT.x, 4 - QUICK_TOOLS_RECT.y);
+    paint_quick_tools(t, cr, view);
+    cairo_destroy(cr);
+    cairo_surface_destroy(surface);
 }
 
 static size_t sao_bounds(AugmaTheme *theme, const AugmaView *v, AugmaRect *out, size_t max) {
@@ -205,8 +249,18 @@ static size_t sao_damage(AugmaTheme *theme, const AugmaView *prev, const AugmaVi
     case SCREEN_ABOUT:
     case SCREEN_TUNER_CONFLICT:
     case SCREEN_SCAN_WIZARD:
-    case SCREEN_QUICK_TOOLS:
         return (size_t)-1;
+
+    case SCREEN_QUICK_TOOLS:
+        if (prev->tools.n_rows != next->tools.n_rows) return (size_t)-1;
+        for (size_t i = 0; i < next->tools.n_rows; i++) {
+            if (memcmp(&prev->tools.rows[i], &next->tools.rows[i], sizeof(next->tools.rows[i])) != 0 ||
+                ((i == prev->tools.focus_row) != (i == next->tools.focus_row))) {
+                if (n == max) return (size_t)-1;
+                out[n++] = pad_rect((AugmaRect){1428, 274 + (int32_t)i * 88, 424, 76}, 3);
+            }
+        }
+        return n;
 
     case SCREEN_INFO_BANNER:
         if (memcmp(&prev->current, &next->current, sizeof(prev->current)) == 0 &&
@@ -435,9 +489,26 @@ static void sao_paint(AugmaTheme *theme, cairo_t *cr, const AugmaView *v) {
                            t->trans_screen == v->screen &&
                            t->trans_scheme == v->color_scheme;
         if (!cache_valid) {
+            AugmaRect parts[8];
+            size_t n_parts = sao_bounds(&t->base, v, parts, 8);
+            AugmaRect bounds = parts[0];
+            for (size_t i = 1; i < n_parts; i++) {
+                int32_t x1 = bounds.x < parts[i].x ? bounds.x : parts[i].x;
+                int32_t y1 = bounds.y < parts[i].y ? bounds.y : parts[i].y;
+                int32_t x2 = bounds.x + bounds.w > parts[i].x + parts[i].w
+                    ? bounds.x + bounds.w : parts[i].x + parts[i].w;
+                int32_t y2 = bounds.y + bounds.h > parts[i].y + parts[i].h
+                    ? bounds.y + bounds.h : parts[i].y + parts[i].h;
+                bounds = (AugmaRect){x1, y1, x2 - x1, y2 - y1};
+            }
+            if (t->trans_cache && (t->trans_bounds.w != bounds.w || t->trans_bounds.h != bounds.h)) {
+                cairo_surface_destroy(t->trans_cache);
+                t->trans_cache = NULL;
+            }
+            t->trans_bounds = bounds;
             if (!t->trans_cache) {
                 t->trans_cache = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
-                                                            AUGMA_LOGICAL_W, AUGMA_LOGICAL_H);
+                                                            bounds.w, bounds.h);
             }
             if (t->trans_cache && cairo_surface_status(t->trans_cache) == CAIRO_STATUS_SUCCESS) {
                 cairo_t *ccr = cairo_create(t->trans_cache);
@@ -445,6 +516,7 @@ static void sao_paint(AugmaTheme *theme, cairo_t *cr, const AugmaView *v) {
                 cairo_set_source_rgba(ccr, 0, 0, 0, 0);
                 cairo_paint(ccr);
                 cairo_set_operator(ccr, CAIRO_OPERATOR_OVER);
+                cairo_translate(ccr, -bounds.x, -bounds.y);
                 paint_content(t, ccr, v);
                 cairo_destroy(ccr);
                 t->trans_serial = v->serial;
@@ -454,7 +526,7 @@ static void sao_paint(AugmaTheme *theme, cairo_t *cr, const AugmaView *v) {
             }
         }
         if (cache_valid) {
-            cairo_set_source_surface(cr, t->trans_cache, 0, 0);
+            cairo_set_source_surface(cr, t->trans_cache, t->trans_bounds.x, t->trans_bounds.y);
             cairo_paint_with_alpha(cr, (double)v->transition_t);
             return;
         }
@@ -472,7 +544,7 @@ static void sao_paint(AugmaTheme *theme, cairo_t *cr, const AugmaView *v) {
                       t->trans_screen == v->screen &&
                       t->trans_scheme == v->color_scheme);
         if (reuse) {
-            cairo_set_source_surface(cr, t->trans_cache, 0, 0);
+            cairo_set_source_surface(cr, t->trans_cache, t->trans_bounds.x, t->trans_bounds.y);
             cairo_paint(cr);
             cairo_surface_destroy(t->trans_cache);
             t->trans_cache = NULL;
@@ -506,6 +578,7 @@ const AugmaThemeOps augma_theme_sao = {
     .display_name = "SAO Ordinal Scale",
     .create = sao_create,
     .destroy = sao_destroy,
+    .prewarm = sao_prewarm,
     .bounds = sao_bounds,
     .damage = sao_damage,
     .paint = sao_paint,

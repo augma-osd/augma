@@ -84,6 +84,7 @@ bool     augma_ui_is_scan_wizard_open(const AugmaUi *ui);
 void     augma_ui_set_easter_egg(AugmaUi *ui, bool on);
 void     augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms,
                              int64_t mono_ms, AugmaView *out);
+void     augma_ui_build_tools_view(const AugmaUi *ui, const AugmaModel *m, AugmaView *out);
 void     augma_ui_bump_serial(AugmaUi *ui);
 bool     augma_ui_is_menu_open(const AugmaUi *ui);
 AugmaScreen augma_ui_screen(const AugmaUi *ui);
