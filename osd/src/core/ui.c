@@ -8,6 +8,8 @@
 
 #define DRAWER_VISIBLE_ROWS 6
 #define SETTINGS_VISIBLE_ROWS 5
+#define TOOLS_VISIBLE_ROWS 5
+#define TOOLS_MAX_ITEMS 36
 
 struct AugmaUi {
     AugmaUiConfig cfg;
@@ -22,6 +24,7 @@ struct AugmaUi {
     bool splash_held;
     int64_t last_repeat_ms;
     size_t tools_cursor;
+    size_t tools_scroll;
     int64_t sleep_deadline_ms;
 
     /* Active band memory (for band switch & last-watched per band) */
@@ -293,6 +296,18 @@ static size_t tools_items(const AugmaModel *m, const char **ids) {
         ids[n++] = "core.audio.cycle";
     if (m && m->settings && augma_settings_find(m->settings, "xcode6.hdmi.hdr_mode"))
         ids[n++] = "xcode6.hdmi.hdr_mode";
+    if (m && m->settings) {
+        for (size_t c = 0; c < augma_settings_category_count(m->settings); c++) {
+            AugmaSettingCategory cat = augma_settings_category_at(m->settings, c);
+            for (size_t i = 0; i < augma_settings_item_count(m->settings, cat) && n < TOOLS_MAX_ITEMS - 1; i++) {
+                const AugmaSettingEntry *e = augma_settings_item_at(m->settings, cat, i);
+                if ((e->desc->flags & AUGMA_SETTING_F_QUICK_TOOLS) &&
+                    !(e->desc->flags & AUGMA_SETTING_F_READONLY) &&
+                    (e->desc->type == AUGMA_SET_TOGGLE || e->desc->type == AUGMA_SET_ENUM))
+                    ids[n++] = e->desc->id;
+            }
+        }
+    }
     ids[n++] = "sleep";
     return n;
 }
@@ -1837,18 +1852,23 @@ void augma_ui_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, bool is_re
             set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
         } else {
             ui->tools_cursor = 0;
+            ui->tools_scroll = 0;
             set_screen(ui, m, SCREEN_QUICK_TOOLS, now_ms, 0);
         }
         return;
     }
 
     if (ui->screen == SCREEN_QUICK_TOOLS) {
-        const char *ids[4];
+        const char *ids[TOOLS_MAX_ITEMS];
         size_t n = tools_items(m, ids);
         if (ui->tools_cursor >= n) ui->tools_cursor = n - 1;
+        if (ui->tools_scroll > ui->tools_cursor) ui->tools_scroll = ui->tools_cursor;
         if (a == ACT_BACK) set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
         else if (a == ACT_UP || a == ACT_DOWN) {
             ui->tools_cursor = (ui->tools_cursor + n + (a == ACT_UP ? -1 : 1)) % n;
+            if (ui->tools_cursor < ui->tools_scroll) ui->tools_scroll = ui->tools_cursor;
+            if (ui->tools_cursor >= ui->tools_scroll + TOOLS_VISIBLE_ROWS)
+                ui->tools_scroll = ui->tools_cursor - TOOLS_VISIBLE_ROWS + 1;
             ui->serial++;
         } else if (a == ACT_OK || a == ACT_LEFT || a == ACT_RIGHT) {
             const char *id = ids[ui->tools_cursor];
@@ -2118,21 +2138,25 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
     out->live = m ? m->live_state : LIVE_IDLE;
 
     if (ui->screen == SCREEN_QUICK_TOOLS) {
-        const char *ids[4];
-        out->tools.n_rows = tools_items(m, ids);
-        out->tools.focus_row = ui->tools_cursor < out->tools.n_rows ? ui->tools_cursor : out->tools.n_rows - 1;
+        const char *ids[TOOLS_MAX_ITEMS];
+        size_t count = tools_items(m, ids);
+        size_t scroll = ui->tools_scroll < count ? ui->tools_scroll : 0;
+        out->tools.n_rows = count - scroll;
+        if (out->tools.n_rows > TOOLS_VISIBLE_ROWS) out->tools.n_rows = TOOLS_VISIBLE_ROWS;
+        out->tools.focus_row = ui->tools_cursor < count ? ui->tools_cursor - scroll : 0;
         for (size_t i = 0; i < out->tools.n_rows; i++) {
             AugmaViewSettingRow *row = &out->tools.rows[i];
-            if (!strcmp(ids[i], "sleep")) {
+            const char *id = ids[scroll + i];
+            if (!strcmp(id, "sleep")) {
                 augma_strlcpy(row->label, "スリープタイマー", sizeof(row->label));
                 if (ui->sleep_deadline_ms > mono_ms && mono_ms >= 0)
                     snprintf(row->value_text, sizeof(row->value_text), "%lld 分", (long long)((ui->sleep_deadline_ms - mono_ms + 59999) / 60000));
                 else augma_strlcpy(row->value_text, "OFF", sizeof(row->value_text));
             } else {
-                const AugmaSettingEntry *e = augma_settings_find(m->settings, ids[i]);
+                const AugmaSettingEntry *e = augma_settings_find(m->settings, id);
                 AugmaSettingValue v = {0};
                 augma_strlcpy(row->label, e->desc->label, sizeof(row->label));
-                if (e->provider->get(e->provider->self, ids[i], &v)) {
+                if (e->provider->get(e->provider->self, id, &v)) {
                     if (e->desc->type == AUGMA_SET_TOGGLE)
                         augma_strlcpy(row->value_text, v.i ? "ON" : "OFF", sizeof(row->value_text));
                     else if (e->desc->type == AUGMA_SET_ENUM && v.i >= 0 && (size_t)v.i < e->desc->n_options)

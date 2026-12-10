@@ -23,6 +23,7 @@ typedef struct {
     bool stopping;
     bool failed;
     bool interactive;
+    bool suspend_on_osd;
     char activation[64];
     unsigned capabilities;
     pid_t pid;
@@ -35,6 +36,7 @@ struct AugmaProcessPlugins {
     ProcessPlugin plugins[MAX_PLUGINS];
     size_t count;
     bool playing;
+    bool osd_visible;
     uint16_t network_id, service_id;
     int reap_timer;
     AugmaPluginSessionHost *session;
@@ -49,7 +51,7 @@ static void plugin_stop(ProcessPlugin *p) {
 }
 
 static void plugin_start(AugmaProcessPlugins *m, ProcessPlugin *p) {
-    if (!m->playing || !p->enabled || p->interactive) return;
+    if (!m->playing || !p->enabled || p->interactive || (p->suspend_on_osd && m->osd_visible)) return;
     if (p->pid > 0) { if (p->stopping) p->restart = true; return; }
     p->restart = false;
     char nid[8], sid[8];
@@ -155,7 +157,7 @@ AugmaProcessPlugins *augma_process_plugins_new(AugmaLoop *loop, const char *stat
         if (n < 6 || strcmp(ent->d_name + n - 5, ".json")) continue;
         char path[1024];
         snprintf(path, sizeof(path), "%s/%s", dirpath, ent->d_name);
-        struct json_object *obj = json_object_from_file(path), *id, *label, *exec, *kind, *activation, *caps;
+        struct json_object *obj = json_object_from_file(path), *id, *label, *exec, *kind, *activation, *caps, *option;
         if (!obj) continue;
         if (!json_object_object_get_ex(obj, "id", &id) ||
             !json_object_object_get_ex(obj, "label", &label) ||
@@ -182,8 +184,14 @@ AugmaProcessPlugins *augma_process_plugins_new(AugmaLoop *loop, const char *stat
         p->desc.category = AUGMA_CAT_PLUGIN;
         p->desc.type = AUGMA_SET_TOGGLE;
         p->desc.order = 100;
+        if (json_object_object_get_ex(obj, "quick_tools", &option) && json_object_get_boolean(option))
+            p->desc.flags |= AUGMA_SETTING_F_QUICK_TOOLS;
+        p->suspend_on_osd = json_object_object_get_ex(obj, "suspend_on_osd", &option) && json_object_get_boolean(option);
+        bool enabled_by_default = p->interactive;
+        if (json_object_object_get_ex(obj, "default_enabled", &option))
+            enabled_by_default = json_object_get_boolean(option);
         struct json_object *value;
-        p->enabled = state && json_object_object_get_ex(state, p->desc.id, &value) ? json_object_get_boolean(value) : p->interactive;
+        p->enabled = state && json_object_object_get_ex(state, p->desc.id, &value) ? json_object_get_boolean(value) : enabled_by_default;
         json_object_put(obj);
     }
     if (state) json_object_put(state);
@@ -224,6 +232,15 @@ void augma_process_plugins_stop(AugmaProcessPlugins *m) {
     augma_process_plugins_close(m);
     m->playing = false;
     for (size_t i = 0; i < m->count; i++) plugin_stop(&m->plugins[i]);
+}
+void augma_process_plugins_set_osd_visible(AugmaProcessPlugins *m, bool visible) {
+    if (!m || m->osd_visible == visible) return;
+    m->osd_visible = visible;
+    for (size_t i = 0; i < m->count; i++) {
+        ProcessPlugin *p = &m->plugins[i];
+        if (!p->suspend_on_osd || p->interactive) continue;
+        if (visible) plugin_stop(p); else plugin_start(m, p);
+    }
 }
 void augma_process_plugins_play(AugmaProcessPlugins *m, uint16_t nid, uint16_t sid) {
     if (!m) return;

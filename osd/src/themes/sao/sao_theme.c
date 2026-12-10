@@ -83,7 +83,7 @@ static bool show_stalled_pill(const AugmaView *v) {
     return v->live == LIVE_STALLED && v->screen != SCREEN_STANDBY && !v->alert.visible;
 }
 
-static const AugmaRect QUICK_TOOLS_RECT = { 1410, 190, 460, 520 };
+static const AugmaRect QUICK_TOOLS_RECT = { 1410, 190, 460, 600 };
 
 static void paint_quick_tools(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     const SaoPalette *pal = sao_pal(v);
@@ -110,7 +110,7 @@ static void paint_quick_tools(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                         AUGMA_VALIGN_MIDDLE, 1, true, v->tools.rows[i].value_text);
     }
     augma_text_draw(&t->tc, cr, t->f_badge, pal->ink_secondary,
-                    (AugmaRect){1432, 652, 420, 34}, AUGMA_ALIGN_LEFT,
+                    (AugmaRect){1432, 742, 420, 34}, AUGMA_ALIGN_LEFT,
                     AUGMA_VALIGN_MIDDLE, 1, false, "▲▼ 選択　◀▶ / 決定 変更　戻る");
 }
 

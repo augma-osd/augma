@@ -12,6 +12,7 @@ void augma_process_plugins_free(AugmaProcessPlugins *plugins);
 const AugmaSettingsProvider *augma_process_plugins_settings(AugmaProcessPlugins *plugins);
 void augma_process_plugins_play(AugmaProcessPlugins *plugins, uint16_t network_id, uint16_t service_id);
 void augma_process_plugins_stop(AugmaProcessPlugins *plugins);
+void augma_process_plugins_set_osd_visible(AugmaProcessPlugins *plugins, bool visible);
 bool augma_process_plugins_can_activate(AugmaProcessPlugins *plugins, const char *activation);
 bool augma_process_plugins_needs_feed(AugmaProcessPlugins *plugins, const char *activation);
 bool augma_process_plugins_open(AugmaProcessPlugins *plugins, const char *activation,

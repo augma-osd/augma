@@ -33,6 +33,7 @@ enum {
     AUGMA_SETTING_F_HIDDEN   = 1u << 3, /* temporarily not advertised */
     AUGMA_SETTING_F_CONFIRM_APPLIED = 1u << 4,
     AUGMA_SETTING_F_DANGER = 1u << 5,
+    AUGMA_SETTING_F_QUICK_TOOLS = 1u << 6,
 };
 
 typedef struct {

@@ -140,7 +140,7 @@ typedef struct {
     } ota;
 
     struct {
-        AugmaViewSettingRow rows[4];
+        AugmaViewSettingRow rows[5];
         size_t n_rows;
         size_t focus_row;
     } tools;
