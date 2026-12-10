@@ -14,6 +14,7 @@ typedef enum {
     AUGMA_EV_ERROR,
     AUGMA_EV_RECEIVER_VOLUME,
     AUGMA_EV_DEVICE_WARNING,
+    AUGMA_EV_OTA_AVAILABLE,
 } AugmaEventType;
 
 typedef struct AugmaHost AugmaHost;

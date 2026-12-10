@@ -13,7 +13,7 @@ typedef struct {
     AugmaDeviceModule base;
     AugmaHost *host;
     AugmaSettingsProvider provider;
-    AugmaSettingDesc descs[4];
+    AugmaSettingDesc descs[5];
     char manifest_url[256];
     char status_cmd[256];
     char check_cmd[256];
@@ -27,7 +27,50 @@ typedef struct {
     pid_t update_pid;
     AugmaSettingResultCb update_cb;
     void *update_ud;
+    bool daily_enabled;
+    bool background_pending;
+    bool update_ready;
 } OtaDev;
+
+typedef struct {
+    OtaDev *ota;
+    AugmaSettingResultCb cb;
+    void *ud;
+    bool background, enabled, ok;
+    char output[256];
+} OtaControl;
+
+static bool run_ota_cmd(const OtaDev *o, const char *cmd, char *out, size_t out_sz);
+
+static void ota_control_run(void *data) {
+    OtaControl *j = data;
+    const char *cmd = j->background ?
+        "systemctl set-property --runtime augma-ota-update.scope CPUQuota=50% && "
+        "test -f /sys/fs/cgroup/system.slice/augma-ota-update.scope/cpu.max || "
+        "{ echo 'CPU 制限を利用できません'; exit 1; }" :
+        (j->enabled ? "systemctl enable --now augma-ota-daily.timer" :
+                      "systemctl disable --now augma-ota-daily.timer");
+    j->ok = run_ota_cmd(j->ota, cmd, j->output, sizeof(j->output));
+}
+
+static void ota_control_done(void *data) {
+    OtaControl *j = data;
+    OtaDev *o = j->ota;
+    const char *id = j->background ? "ota.background" : "ota.auto_check";
+    if (j->background) {
+        o->background_pending = false;
+        if (o->update_state != AUGMA_ACTION_PENDING) j->ok = true;
+    }
+    else if (j->ok) o->daily_enabled = j->enabled;
+    if (j->cb) {
+        AugmaError e;
+        if (!j->ok) augma_error_info(&e, "ERR_OTA_CONTROL", "更新設定を変更できませんでした",
+                                     j->output, "もう一度お試しください");
+        j->cb(j->ud, id, j->ok, j->ok ? NULL : &e,
+              j->ok ? (j->background ? "バックグラウンドで更新中" : "設定を保存しました") : j->output);
+    }
+    free(j);
+}
 
 static void ota_update_fd(void *ud, int fd, uint32_t events) {
     (void)events;
@@ -39,7 +82,8 @@ static void ota_update_fd(void *ud, int fd, uint32_t events) {
             if (buf[i] == '\n' || buf[i] == '\r') {
                 if (o->pending_len) {
                     o->pending_line[o->pending_len] = 0;
-                    augma_strlcpy(o->update_status, o->pending_line, sizeof(o->update_status));
+                    if (strcmp(o->pending_line, "@ready") == 0) o->update_ready = true;
+                    else augma_strlcpy(o->update_status, o->pending_line, sizeof(o->update_status));
                     o->pending_len = 0;
                     if (o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
                 }
@@ -63,7 +107,8 @@ static void ota_update_fd(void *ud, int fd, uint32_t events) {
         AugmaError e;
         if (!ok) augma_error_info(&e, "ERR_OTA_APPLY", "システム更新に失敗しました",
                                   o->update_status, "しばらくしてからもう一度お試しください");
-        o->update_cb(o->update_ud, "ota.apply", ok, ok ? NULL : &e, o->update_status);
+        o->update_cb(o->update_ud, ok && o->update_ready ? "ota.ready" : "ota.apply",
+                     ok, ok ? NULL : &e, o->update_status);
     }
 }
 
@@ -78,7 +123,8 @@ static bool ota_start_update(OtaDev *o, AugmaSettingResultCb cb, void *ud) {
         dup2(pfd[1], STDERR_FILENO);
         close(pfd[1]);
         if (o->manifest_url[0]) setenv("AUGMA_OTA_MANIFEST", o->manifest_url, 1);
-        execl("/bin/sh", "sh", "-c", o->apply_cmd, (char *)NULL);
+        execl("/usr/bin/systemd-run", "systemd-run", "--scope", "--quiet",
+              "--unit=augma-ota-update", "/bin/sh", "-c", o->apply_cmd, (char *)NULL);
         _exit(127);
     }
     close(pfd[1]);
@@ -88,6 +134,7 @@ static bool ota_start_update(OtaDev *o, AugmaSettingResultCb cb, void *ud) {
     o->update_cb = cb;
     o->update_ud = ud;
     o->update_state = AUGMA_ACTION_PENDING;
+    o->update_ready = false;
     augma_strlcpy(o->update_status, "更新を確認しています...", sizeof(o->update_status));
     o->update_watch = augma_loop_add_fd(o->host->loop, pfd[0], AUGMA_IO_IN, ota_update_fd, o);
     return true;
@@ -154,12 +201,12 @@ static void refresh_ota(OtaDev *o) {
 
 static size_t ota_count(void *self) {
     (void)self;
-    return 4;
+    return 5;
 }
 
 static const AugmaSettingDesc *ota_describe(void *self, size_t idx) {
     OtaDev *o = self;
-    return idx < 4 ? &o->descs[idx] : NULL;
+    return idx < 5 ? &o->descs[idx] : NULL;
 }
 
 static bool ota_get(void *self, const char *id, AugmaSettingValue *out) {
@@ -184,6 +231,10 @@ static bool ota_get(void *self, const char *id, AugmaSettingValue *out) {
         augma_strlcpy(out->text, o->update_status, sizeof(out->text));
         return true;
     }
+    if (strcmp(id, "ota.auto_check") == 0) {
+        out->i = o->daily_enabled;
+        return true;
+    }
     if (strcmp(id, "ota.factory_reset") == 0) {
         augma_strlcpy(out->text, o->host->root_overlayfs ? "初期化 / RESET" : "利用不可", sizeof(out->text));
         return true;
@@ -193,14 +244,27 @@ static bool ota_get(void *self, const char *id, AugmaSettingValue *out) {
 
 static void ota_set(void *self, const char *id, const AugmaSettingValue *v,
                     AugmaSettingResultCb cb, void *ud) {
-    (void)self;
-    (void)v;
+    OtaDev *o = self;
+    if (strcmp(id, "ota.auto_check") == 0) {
+        OtaControl *j = calloc(1, sizeof(*j));
+        j->ota = o; j->cb = cb; j->ud = ud; j->enabled = v->i != 0;
+        augma_worker_submit(o->host->worker, ota_control_run, ota_control_done, j);
+        return;
+    }
     if (cb) cb(ud, id, false, NULL, "この項目は変更できません");
 }
 
 static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void *ud) {
     OtaDev *o = self;
     char msg[96] = {0};
+    if (strcmp(id, "ota.background") == 0) {
+        if (o->background_pending || o->update_state != AUGMA_ACTION_PENDING) return;
+        o->background_pending = true;
+        OtaControl *j = calloc(1, sizeof(*j));
+        j->ota = o; j->cb = cb; j->ud = ud; j->background = true;
+        augma_worker_submit(o->host->worker, ota_control_run, ota_control_done, j);
+        return;
+    }
     if (strcmp(id, "ota.check") == 0) {
         bool ok = run_ota_cmd(o, o->check_cmd, msg, sizeof(msg));
         if (!ok) {
@@ -265,6 +329,7 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
     if (!o) return NULL;
     o->base.ops = &augma_devmod_ota;
     o->host = h;
+    o->daily_enabled = access("/etc/systemd/system/timers.target.wants/augma-ota-daily.timer", F_OK) == 0;
 
     augma_strlcpy(o->manifest_url,
                   augma_json_get_str(cfg, "manifest_url", ""),
@@ -299,13 +364,21 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
     o->descs[2] = (AugmaSettingDesc){
         .id = "ota.apply",
         .label = "システムを更新",
-        .hint = "最新のシステムに更新して再起動",
+        .hint = "待機スロットに更新をインストール",
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_DANGER,
         .order = 22,
     };
     o->descs[3] = (AugmaSettingDesc){
+        .id = "ota.auto_check",
+        .label = "更新を自動確認",
+        .hint = "毎日更新を確認します",
+        .category = AUGMA_CAT_ABOUT,
+        .type = AUGMA_SET_TOGGLE,
+        .order = 23,
+    };
+    o->descs[4] = (AugmaSettingDesc){
         .id = "ota.factory_reset",
         .label = "出荷時設定にリセット",
         .category = AUGMA_CAT_ABOUT,
@@ -313,7 +386,7 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
         .flags = AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_DANGER | (h->root_overlayfs ? 0 : AUGMA_SETTING_F_READONLY),
         .order = 90,
     };
-    snprintf(o->descs[3].hint, sizeof(o->descs[3].hint), "%s",
+    snprintf(o->descs[4].hint, sizeof(o->descs[4].hint), "%s",
              h->root_overlayfs ? "設定やチャンネルを初期化して再起動" : "OverlayFS 起動時のみ利用できます");
 
     o->provider = (AugmaSettingsProvider){
@@ -336,6 +409,13 @@ static void ota_destroy(AugmaDeviceModule *m) {
     if (o->update_pid > 0) close(o->update_fd);
     free(o);
 }
+static void ota_poll(AugmaDeviceModule *m) {
+    OtaDev *o = (OtaDev *)m;
+    if (access("/run/augma/ota-daily-available", F_OK) == 0) {
+        unlink("/run/augma/ota-daily-available");
+        if (o->host->emit) o->host->emit(o->host, AUGMA_EV_OTA_AVAILABLE, NULL);
+    }
+}
 static const AugmaSettingsProvider *ota_settings(AugmaDeviceModule *m) {
     return &((OtaDev *)m)->provider;
 }
@@ -350,4 +430,5 @@ const AugmaDeviceModuleOps augma_devmod_ota = {
     .destroy = ota_destroy,
     .settings = ota_settings,
     .summary = ota_summary,
+    .poll = ota_poll,
 };

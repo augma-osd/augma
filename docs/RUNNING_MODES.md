@@ -113,10 +113,13 @@ sudo make install
 ### OTA update interaction
 
 After the user confirms an update, Augma stops live playback and displays a
-dedicated update screen. Download, verification, writing and restart are shown
-as the updater reports them while the UI remains responsive. A failed update
-shows the actual error and permits retry or return to settings; duplicate update
-requests are disabled while one is running.
+dedicated update screen. Download and writing show actual byte progress. The
+user can continue in the background; playback resumes and the update is limited
+to 50% of one CPU, with a warning that playback may be affected. Once the
+inactive slot is written, it is selected for the next boot and the user is
+notified at the top right. The device does not reboot automatically; a separate
+settings action offers a manual reboot. Failure shows the reason and recovery.
+An OTA setting enables or disables the daily signed update check.
 
 ### Meson Options (`meson_options.txt`)
 

@@ -283,8 +283,7 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         cairo_fill(cr);
         cairo_restore(cr);
     } else {
-        double frac = (pct >= 0) ? ((double)pct / 100.0) : 0.35;
-        if (frac < 0.08) frac = 0.08;
+        double frac = (pct >= 0) ? ((double)pct / 100.0) : 0.0;
         cairo_save(cr);
         sao_round_rect(cr, gx, gy, gw, gh, gh * 0.5);
         if (pal->is_dark) {
@@ -297,19 +296,11 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         cairo_clip_preserve(cr);
         cairo_new_path(cr);
         double fw = gw * frac;
-        if (fw < gh) fw = gh;
-        sao_round_rect(cr, gx, gy, fw, gh, gh * 0.5);
-        cairo_pattern_t *pat = cairo_pattern_create_linear(gx, gy, gx + gw, gy);
-        cairo_pattern_add_color_stop_rgba(pat, 0.0,
-            SAO_GAUGE_START.r, SAO_GAUGE_START.g, SAO_GAUGE_START.b, 1.0);
-        cairo_pattern_add_color_stop_rgba(pat, 1.0,
-            SAO_GAUGE_END.r, SAO_GAUGE_END.g, SAO_GAUGE_END.b, 1.0);
-        cairo_set_source(cr, pat);
-        cairo_fill(cr);
-        cairo_pattern_destroy(pat);
-        cairo_set_source_rgba(cr, 1.0, 1.0, 1.0, 0.95);
-        cairo_arc(cr, gx + fw - gh * 0.5, gy + gh * 0.5, gh * 0.26, 0, 2.0 * M_PI);
-        cairo_fill(cr);
+        if (fw > 0) {
+            cairo_rectangle(cr, gx, gy, fw, gh);
+            sao_set_rgba(cr, pal->accent_sky);
+            cairo_fill(cr);
+        }
         cairo_restore(cr);
         sao_set_rgba(cr, pal->divider);
         cairo_set_line_width(cr, 1.0);
@@ -341,7 +332,7 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         : (is_done
            ? (is_latest ? "このまま引き続きご利用いただけます。"
                         : "更新が完了しました。設定画面に戻ることができます。")
-           : "更新中は電源を切らずに、そのままお待ちください。");
+           : "バックグラウンド更新中は映像に影響する場合があります。");
     augma_text_draw(&t->tc, cr, t->f_row, pal->ink_primary,
                     (AugmaRect){ notice.x + 52, notice.y + 8, notice.w - 74, notice.h - 16 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 2, false, guidance);
@@ -351,10 +342,18 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
 
     const char *l_back = v->remote.labels.back[0] ? v->remote.labels.back : "戻る";
     if (is_busy) {
-        augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
-                        (AugmaRect){ r.x + 40, r.y + 512, r.w - 300, 48 },
-                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false,
-                        "完了するまでそのままお待ちください");
+        AugmaRect button = { r.x + 40, r.y + 508, 510, 52 };
+        cairo_save(cr);
+        sao_round_rect(cr, button.x, button.y, button.w, button.h, 10);
+        sao_set_rgba(cr, pal->focus_fill);
+        cairo_fill_preserve(cr);
+        sao_set_rgba(cr, pal->focus_stroke);
+        cairo_set_line_width(cr, 2);
+        cairo_stroke(cr);
+        cairo_restore(cr);
+        augma_text_draw(&t->tc, cr, t->f_row_bold, pal->focus_stroke,
+                        button, AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false,
+                        "[決定] バックグラウンドで続ける");
     } else {
         double kw = sao_measure_badge(t, l_back);
         if (kw < 76.0) kw = 76.0;

@@ -44,6 +44,7 @@ struct AugmaApp {
     AugmaProcessPlugins *plugins;
     AugmaDevice *device;
     uint64_t ota_resume_service;
+    bool ota_background;
     AugmaLogoCache *logos;
     AugmaSettingsRegistry *settings;
     AugmaCoreSettings *core_settings;
@@ -655,6 +656,14 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
     case AUGMA_EV_STATUS_CHANGED:
         mark_dirty(app);
         break;
+    case AUGMA_EV_OTA_AVAILABLE: {
+        AugmaError info;
+        augma_error_info(&info, "OTA_AVAILABLE", "システム更新", "新しい更新があります", "");
+        augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
+        reschedule_ui_timer(app);
+        mark_dirty(app);
+        break;
+    }
     case AUGMA_EV_SETTINGS_CHANGED:
         rebuild_settings(app);
         mark_dirty(app);
@@ -949,6 +958,17 @@ static void setting_confirm_timeout(void *ud) {
 static void on_setting_done(void *ud, const char *id, bool ok,
                             const AugmaError *err, const char *message) {
     AugmaApp *app = ud;
+    bool ota_ready = strcmp(id, "ota.ready") == 0;
+    if (ota_ready) id = "ota.apply";
+    if (strcmp(id, "ota.apply") == 0 && app->ota_background) {
+        app->ota_background = false;
+        if (ok && ota_ready) {
+            AugmaError info;
+            augma_error_info(&info, "OTA_READY", "システム更新", "インストール済み・再起動待ち", "");
+            augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
+            reschedule_ui_timer(app);
+        }
+    }
     if (app->setting_confirm_candidate) {
         app->setting_confirm_candidate = false;
         if (ok) {
@@ -1172,10 +1192,35 @@ static void intent_scan_wizard_close(void *ud) {
     mark_dirty(app);
 }
 
+static void intent_ota_close(void *ud);
+
+static void on_ota_background_done(void *ud, const char *id, bool ok,
+                                   const AugmaError *err, const char *message) {
+    AugmaApp *app = ud;
+    if (!ok) { on_setting_done(ud, id, ok, err, message); return; }
+    app->ota_background = true;
+    augma_ui_ota_background(app->ui, (int64_t)augma_monotonic_ms());
+    intent_ota_close(app);
+    const AugmaSettingEntry *ota = augma_settings_find(app->settings, "ota.apply");
+    AugmaSettingValue value = {0};
+    if (ota && ota->provider && ota->provider->get &&
+        ota->provider->get(ota->provider->self, "ota.progress", &value) &&
+        value.action_state != AUGMA_ACTION_PENDING) {
+        on_setting_done(app, "ota.apply", value.action_state == AUGMA_ACTION_DONE, NULL, value.text);
+    }
+    mark_dirty(app);
+}
+
 static void intent_setting_invoke(void *ud, const char *id) {
     AugmaApp *app = ud;
     if (strcmp(id, "tv.scan.run") == 0) {
         open_scan_wizard(app, "GR", false);
+        return;
+    }
+    if (strcmp(id, "ota.background") == 0) {
+        const AugmaSettingEntry *ota = augma_settings_find(app->settings, "ota.apply");
+        if (ota && ota->provider && ota->provider->invoke)
+            ota->provider->invoke(ota->provider->self, id, on_ota_background_done, app);
         return;
     }
     const AugmaSettingEntry *e = augma_settings_find(app->settings, id);

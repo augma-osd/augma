@@ -784,6 +784,10 @@ void augma_ui_show_ota(AugmaUi *ui, int64_t now_ms) {
     set_screen(ui, NULL, SCREEN_OTA, now_ms, 0);
 }
 
+void augma_ui_ota_background(AugmaUi *ui, int64_t now_ms) {
+    set_screen(ui, NULL, SCREEN_IDLE, now_ms, 0);
+}
+
 void augma_ui_show_conflict(AugmaUi *ui, uint64_t target_service,
                             const AugmaTunePreflight *pf, int64_t now_ms) {
     if (!ui || !pf) return;
@@ -1488,6 +1492,8 @@ void augma_ui_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, bool is_re
         const AugmaSettingEntry *e = m && m->settings ? augma_settings_find(m->settings, "ota.apply") : NULL;
         AugmaSettingValue v = {0};
         if (e && e->provider && e->provider->get) e->provider->get(e->provider->self, "ota.progress", &v);
+        if (v.action_state == AUGMA_ACTION_PENDING && a == ACT_OK && !is_repeat && ui->intents.setting_invoke)
+            ui->intents.setting_invoke(ui->ud, "ota.background");
         if (v.action_state != AUGMA_ACTION_PENDING && (a == ACT_BACK || a == ACT_EXIT)) {
             ui->alert_visible = false;
             set_screen(ui, m, SCREEN_SETTINGS, now_ms, 0);

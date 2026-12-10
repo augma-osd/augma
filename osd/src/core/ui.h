@@ -64,6 +64,7 @@ void     augma_ui_confirm_setting(AugmaUi *ui, bool pending, int64_t now_ms);
 void     augma_ui_hold_splash(AugmaUi *ui, bool hold, int64_t now_ms);
 void     augma_ui_show_about(AugmaUi *ui, int64_t now_ms);
 void     augma_ui_show_ota(AugmaUi *ui, int64_t now_ms);
+void     augma_ui_ota_background(AugmaUi *ui, int64_t now_ms);
 void     augma_ui_show_conflict(AugmaUi *ui, uint64_t target_service,
                                 const AugmaTunePreflight *pf,
                                 int64_t now_ms);
