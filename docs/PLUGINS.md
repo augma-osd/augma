@@ -1,0 +1,18 @@
+# Live commentary plugin
+
+`augma-plugin-jikkyo` is an optional independent process that renders Niconico
+and NX-Jikkyo comments over live video, below the OSD. Switching service,
+stopping playback, or disabling commentary clears the previous session. Installing
+or removing the plugin does not alter television playback. The first version
+displays comments only; it does not post comments or support recordings.
+
+External overlays are discovered at startup from `${datadir}/augma/plugins/*.json`.
+A `live-overlay-v1` manifest declares its stable `id`, settings `label`, and
+absolute executable path in `exec`. The host registers one persisted toggle per
+manifest and invokes enabled overlays as `exec --network-id N --service-id N`
+while live playback is active. SIGTERM ends the session, including on disable,
+service change and standby. The overlay owns its non-interactive Wayland surface;
+it must release the surface when it exits. Installing or removing a manifest
+takes effect when Augma restarts. Channel mapping, commentary sources and
+rendering belong to the plugin; no commentary-specific messages are added to the
+shared binary protocol.

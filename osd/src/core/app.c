@@ -1,6 +1,7 @@
 #include "core/app.h"
 #include "core/tuner_hotplug.h"
 #include "backend/databroadcast/databroadcast.h"
+#include "plugin/process.h"
 #include "broadcast_clock_service.h"
 #include "core/endpoints.h"
 #include "core/errors.h"
@@ -40,6 +41,7 @@ struct AugmaApp {
     AugmaTvBackend *tv;
     AugmaPlayerRouter *router;
     AugmaDataBroadcastBackend *databroadcast;
+    AugmaProcessPlugins *plugins;
     AugmaDevice *device;
     AugmaLogoCache *logos;
     AugmaSettingsRegistry *settings;
@@ -499,6 +501,7 @@ static void caption_set(void *self, const char *id, const AugmaSettingValue *v,
 
 static void rebuild_settings(AugmaApp *app) {
     augma_settings_registry_clear(app->settings);
+    if (app->plugins) augma_settings_registry_add(app->settings, augma_process_plugins_settings(app->plugins));
 #ifdef AUGMA_HAVE_CAPTION
     app->caption_settings = (AugmaSettingsProvider){ .name = "caption", .self = app,
         .count = caption_count, .describe = caption_describe, .get = caption_get, .set = caption_set };
@@ -665,6 +668,8 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
             if (ps->state == AUGMA_PLAYER_PLAYING) {
                 startup_ready(app);
                 app->model.live_state = LIVE_PLAYING;
+                const AugmaService *service = augma_model_find_service(&app->model, app->model.current_service);
+                if (service) augma_process_plugins_play(app->plugins, service->network_id, service->service_id);
                 app->had_live_playing = true;
                 app->retried_503_preflight = false;
                 augma_ui_clear_error_alert(app->ui);
@@ -674,6 +679,7 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
                 app->model.live_state = LIVE_TUNING;
             } else if (ps->state == AUGMA_PLAYER_FAILED) {
                 app->model.live_state = LIVE_FAILED;
+                augma_process_plugins_stop(app->plugins);
                 close_databroadcast(app);
 #ifdef AUGMA_HAVE_CAPTION
                 augma_caption_session_free(app->caption);
@@ -681,6 +687,7 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
 #endif
             } else {
                 app->model.live_state = LIVE_IDLE;
+                augma_process_plugins_stop(app->plugins);
             }
             mark_dirty(app);
         }
@@ -770,6 +777,7 @@ static void *app_service_logo(void *ud, const AugmaService *s) {
 static void execute_tune_now(AugmaApp *app, uint64_t service_id, const AugmaTuneOptions *opt) {
     const AugmaService *s = augma_model_find_service(&app->model, service_id);
     if (!s) return;
+    augma_process_plugins_stop(app->plugins);
     close_databroadcast(app);
     augma_ui_clear_error_alert(app->ui);
 #ifdef AUGMA_HAVE_CAPTION
@@ -897,6 +905,7 @@ static void intent_standby(void *ud, bool on) {
     app->standby_active = on;
     if (!on) augma_device_standby(app->device, false);
     if (on) {
+        augma_process_plugins_stop(app->plugins);
         close_databroadcast(app);
         if (app->router) augma_player_router_stop(app->router, NULL, NULL);
 #ifdef AUGMA_HAVE_CAPTION
@@ -1777,6 +1786,7 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
         .on_exited = on_db_exited,
     };
     app->databroadcast = augma_databroadcast_create(app->loop, app->cfg.databroadcast_json, &db_cbs);
+    if (!app->inline_worker) app->plugins = augma_process_plugins_new(app->loop, app->cfg.state_dir);
     app->device = augma_device_create(&app->host, app->cfg.device_modules_json, &err);
     app->logos = augma_logo_cache_new(&app->host, app->cfg.state_dir);
 
@@ -1871,6 +1881,7 @@ void augma_app_free(AugmaApp *app) {
     if (app->ui) augma_ui_free(app->ui);
     if (app->tv && app->tv->ops->destroy) app->tv->ops->destroy(app->tv);
     augma_databroadcast_destroy(app->databroadcast);
+    augma_process_plugins_free(app->plugins);
     if (app->router) augma_player_router_destroy(app->router);
 #ifdef AUGMA_HAVE_CAPTION
     augma_caption_session_free(app->caption);
@@ -1930,6 +1941,7 @@ void augma_app_stop(AugmaApp *app) {
     if (!app) return;
     if (app->setting_confirm_provider) intent_confirm_setting(app, false);
     close_databroadcast(app);
+    augma_process_plugins_stop(app->plugins);
     if (app->loop) {
         if (app->startup_timer_id > 0) { augma_loop_cancel_timer(app->loop, app->startup_timer_id); app->startup_timer_id = 0; }
         if (app->ui_timer_id > 0) { augma_loop_cancel_timer(app->loop, app->ui_timer_id); app->ui_timer_id = 0; }

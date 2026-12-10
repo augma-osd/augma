@@ -99,6 +99,7 @@ osd_lib_sources = files(
   'src/core/app.c',
   'src/core/tuner_hotplug.c',
   'src/core/registry.c',
+  'src/plugin/process.c',
   'src/presenter/presenter.c',
   'src/util/json_util.c',
   'src/util/strbuf.c',

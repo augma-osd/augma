@@ -895,6 +895,12 @@ static void *gr_scan_thread(void *arg) {
             size_t ins_len = 0;
             bool has_channels = (strstr(cfg, "\nchannels:") != NULL ||
                                  strncmp(cfg, "channels:", 9) == 0);
+            const char *entry_indent = "  ";
+            const char *channels = strstr(cfg, "channels:");
+            if (channels) {
+                const char *line = strchr(channels, '\n');
+                if (line && line[1] == '-') entry_indent = "";
+            }
             if (!has_channels) {
                 ins_len += (size_t)snprintf(ins + ins_len, sizeof(ins) - ins_len,
                                             "\nchannels:\n");
@@ -907,10 +913,10 @@ static void *gr_scan_thread(void *arg) {
                 if (strstr(cfg, pat1) != NULL || strstr(cfg, pat2) != NULL || strstr(cfg, pat3) != NULL)
                     continue;
                 int w = snprintf(ins + ins_len, sizeof(ins) - ins_len,
-                                 "  - name: '%s'\n"
-                                 "    type: GR\n"
-                                 "    channel: 'T%d'\n",
-                                 locked_names[i], locked_chs[i]);
+                                 "%s- name: '%s'\n"
+                                 "%s  type: GR\n"
+                                 "%s  channel: 'T%d'\n",
+                                 entry_indent, locked_names[i], entry_indent, entry_indent, locked_chs[i]);
                 if (w <= 0 || ins_len + (size_t)w >= sizeof(ins)) break;
                 ins_len += (size_t)w;
                 added++;
@@ -925,7 +931,7 @@ static void *gr_scan_thread(void *arg) {
                     while (*p) {
                         const char *le = strchr(p, '\n');
                         size_t ll = le ? (size_t)(le - p) : strlen(p);
-                        if (ll > 0 && p[0] != ' ' && p[0] != '\t' && p[0] != '#' && p[0] != '\r') {
+                        if (ll > 0 && p[0] != ' ' && p[0] != '\t' && p[0] != '#' && p[0] != '\r' && p[0] != '-') {
                             split = (size_t)(p - cfg);
                             break;
                         }

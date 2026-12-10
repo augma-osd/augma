@@ -223,11 +223,13 @@ static void server_handle_new_layer_surface(struct wl_listener *listener, void *
     ls->surface_commit.notify = layer_handle_commit;
     wl_signal_add(&layer_surface->surface->events.commit, &ls->surface_commit);
 
-    /* Initial configure (sway 1.7 trick): temporarily apply pending state */
+#if WLR_VERSION_MINOR < 18
+    /* wlroots 0.15 announces the surface before its first commit. */
     struct wlr_layer_surface_v1_state old_state = layer_surface->current;
     layer_surface->current = layer_surface->pending;
     arrange_layer_surface(ls);
     layer_surface->current = old_state;
+#endif
 
     wlr_log(WLR_DEBUG, "layer_shell: new surface ns='%s' layer=%u geo=(%d,%d %dx%d)",
             layer_surface->namespace ? layer_surface->namespace : "",
