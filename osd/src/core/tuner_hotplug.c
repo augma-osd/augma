@@ -32,6 +32,7 @@ typedef struct {
     char name[64];
     char model[64];
     char device[48];
+    char presence_device[96];
     char types[32];
     char command[192];
     char match_token[96];
@@ -102,6 +103,25 @@ static void read_dvb_usb_product(int adapter, char *out, size_t cap) {
     }
 }
 
+static void existing_tuner_name(int adapter, char *out, size_t cap) {
+    DIR *dir = opendir("/dev/dvb/by-augma");
+    if (!dir) return;
+    char devpath[96], actual[PATH_MAX];
+    snprintf(devpath, sizeof(devpath), "/dev/dvb/adapter%d/frontend0", adapter);
+    if (!realpath(devpath, actual)) { closedir(dir); return; }
+    struct dirent *ent;
+    while ((ent = readdir(dir)) != NULL) {
+        if (ent->d_name[0] == '.') continue;
+        char path[PATH_MAX], resolved[PATH_MAX];
+        snprintf(path, sizeof(path), "/dev/dvb/by-augma/%s/dvb%d.frontend0", ent->d_name, adapter);
+        if (realpath(path, resolved) && strcmp(actual, resolved) == 0) {
+            augma_strlcpy(out, ent->d_name, cap);
+            break;
+        }
+    }
+    closedir(dir);
+}
+
 static void detect_dvb_types(int fd, fe_type_t fallback_type, char *out, size_t cap) {
     bool has_gr = false, has_bs = false;
     struct dtv_property prop = { .cmd = DTV_ENUM_DELSYS };
@@ -167,9 +187,11 @@ static size_t scan_hardware_tuners(DiscoveredTuner *out, size_t max_out) {
             DiscoveredTuner *t = &out[count++];
             memset(t, 0, sizeof(*t));
             snprintf(t->name, sizeof(t->name), "%s-adapter%d", drv, adapter);
+            existing_tuner_name(adapter, t->name, sizeof(t->name));
             augma_strlcpy(t->model, fe_info.name[0] ? fe_info.name : (prod[0] ? prod : "DVB Tuner"),
                           sizeof(t->model));
             snprintf(t->device, sizeof(t->device), "/dev/dvb/adapter%d", adapter);
+            augma_strlcpy(t->presence_device, devpath, sizeof(t->presence_device));
             t->adapter_idx = adapter;
             detect_dvb_types(fd, fe_info.type, t->types, sizeof(t->types));
             snprintf(t->command, sizeof(t->command),
@@ -207,6 +229,7 @@ static size_t scan_hardware_tuners(DiscoveredTuner *out, size_t max_out) {
             augma_strlcpy(t->name, n, sizeof(t->name));
             augma_strlcpy(t->model, n, sizeof(t->model));
             snprintf(t->device, sizeof(t->device), "/dev/%.40s", t->name);
+            augma_strlcpy(t->presence_device, t->device, sizeof(t->presence_device));
             t->adapter_idx = -1;
             augma_strlcpy(t->types, types, sizeof(t->types));
             snprintf(t->command, sizeof(t->command),
@@ -315,10 +338,11 @@ static void reload_udev_dvb(void) {
     if (pid == 0) {
         execl("/bin/sh", "sh", "-c",
               "udevadm control --reload-rules >/dev/null 2>&1; "
-              "udevadm trigger --subsystem-match=dvb --action=change >/dev/null 2>&1",
+              "udevadm trigger --subsystem-match=dvb --action=change --settle >/dev/null 2>&1",
               (char *)NULL);
         _exit(127);
     }
+    if (pid > 0) (void)waitpid(pid, NULL, 0);
 }
 
 static void read_sysfs_trim(const char *path, char *out, size_t cap) {
@@ -370,7 +394,31 @@ static bool is_tuner_pinned_udev(const char *name) {
 
 static bool add_udev_pin_rule(int adapter, const char *name, bool reload_now) {
     if (adapter < 0 || !name || !name[0]) return false;
-    if (is_tuner_pinned_udev(name)) return false;
+    if (is_tuner_pinned_udev(name)) {
+        size_t len = 0;
+        char *rules = read_whole_file(UDEV_RULES_PATH, &len);
+        if (!rules) return false;
+        char marker[96], stable[160];
+        snprintf(marker, sizeof(marker), "# augma-tuner: %s\n", name);
+        snprintf(stable, sizeof(stable), ", SYMLINK+=\"dvb/by-augma/%s/$env{DVB_DEVICE_TYPE}$env{DVB_DEVICE_NUM}\"", name);
+        char *hit = strstr(rules, marker);
+        char *line = hit ? hit + strlen(marker) : NULL;
+        char *end = line ? strchr(line, '\n') : NULL;
+        char *already = line ? strstr(line, stable) : NULL;
+        if (!end || (already && already < end)) { free(rules); return false; }
+        char tmp[160];
+        snprintf(tmp, sizeof(tmp), "%s.tmp.%d", UDEV_RULES_PATH, (int)getpid());
+        FILE *f = fopen(tmp, "wb");
+        if (!f) { free(rules); return false; }
+        size_t prefix = (size_t)(end - rules);
+        bool ok = fwrite(rules, 1, prefix, f) == prefix &&
+                  fputs(stable, f) >= 0 && fwrite(end, 1, len - prefix, f) == len - prefix;
+        if (fclose(f) != 0) ok = false;
+        free(rules);
+        if (!ok || rename(tmp, UDEV_RULES_PATH) != 0) { unlink(tmp); return false; }
+        if (reload_now) reload_udev_dvb();
+        return true;
+    }
 
     char vid[16], pid[16], serial[64], port[64];
     if (!read_dvb_usb_match(adapter, vid, sizeof(vid), pid, sizeof(pid),
@@ -384,20 +432,23 @@ static bool add_udev_pin_rule(int adapter, const char *name, bool reload_now) {
         fprintf(f,
                 "# augma-tuner: %s\n"
                 "SUBSYSTEM==\"dvb\", ATTRS{idVendor}==\"%s\", ATTRS{idProduct}==\"%s\", "
-                "ATTRS{serial}==\"%s\", SYMLINK+=\"dvb/by-augma/%s/%%k\"\n",
-                name, vid, pid, serial, name);
+                "ATTRS{serial}==\"%s\", SYMLINK+=\"dvb/by-augma/%s/%%k\", "
+                "SYMLINK+=\"dvb/by-augma/%s/$env{DVB_DEVICE_TYPE}$env{DVB_DEVICE_NUM}\"\n",
+                name, vid, pid, serial, name, name);
     } else if (port[0]) {
         fprintf(f,
                 "# augma-tuner: %s\n"
                 "SUBSYSTEM==\"dvb\", ATTRS{idVendor}==\"%s\", ATTRS{idProduct}==\"%s\", "
-                "KERNELS==\"%s\", SYMLINK+=\"dvb/by-augma/%s/%%k\"\n",
-                name, vid, pid, port, name);
+                "KERNELS==\"%s\", SYMLINK+=\"dvb/by-augma/%s/%%k\", "
+                "SYMLINK+=\"dvb/by-augma/%s/$env{DVB_DEVICE_TYPE}$env{DVB_DEVICE_NUM}\"\n",
+                name, vid, pid, port, name, name);
     } else {
         fprintf(f,
                 "# augma-tuner: %s\n"
                 "SUBSYSTEM==\"dvb\", ATTRS{idVendor}==\"%s\", ATTRS{idProduct}==\"%s\", "
-                "SYMLINK+=\"dvb/by-augma/%s/%%k\"\n",
-                name, vid, pid, name);
+                "SYMLINK+=\"dvb/by-augma/%s/%%k\", "
+                "SYMLINK+=\"dvb/by-augma/%s/$env{DVB_DEVICE_TYPE}$env{DVB_DEVICE_NUM}\"\n",
+                name, vid, pid, name, name);
     }
     fclose(f);
     if (reload_now) reload_udev_dvb();
@@ -424,6 +475,16 @@ int augma_tuner_hotplug_sync(const char *tv_endpoint,
     }
     if (pinned_any) reload_udev_dvb();
 
+    for (size_t i = 0; i < n_found; i++) {
+        DiscoveredTuner *t = &found[i];
+        if (t->adapter_idx <= 0 || !is_tuner_pinned_udev(t->name)) continue;
+        snprintf(t->presence_device, sizeof(t->presence_device),
+                 "/dev/dvb/by-augma/%.63s/frontend0", t->name);
+        snprintf(t->command, sizeof(t->command),
+                 "/usr/bin/recisdb tune --no-decode -i %s -c {{{channel}}} -",
+                 t->presence_device);
+    }
+
     size_t cfg_len = 0;
     char *cfg = read_whole_file(MIRAKC_TUNERS_PATH, &cfg_len);
     if (!cfg) return -1;
@@ -444,9 +505,11 @@ int augma_tuner_hotplug_sync(const char *tv_endpoint,
         int w = snprintf(insert_buf + ins_len, sizeof(insert_buf) - ins_len,
                          "  - name: %s\n"
                          "    types: [%s]\n"
+                         "    device: %s\n"
                          "    command: %s\n"
                          "    decoded: %s\n",
-                         t->name, t->types, t->command, t->decoded ? "true" : "false");
+                         t->name, t->types, t->presence_device, t->command,
+                         t->decoded ? "true" : "false");
         if (w <= 0 || ins_len + (size_t)w >= sizeof(insert_buf)) break;
         ins_len += (size_t)w;
         if (added_summary && added_summary_cap > 0) {
