@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <iconv.h>
+#include <limits.h>
 #include <linux/dvb/dmx.h>
 #include <linux/dvb/frontend.h>
 #include <poll.h>
@@ -347,7 +348,7 @@ static bool read_dvb_usb_match(int adapter, char *vid, size_t vid_sz,
 
     port[0] = '\0';
     snprintf(p, sizeof(p), "/sys/class/dvb/dvb%d.frontend0/device/..", adapter);
-    char resolved[256];
+    char resolved[PATH_MAX];
     if (realpath(p, resolved)) {
         const char *slash = strrchr(resolved, '/');
         if (slash && slash[1]) augma_strlcpy(port, slash + 1, port_sz);
