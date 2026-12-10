@@ -14,6 +14,16 @@ typedef struct {
 } ErrorTemplate;
 
 static const ErrorTemplate ERROR_TABLE[] = {
+    { "ERR_OTA_INTERNAL", "システム更新に失敗しました", "更新処理を実行できませんでした。", "設定を確認して再試行してください", "System update failed", "The update operation could not be completed.", "Check settings and retry" },
+    { "ERR_OTA_CONFIG", "更新を開始できません", "更新先またはバックエンドが設定されていません。", "システムの更新設定を確認してください", "Update unavailable", "The update source or backend is not configured.", "Check system update configuration" },
+    { "ERR_OTA_MANIFEST_DOWNLOAD", "更新を確認できません", "更新情報を取得できませんでした。", "ネットワークを確認して再試行してください", "Update check failed", "Could not download update information.", "Check the network and retry" },
+    { "ERR_OTA_SIGNATURE", "更新を検証できません", "更新情報の署名が正しくありません。", "更新元を確認してください", "Update verification failed", "The update manifest signature is invalid.", "Check the update source" },
+    { "ERR_OTA_MANIFEST_INVALID", "更新を確認できません", "更新情報の形式が正しくありません。", "更新元を確認してください", "Update information invalid", "The update manifest is incomplete.", "Check the update source" },
+    { "ERR_OTA_IMAGE_DOWNLOAD", "更新をダウンロードできません", "更新データの取得に失敗しました。", "ネットワークを確認して再試行してください", "Update download failed", "Could not download the update.", "Check the network and retry" },
+    { "ERR_OTA_IMAGE_HASH", "更新を検証できません", "更新データのハッシュが一致しません。", "更新元を確認して再試行してください", "Update verification failed", "The update data hash does not match.", "Check the update source and retry" },
+    { "ERR_OTA_WRITE", "更新を書き込めません", "待機スロットへの書き込みに失敗しました。", "再試行してください", "Update installation failed", "Could not write the inactive slot.", "Retry the update" },
+    { "ERR_OTA_SELECT", "更新を適用できません", "次回起動スロットの設定に失敗しました。", "再試行してください", "Update activation failed", "Could not select the next boot slot.", "Retry the update" },
+    { "ERR_OTA_CONTROL", "更新設定を変更できません", "バックグラウンドの CPU 制限または自動確認を設定できません。", "更新画面で続行するか設定を確認してください", "Update setting failed", "Could not configure the background CPU limit or automatic checks.", "Continue on the update screen or check settings" },
     {
         AUGMA_ERR_TUNER_UNREACHABLE,
         "チューナーサーバーに接続できません",

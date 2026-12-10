@@ -151,7 +151,7 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     const bool is_failed = (st == AUGMA_ACTION_FAILED);
     const bool is_done   = (st == AUGMA_ACTION_DONE);
     const bool is_busy   = !is_failed && !is_done;
-    const bool is_latest = is_done && v->ota.message[0] && strstr(v->ota.message, "最新") != NULL;
+    const bool is_latest = is_done && !v->ota.ready;
 
     paint_ota_backdrop(cr, pal->is_dark);
 
@@ -245,7 +245,7 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         augma_text_draw(&t->tc, cr, t->f_badge, pal->status_err,
                         (AugmaRect){ slot.x + slot.w - 280, slot.y + 24, 248, 36 },
                         AUGMA_ALIGN_RIGHT, AUGMA_VALIGN_MIDDLE, 1, true,
-                        "[ERR_OTA_APPLY]");
+                        v->ota.error_code);
     } else if (pct >= 0) {
         char pbuf[16];
         snprintf(pbuf, sizeof(pbuf), "%d%%", pct);

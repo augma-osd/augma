@@ -105,6 +105,7 @@ sudo make install
   - **Remote / Keymap**: `sharp-4sc00as1` keymap (`keymaps/sharp-4sc00as1.json`) with Japanese 12-key numpad layout.
   - **Player**: `xcode6` adapter launching `xcode6-player --resident --hdr ${hdr} --bpc ${bpc}` for `BS4K`, `CS4K`, `GR`, `GR-ALT`, `BS`, `CS` (`tlv` and `ts`).
   - **Device Modules**: `xcode6-hdmi` (sysfs), `xcode6-antenna` (frontpanel power/short detection), `xcode6-led` (frontpanel power LED), `pcsc` (`XCode6 ACAS` smartcard reader), `procinfo`, and `ota` (`augma-ota`).
+  - OTA commands emit stable status records and error codes; Augma translates those records into the configured UI language. The system provides the update URL, trusted signers, and slot backend.
 
 ---
 

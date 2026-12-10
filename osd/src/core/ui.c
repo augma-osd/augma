@@ -2414,6 +2414,8 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
         AugmaSettingValue value = {0};
         if (e && e->provider && e->provider->get && e->provider->get(e->provider->self, "ota.progress", &value)) {
             out->ota.state = value.action_state;
+            out->ota.ready = value.i != 0;
+            augma_strlcpy(out->ota.error_code, m->inline_status.code, sizeof(out->ota.error_code));
             augma_strlcpy(out->ota.message, value.text, sizeof(out->ota.message));
         }
     }

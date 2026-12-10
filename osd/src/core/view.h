@@ -134,6 +134,8 @@ typedef struct {
 
     struct {
         AugmaActionState state;
+        bool ready;
+        char error_code[40];
         char message[256];
     } ota;
 

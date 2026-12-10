@@ -1206,7 +1206,7 @@ static void on_ota_background_done(void *ud, const char *id, bool ok,
     if (ota && ota->provider && ota->provider->get &&
         ota->provider->get(ota->provider->self, "ota.progress", &value) &&
         value.action_state != AUGMA_ACTION_PENDING) {
-        on_setting_done(app, "ota.apply", value.action_state == AUGMA_ACTION_DONE, NULL, value.text);
+        on_setting_done(app, value.i ? "ota.ready" : "ota.apply", value.action_state == AUGMA_ACTION_DONE, NULL, value.text);
     }
     mark_dirty(app);
 }

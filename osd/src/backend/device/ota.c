@@ -20,6 +20,7 @@ typedef struct {
     char apply_cmd[256];
     char current_status[96];
     char update_status[256];
+    char update_error[64];
     char pending_line[512];
     size_t pending_len;
     AugmaActionState update_state;
@@ -42,12 +43,40 @@ typedef struct {
 
 static bool run_ota_cmd(const OtaDev *o, const char *cmd, char *out, size_t out_sz);
 
+static const char *ota_text(const OtaDev *o, const char *ja, const char *en) {
+    return o->host->locale && strncmp(o->host->locale, "en", 2) == 0 ? en : ja;
+}
+
+static void ota_record(OtaDev *o, const char *line) {
+    int pct;
+    char version[96];
+    if (strcmp(line, "OTA_READY") == 0) {
+        o->update_ready = true;
+        augma_strlcpy(o->update_status, ota_text(o, "更新をインストールしました。再起動をお待ちください", "Update installed. Waiting for restart."), sizeof(o->update_status));
+    } else if (sscanf(line, "OTA_DOWNLOAD %d", &pct) == 1) {
+        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, "ダウンロード中 %d%%", "Downloading %d%%"), pct);
+    } else if (sscanf(line, "OTA_WRITE %d", &pct) == 1) {
+        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, "書き込み中 %d%%", "Installing %d%%"), pct);
+    } else if (strcmp(line, "OTA_VERIFY_MANIFEST") == 0) {
+        augma_strlcpy(o->update_status, ota_text(o, "署名を検証しています", "Verifying signature"), sizeof(o->update_status));
+    } else if (strcmp(line, "OTA_VERIFY_IMAGE") == 0) {
+        augma_strlcpy(o->update_status, ota_text(o, "更新データを検証しています", "Verifying update"), sizeof(o->update_status));
+    } else if (sscanf(line, "OTA_LATEST %95s", version) == 1) {
+        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, "すでに最新です (%s)", "Already up to date (%s)"), version);
+    } else if (strncmp(line, "ERR_OTA_", 8) == 0) {
+        AugmaError e;
+        augma_strlcpy(o->update_error, line, sizeof(o->update_error));
+        augma_error_set(&e, line, NULL);
+        augma_strlcpy(o->update_status, e.why, sizeof(o->update_status));
+    }
+}
+
 static void ota_control_run(void *data) {
     OtaControl *j = data;
     const char *cmd = j->background ?
         "systemctl set-property --runtime augma-ota-update.scope CPUQuota=50% && "
         "test -f /sys/fs/cgroup/system.slice/augma-ota-update.scope/cpu.max || "
-        "{ echo 'CPU 制限を利用できません'; exit 1; }" :
+        "{ echo ERR_OTA_CONTROL; exit 1; }" :
         (j->enabled ? "systemctl enable --now augma-ota-daily.timer" :
                       "systemctl disable --now augma-ota-daily.timer");
     j->ok = run_ota_cmd(j->ota, cmd, j->output, sizeof(j->output));
@@ -64,10 +93,9 @@ static void ota_control_done(void *data) {
     else if (j->ok) o->daily_enabled = j->enabled;
     if (j->cb) {
         AugmaError e;
-        if (!j->ok) augma_error_info(&e, "ERR_OTA_CONTROL", "更新設定を変更できませんでした",
-                                     j->output, "もう一度お試しください");
+        if (!j->ok) augma_error_set(&e, "ERR_OTA_CONTROL", NULL);
         j->cb(j->ud, id, j->ok, j->ok ? NULL : &e,
-              j->ok ? (j->background ? "バックグラウンドで更新中" : "設定を保存しました") : j->output);
+              j->ok ? (j->background ? ota_text(o, "バックグラウンドで更新中", "Updating in background") : ota_text(o, "設定を保存しました", "Setting saved")) : e.why);
     }
     free(j);
 }
@@ -82,8 +110,7 @@ static void ota_update_fd(void *ud, int fd, uint32_t events) {
             if (buf[i] == '\n' || buf[i] == '\r') {
                 if (o->pending_len) {
                     o->pending_line[o->pending_len] = 0;
-                    if (strcmp(o->pending_line, "@ready") == 0) o->update_ready = true;
-                    else augma_strlcpy(o->update_status, o->pending_line, sizeof(o->update_status));
+                    ota_record(o, o->pending_line);
                     o->pending_len = 0;
                     if (o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
                 }
@@ -105,8 +132,7 @@ static void ota_update_fd(void *ud, int fd, uint32_t events) {
     if (o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
     if (o->update_cb) {
         AugmaError e;
-        if (!ok) augma_error_info(&e, "ERR_OTA_APPLY", "システム更新に失敗しました",
-                                  o->update_status, "しばらくしてからもう一度お試しください");
+        if (!ok) augma_error_set(&e, o->update_error[0] ? o->update_error : "ERR_OTA_INTERNAL", NULL);
         o->update_cb(o->update_ud, ok && o->update_ready ? "ota.ready" : "ota.apply",
                      ok, ok ? NULL : &e, o->update_status);
     }
@@ -135,7 +161,8 @@ static bool ota_start_update(OtaDev *o, AugmaSettingResultCb cb, void *ud) {
     o->update_ud = ud;
     o->update_state = AUGMA_ACTION_PENDING;
     o->update_ready = false;
-    augma_strlcpy(o->update_status, "更新を確認しています...", sizeof(o->update_status));
+    o->update_error[0] = '\0';
+    augma_strlcpy(o->update_status, ota_text(o, "更新を確認しています...", "Checking for updates..."), sizeof(o->update_status));
     o->update_watch = augma_loop_add_fd(o->host->loop, pfd[0], AUGMA_IO_IN, ota_update_fd, o);
     return true;
 }
@@ -193,7 +220,12 @@ static bool run_ota_cmd(const OtaDev *o, const char *cmd, char *out, size_t out_
 static void refresh_ota(OtaDev *o) {
     char buf[96] = {0};
     if (run_ota_cmd(o, o->status_cmd, buf, sizeof(buf)) && buf[0]) {
-        augma_strlcpy(o->current_status, buf, sizeof(o->current_status));
+        char slot[16], state[16], version[48];
+        if (sscanf(buf, "OTA_STATUS %15s %15s %47s", slot, state, version) == 3) {
+            const char *suffix = strcmp(state, "trial") == 0 ? ota_text(o, " (未確定)", " (trial)") :
+                strcmp(state, "ready") == 0 ? ota_text(o, " (再起動待ち)", " (restart pending)") : "";
+            snprintf(o->current_status, sizeof(o->current_status), "Slot %s%s • %s", slot, suffix, version);
+        }
     } else {
         augma_strlcpy(o->current_status, "バージョン情報未取得", sizeof(o->current_status));
     }
@@ -228,6 +260,7 @@ static bool ota_get(void *self, const char *id, AugmaSettingValue *out) {
     }
     if (strcmp(id, "ota.progress") == 0) {
         out->action_state = o->update_state;
+        out->i = o->update_ready;
         augma_strlcpy(out->text, o->update_status, sizeof(out->text));
         return true;
     }
@@ -269,15 +302,18 @@ static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void
         bool ok = run_ota_cmd(o, o->check_cmd, msg, sizeof(msg));
         if (!ok) {
             AugmaError e;
-            augma_error_info(&e, "ERR_OTA_CHECK",
-                             "更新の確認に失敗しました",
-                             msg[0] ? msg : "ネットワーク接続または更新先URLをご確認ください", "");
+            augma_error_set(&e, strncmp(msg, "ERR_OTA_", 8) == 0 ? msg : "ERR_OTA_INTERNAL", NULL);
             if (cb) cb(ud, id, false, &e, e.why);
             return;
         }
         refresh_ota(o);
         if (o->host && o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
-        if (cb) cb(ud, id, true, NULL, msg[0] ? msg : "お使いのシステムは最新です");
+        char current[48], remote[48], display[160];
+        if (sscanf(msg, "OTA_AVAILABLE %47s %47s", current, remote) == 2)
+            snprintf(display, sizeof(display), ota_text(o, "更新あり: %s → %s", "Update available: %s → %s"), current, remote);
+        else
+            snprintf(display, sizeof(display), "%s", ota_text(o, "お使いのシステムは最新です", "Your system is up to date"));
+        if (cb) cb(ud, id, true, NULL, display);
         return;
     }
     if (strcmp(id, "ota.apply") == 0) {
