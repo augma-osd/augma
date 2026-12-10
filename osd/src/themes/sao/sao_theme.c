@@ -38,6 +38,9 @@ static AugmaTheme *sao_create(const AugmaThemeEnv *env) {
 static void sao_destroy(AugmaTheme *theme) {
     SaoTheme *t = (SaoTheme *)theme;
     if (!t) return;
+    for (size_t i = 0; i < 2; i++) {
+        if (t->settings_card_cache[i]) cairo_surface_destroy(t->settings_card_cache[i]);
+    }
     if (t->trans_cache) {
         cairo_surface_destroy(t->trans_cache);
         t->trans_cache = NULL;
@@ -269,6 +272,29 @@ static size_t sao_damage(AugmaTheme *theme, const AugmaView *prev, const AugmaVi
         return (size_t)-1;
 
     case SCREEN_SETTINGS:
+        if (prev->settings.active_cat != next->settings.active_cat &&
+            prev->settings.n_cats == next->settings.n_cats &&
+            !memcmp(prev->settings.cats, next->settings.cats, sizeof(next->settings.cats)) &&
+            prev->settings.rail_focused == next->settings.rail_focused &&
+            prev->settings.logout_focused == next->settings.logout_focused &&
+            !prev->settings.sources_open && !next->settings.sources_open &&
+            !prev->settings.local_editor && !next->settings.local_editor &&
+            !prev->settings.about_card_open && !next->settings.about_card_open &&
+            !prev->settings.text_editing && !next->settings.text_editing && max >= 6) {
+            out[n++] = pad_rect((AugmaRect){ 40,
+                SAO_SETTINGS_RAIL_Y + (int32_t)prev->settings.active_cat * SAO_SETTINGS_PILL_PITCH,
+                530, SAO_SETTINGS_PILL_H }, 8);
+            out[n++] = pad_rect((AugmaRect){ 40,
+                SAO_SETTINGS_RAIL_Y + (int32_t)next->settings.active_cat * SAO_SETTINGS_PILL_PITCH,
+                530, SAO_SETTINGS_PILL_H }, 8);
+            out[n++] = pad_rect(SAO_SETTINGS_SUB_RECT, 8);
+            out[n++] = pad_rect(SAO_SETTINGS_DOCK_RECT, 3);
+            if (prev->live != next->live || prev->os_telemetry != next->os_telemetry)
+                out[n++] = pad_rect(SAO_VISOR_TOP_RECT, 3);
+            else if (prev->wall_ms / 60000 != next->wall_ms / 60000)
+                out[n++] = pad_rect((AugmaRect){ 842, 32, 236, 72 }, 3);
+            return n;
+        }
         if (!memcmp(&prev->settings, &next->settings, sizeof(next->settings))) {
             if (prev->live != next->live || prev->os_telemetry != next->os_telemetry)
                 out[n++] = pad_rect(SAO_VISOR_TOP_RECT, 3);

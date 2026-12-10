@@ -164,6 +164,7 @@ static const AugmaColor SAO_CORAL_HALO  = { 0.957, 0.247, 0.369, 1.00 }; /* #F43
 typedef struct {
     AugmaTheme base;
     AugmaTextCtx tc;
+    cairo_surface_t *settings_card_cache[2];
     PangoFontDescription *f_hero;       /* 42px Bold */
     PangoFontDescription *f_clock;      /* 30px Bold */
     PangoFontDescription *f_header;     /* 26px Bold */

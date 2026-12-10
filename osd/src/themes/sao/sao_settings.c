@@ -4,6 +4,32 @@
 #include <stdio.h>
 #include <string.h>
 
+static void paint_settings_card(SaoTheme *t, cairo_t *cr, const SaoPalette *pal) {
+    const AugmaRect sub = SAO_SETTINGS_SUB_RECT;
+    cairo_matrix_t matrix;
+    cairo_get_matrix(cr, &matrix);
+    if (matrix.xx != 1.0 || matrix.yy != 1.0 || matrix.xy != 0.0 || matrix.yx != 0.0) {
+        sao_draw_card(cr, sub, SAO_RAD_MAIN, 80.0, pal, NULL, NULL);
+        return;
+    }
+    size_t index = pal->is_dark ? 1 : 0;
+    if (!t->settings_card_cache[index]) {
+        t->settings_card_cache[index] = cairo_image_surface_create(CAIRO_FORMAT_ARGB32,
+                                                                   sub.w + 8, sub.h + 8);
+        cairo_t *cache = cairo_create(t->settings_card_cache[index]);
+        cairo_translate(cache, 4 - sub.x, 4 - sub.y);
+        sao_draw_card(cache, sub, SAO_RAD_MAIN, 80.0, pal, NULL, NULL);
+        cairo_destroy(cache);
+        cairo_surface_flush(t->settings_card_cache[index]);
+    }
+    cairo_save(cr);
+    cairo_rectangle(cr, sub.x - 4, sub.y - 4, sub.w + 8, sub.h + 8);
+    cairo_clip(cr);
+    cairo_set_source_surface(cr, t->settings_card_cache[index], sub.x - 4, sub.y - 4);
+    cairo_paint(cr);
+    cairo_restore(cr);
+}
+
 static void draw_setting_control(SaoTheme *t, cairo_t *cr, AugmaRect box,
                                  const AugmaViewSettingRow *row, bool focused,
                                  const SaoPalette *pal) {
@@ -133,6 +159,9 @@ void sao_paint_settings(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         int32_t py = SAO_SETTINGS_RAIL_Y + (int32_t)c * SAO_SETTINGS_PILL_PITCH;
         double my = py + SAO_SETTINGS_PILL_H * 0.5;
         if (active) active_mid_y = my;
+
+        if (!sao_clip_hits(t, (AugmaRect){ 40, py - 8, 530, SAO_SETTINGS_PILL_H + 16 }))
+            continue;
 
         AugmaColor cat_col = sao_category_color(v->settings.cats[c].icon);
         double cx = (double)SAO_SETTINGS_RAIL_CX;
@@ -280,7 +309,7 @@ void sao_paint_settings(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         sao_paint_about(t, cr, v);
         cairo_restore(cr);
     } else {
-    sao_draw_card(cr, sub, SAO_RAD_MAIN, 80.0, pal, NULL, NULL);
+    paint_settings_card(t, cr, pal);
 
     if (sao_clip_hits(t, (AugmaRect){ sub.x, sub.y, sub.w, 84 })) {
     const char *ctitle = v->settings.local_editor == 1 ? "CHANNEL SETUP" :
