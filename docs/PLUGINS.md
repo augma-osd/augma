@@ -31,3 +31,7 @@ it on return to video if still enabled.
 and the requested capabilities over the standard I/O socket.
 An interactive manifest may specify `cpu_quota_percent` and `cpu_core` to run
 the plugin and its children in a systemd scope with that CPU quota and affinity.
+When data broadcast is requested without an enabled `data` activation, the host
+shows a localized notice explaining that a plugin must be installed or enabled.
+If the plugin requires a broadcast feed but the player cannot provide one, the
+host instead identifies the unsupported player. Playback continues in both cases.

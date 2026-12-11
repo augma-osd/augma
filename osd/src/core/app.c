@@ -355,12 +355,19 @@ static void on_db_exited(void *ud, AugmaPluginExitReason reason, bool unexpected
 static bool open_databroadcast(AugmaApp *app) {
     if (!app) return false;
 
-    if (!augma_process_plugins_can_activate(app->plugins, "data") ||
-        (augma_process_plugins_needs_feed(app->plugins, "data") &&
-         !(augma_player_router_caps(app->router) & AUGMA_CAP_DBCAST_FEED))) {
+    if (!augma_process_plugins_can_activate(app->plugins, "data")) {
         AugmaError info;
-        augma_error_info(&info, "DATA_UNSUPPORTED", "データ放送",
-                         "この再生環境ではデータ放送を利用できません", "");
+        augma_error_set(&info, AUGMA_ERR_DBCAST_PLUGIN_MISSING, NULL);
+        augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
+        reschedule_ui_timer(app);
+        mark_dirty(app);
+        return false;
+    }
+
+    if (augma_process_plugins_needs_feed(app->plugins, "data") &&
+        !(augma_player_router_caps(app->router) & AUGMA_CAP_DBCAST_FEED)) {
+        AugmaError info;
+        augma_error_set(&info, AUGMA_ERR_DBCAST_FEED_UNSUPPORTED, NULL);
         augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
         mark_dirty(app);
