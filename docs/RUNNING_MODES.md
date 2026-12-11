@@ -5,6 +5,11 @@ Augma supports four primary running modes depending on whether you are rendering
 After setup, Start TV refreshes the service list and starts a playable channel;
 while the tuner server is still scanning, it waits for that list to become available.
 
+The local Mirakc satellite scanner uses BS15_0 or CS2 to discover the network
+from NIT and SDT by default. ISDB-S3 remains a separate scan. Set
+`AUGMA_SATELLITE_SCAN_MODE=full` for the per-transponder scanner; Mirakc's
+`epg.fast-satellite-scan` controls its own service refresh mode.
+
 ---
 
 ## Summary Matrix

@@ -1745,7 +1745,12 @@ static void on_poll_timer(void *ud) {
         }
         int added_chs = 0, locked_chs = 0;
         if (augma_tuner_scan_poll_result(&added_chs, &locked_chs)) {
-            if (augma_ui_is_scan_wizard_open(app->ui)) {
+            if (added_chs < 0) {
+                AugmaError error;
+                augma_error_set(&error, AUGMA_ERR_SCAN_FAILED, "%s", cur_ch);
+                augma_ui_update_scan_wizard(app->ui, false, false, 0, 0, 0, 0, cur_ch, NULL, 0);
+                augma_ui_show_alert(app->ui, &error, false, (int64_t)augma_monotonic_ms());
+            } else if (augma_ui_is_scan_wizard_open(app->ui)) {
                 AugmaScanChannelEntry entries[64];
                 size_t n_ent = augma_tuner_scan_get_items(entries, 64);
                 augma_tuner_scan_status(&scanning, cur_ch, sizeof(cur_ch),

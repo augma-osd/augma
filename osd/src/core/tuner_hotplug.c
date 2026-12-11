@@ -8,6 +8,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <iconv.h>
+#include <json-c/json.h>
 #include <limits.h>
 #include <linux/dvb/dmx.h>
 #include <linux/dvb/frontend.h>
@@ -638,8 +639,186 @@ static size_t g_scan_entry_count = 0;
 static char g_scan_band[8];
 static bool g_scan_satellite;
 
+static int sat_physical_channel(const char *band, uint64_t frequency_hz) {
+    int64_t khz = (int64_t)(frequency_hz / 1000) - 10678000;
+    if (!strcmp(band, "BS") && khz >= 1049480 && khz <= 1471440 &&
+        (khz - 1049480) % 38360 == 0)
+        return 1 + 2 * (int)((khz - 1049480) / 38360);
+    if (!strcmp(band, "CS") && khz >= 1613000 && khz <= 2053000 &&
+        (khz - 1613000) % 40000 == 0)
+        return 2 + 2 * (int)((khz - 1613000) / 40000);
+    return -1;
+}
+
+static bool sat_cached_channel(struct json_object *cache, struct json_object *services,
+                               unsigned nid, const char *band, int physical,
+                               char *channel, size_t size) {
+    if (!cache || !services) return false;
+    size_t n = json_object_array_length(services);
+    for (size_t i = 0; i < n; i++) {
+        struct json_object *service = json_object_array_get_idx(services, i), *sid;
+        if (!json_object_object_get_ex(service, "sid", &sid)) continue;
+        int64_t id = (int64_t)nid * 100000 + json_object_get_int(sid);
+        for (size_t j = 0; j < json_object_array_length(cache); j++) {
+            struct json_object *pair = json_object_array_get_idx(cache, j);
+            struct json_object *key = json_object_array_get_idx(pair, 0);
+            struct json_object *entry = json_object_array_get_idx(pair, 1), *info, *kind, *name;
+            if (json_object_get_int64(key) != id ||
+                !json_object_object_get_ex(entry, "channel", &info) ||
+                !json_object_object_get_ex(info, "type", &kind) ||
+                !json_object_object_get_ex(info, "channel", &name) ||
+                strcmp(json_object_get_string(kind), band)) continue;
+            const char *value = json_object_get_string(name);
+            if (strncmp(value, band, strlen(band))) continue;
+            char *end;
+            long parsed = strtol(value + strlen(band), &end, 10);
+            if (end != value + strlen(band) && parsed == physical) {
+                augma_strlcpy(channel, value, size);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static int sat_fast_scan(const char *band) {
+    const char *seed = !strcmp(band, "BS") ? "BS15_0" : "CS2";
+    int seconds = !strcmp(band, "CS") ? 30 : 15;
+    if (system("systemctl stop mirakc") != 0) return -1;
+    char command[256];
+    snprintf(command, sizeof(command),
+             "timeout %d /usr/bin/recisdb tune --no-decode --device /dev/dvb/adapter0/frontend0 "
+             "--channel %s - 2>/dev/null | /usr/bin/mirakc-arib scan-network", seconds, seed);
+    pthread_mutex_lock(&g_scan_mu);
+    augma_strlcpy(g_scan_cur_ch, seed, sizeof(g_scan_cur_ch));
+    g_scan_eta_s = seconds;
+    pthread_mutex_unlock(&g_scan_mu);
+    FILE *pipe = popen(command, "r");
+    char *line = NULL;
+    size_t cap = 0;
+    ssize_t len = pipe ? getline(&line, &cap, pipe) : -1;
+    int result = pipe ? pclose(pipe) : -1;
+    struct json_object *transports = len > 0 ? json_tokener_parse(line) : NULL;
+    free(line);
+    int added = 0, found = 0;
+    pthread_mutex_lock(&g_scan_mu);
+    bool cancelled = g_scan_cancel;
+    pthread_mutex_unlock(&g_scan_mu);
+    bool cs6 = false, cs7 = false;
+    if (transports && json_object_is_type(transports, json_type_array) && !strcmp(band, "CS")) {
+        for (size_t i = 0; i < json_object_array_length(transports); i++) {
+            struct json_object *item = json_object_array_get_idx(transports, i), *network;
+            if (!json_object_object_get_ex(item, "networkId", &network)) continue;
+            if (json_object_get_int(network) == 6) cs6 = true;
+            if (json_object_get_int(network) == 7) cs7 = true;
+        }
+    }
+    if (result == 0 && transports && json_object_is_type(transports, json_type_array) &&
+        (strcmp(band, "CS") || (cs6 && cs7)) && !cancelled) {
+        size_t cfg_len;
+        char *cfg = read_whole_file(MIRAKC_CHANNELS_PATH, &cfg_len);
+        struct json_object *cache = json_object_from_file("/var/cache/mirakc/epg/services.json");
+        if (cfg) {
+            char ins[16384];
+            size_t ins_len = 0;
+            const char *channels = strstr(cfg, "channels:");
+            const char *indent = "  ";
+            if (channels) {
+                const char *nl = strchr(channels, '\n');
+                if (nl && nl[1] == '-') indent = "";
+            } else {
+                ins_len += (size_t)snprintf(ins, sizeof(ins), "\nchannels:\n");
+            }
+            for (size_t i = 0; i < json_object_array_length(transports); i++) {
+                struct json_object *item = json_object_array_get_idx(transports, i);
+                struct json_object *freq, *tsid, *nid, *services;
+                if (!json_object_object_get_ex(item, "frequencyHz", &freq) ||
+                    !json_object_object_get_ex(item, "transportStreamId", &tsid) ||
+                    !json_object_object_get_ex(item, "originalNetworkId", &nid) ||
+                    !json_object_object_get_ex(item, "services", &services)) continue;
+                int physical = sat_physical_channel(band, json_object_get_uint64(freq));
+                if (physical < 0) continue;
+                char channel[32];
+                snprintf(channel, sizeof(channel), "%s%02d@%u", band, physical, json_object_get_int(tsid));
+                sat_cached_channel(cache, services, (unsigned)json_object_get_int(nid), band,
+                                   physical, channel, sizeof(channel));
+                char quoted[64], plain[64];
+                snprintf(quoted, sizeof(quoted), "channel: '%s'", channel);
+                snprintf(plain, sizeof(plain), "channel: %s\n", channel);
+                bool is_new = !strstr(cfg, quoted) && !strstr(cfg, plain);
+                if (is_new) {
+                    int n = snprintf(ins + ins_len, sizeof(ins) - ins_len,
+                                     "%s- name: '%s'\n%s  type: %s\n%s  channel: '%s'\n",
+                                     indent, channel, indent, band, indent, channel);
+                    if (n < 0 || (size_t)n >= sizeof(ins) - ins_len) break;
+                    ins_len += (size_t)n;
+                    added++;
+                }
+                found++;
+                pthread_mutex_lock(&g_scan_mu);
+                for (size_t j = 0; j < json_object_array_length(services) && g_scan_entry_count < 64; j++) {
+                    struct json_object *service = json_object_array_get_idx(services, j), *name;
+                    if (!json_object_object_get_ex(service, "name", &name)) continue;
+                    AugmaScanChannelEntry *entry = &g_scan_entries[g_scan_entry_count++];
+                    augma_strlcpy(entry->ch_label, channel, sizeof(entry->ch_label));
+                    augma_strlcpy(entry->name, json_object_get_string(name), sizeof(entry->name));
+                    snprintf(entry->freq_label, sizeof(entry->freq_label), "%llu MHz",
+                             (unsigned long long)(json_object_get_uint64(freq) / 1000000));
+                    entry->is_new = is_new;
+                }
+                g_scan_locked = found;
+                pthread_mutex_unlock(&g_scan_mu);
+            }
+            if (added) {
+                const char *p = channels ? strchr(channels, '\n') : NULL;
+                size_t split = p ? (size_t)(p + 1 - cfg) : cfg_len;
+                if (channels && !strncmp(channels, "channels: []", 12)) {
+                    size_t prefix = (size_t)(channels - cfg) + 9;
+                    memmove(cfg + prefix, cfg + prefix + 3, cfg_len - prefix - 2);
+                    cfg_len -= 3;
+                    split = prefix + 1;
+                }
+                char tmp[128];
+                snprintf(tmp, sizeof(tmp), "%s.scan.%d", MIRAKC_CHANNELS_PATH, (int)getpid());
+                FILE *out = fopen(tmp, "wb");
+                if (out) {
+                    bool ok = fwrite(cfg, 1, split, out) == split &&
+                              fwrite(ins, 1, ins_len, out) == ins_len &&
+                              fwrite(cfg + split, 1, cfg_len - split, out) == cfg_len - split;
+                    if (fclose(out) != 0) ok = false;
+                    if (!ok || rename(tmp, MIRAKC_CHANNELS_PATH) != 0) {
+                        unlink(tmp);
+                        added = -1;
+                    }
+                } else added = -1;
+            }
+            free(cfg);
+        } else added = -1;
+        if (cache) json_object_put(cache);
+    } else if (!cancelled) added = -1;
+    if (transports) json_object_put(transports);
+    unlink("/run/augma-mirakc-scan.cancel");
+    if (system("systemctl start mirakc") != 0) added = -1;
+    pthread_mutex_lock(&g_scan_mu);
+    g_scan_locked = found;
+    pthread_mutex_unlock(&g_scan_mu);
+    return added;
+}
+
 static void *sat_scan_thread(void *unused) {
     (void)unused;
+    const char *mode = getenv("AUGMA_SATELLITE_SCAN_MODE");
+    if (strcmp(g_scan_band, "BS4K") && (!mode || strcmp(mode, "full"))) {
+        int added = sat_fast_scan(g_scan_band);
+        pthread_mutex_lock(&g_scan_mu);
+        g_scan_running = false;
+        g_scan_done = true;
+        g_scan_pct = 100;
+        g_scan_eta_s = 0;
+        g_scan_added = added;
+        pthread_mutex_unlock(&g_scan_mu);
+        return NULL;
+    }
     char command[96];
     snprintf(command, sizeof(command), "/usr/lib/augma/mirakc-scan %s", g_scan_band);
     FILE *f = popen(command, "r");
@@ -674,6 +853,7 @@ bool augma_tuner_scan_sat_async(const char *tv_endpoint, const char *band) {
     if (g_scan_running) { pthread_mutex_unlock(&g_scan_mu); return false; }
     g_scan_running = true;
     g_scan_satellite = true;
+    g_scan_cancel = false;
     g_scan_done = false;
     g_scan_pct = 0;
     g_scan_eta_s = 0;
