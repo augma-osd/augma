@@ -2245,20 +2245,6 @@ route_osd:
 }
 
 #ifdef AUGMA_HAVE_CAPTION
-static int compute_video_rect_logical(const AugmaVideoRectMsg *vr,
-                                      double *vx, double *vy, double *vw, double *vh) {
-    if (!vr || vr->mode == AUGMA_VRECT_RESET) return 0;
-    if (vr->mode == AUGMA_VRECT_HIDDEN) return -1;
-    if (vr->mode == AUGMA_VRECT_SET && vr->cw > 0 && vr->ch > 0 && vr->w > 0 && vr->h > 0) {
-        *vx = (double)vr->x * (double)AUGMA_LOGICAL_W / (double)vr->cw;
-        *vy = (double)vr->y * (double)AUGMA_LOGICAL_H / (double)vr->ch;
-        *vw = (double)vr->w * (double)AUGMA_LOGICAL_W / (double)vr->cw;
-        *vh = (double)vr->h * (double)AUGMA_LOGICAL_H / (double)vr->ch;
-        return 1;
-    }
-    return 0;
-}
-
 size_t augma_app_prepare_caption(AugmaApp *app, uint16_t service_id, AugmaStreamTap *taps, size_t capacity) {
     if (!capacity) return 0;
     AugmaCaptionSession *s = augma_caption_session_new();
@@ -2287,20 +2273,7 @@ int64_t augma_app_caption_next_ms(AugmaApp *app) {
 void augma_app_caption_paint(AugmaApp *app, cairo_t *cr) {
     int64_t pts;
     if (!augma_app_caption_active(app) || !augma_player_router_clock(app->router, &pts)) return;
-    double vx = 0, vy = 0, vw = 0, vh = 0;
-    int vr_mode = compute_video_rect_logical(&app->model.video_rect, &vx, &vy, &vw, &vh);
-    if (vr_mode < 0) return;
-    if (vr_mode > 0) {
-        cairo_save(cr);
-        cairo_rectangle(cr, vx, vy, vw, vh);
-        cairo_clip(cr);
-        cairo_translate(cr, vx, vy);
-        cairo_scale(cr, vw / (double)AUGMA_LOGICAL_W, vh / (double)AUGMA_LOGICAL_H);
-        augma_caption_session_paint(app->caption, cr, pts / 1000);
-        cairo_restore(cr);
-    } else {
-        augma_caption_session_paint(app->caption, cr, pts / 1000);
-    }
+    augma_caption_session_paint(app->caption, cr, pts / 1000);
 }
 
 bool augma_app_caption_bounds(AugmaApp *app, AugmaRect *rect) {
@@ -2309,28 +2282,6 @@ bool augma_app_caption_bounds(AugmaApp *app, AugmaRect *rect) {
     if (!rect || !augma_app_caption_active(app) || !augma_player_router_clock(app->router, &pts) ||
         !augma_caption_session_bounds(app->caption, pts / 1000, &x, &y, &w, &h) || !w || !h) {
         return false;
-    }
-    double vx = 0, vy = 0, vw = 0, vh = 0;
-    int vr_mode = compute_video_rect_logical(&app->model.video_rect, &vx, &vy, &vw, &vh);
-    if (vr_mode < 0) return false;
-    if (vr_mode > 0) {
-        double sx = vw / (double)AUGMA_LOGICAL_W;
-        double sy = vh / (double)AUGMA_LOGICAL_H;
-        double x1 = vx + (double)x * sx;
-        double y1 = vy + (double)y * sy;
-        double x2 = vx + (double)(x + w) * sx;
-        double y2 = vy + (double)(y + h) * sy;
-        if (x1 < vx) x1 = vx;
-        if (y1 < vy) y1 = vy;
-        if (x2 > vx + vw) x2 = vx + vw;
-        if (y2 > vy + vh) y2 = vy + vh;
-        int ix1 = (int)floor(x1);
-        int iy1 = (int)floor(y1);
-        int ix2 = (int)ceil(x2);
-        int iy2 = (int)ceil(y2);
-        if (ix2 <= ix1 || iy2 <= iy1) return false;
-        *rect = (AugmaRect){ ix1, iy1, ix2 - ix1, iy2 - iy1 };
-        return true;
     }
     *rect = (AugmaRect){ x, y, w, h };
     return true;
