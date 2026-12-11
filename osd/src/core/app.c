@@ -225,7 +225,8 @@ static void mark_dirty(AugmaApp *app) {
     if (app->ui && app->plugins) {
         AugmaScreen screen = augma_ui_screen(app->ui);
         augma_process_plugins_set_osd_visible(app->plugins,
-            screen != SCREEN_IDLE && screen != SCREEN_STANDBY && screen != SCREEN_SPLASH);
+            app->model.databroadcast_active ||
+            (screen != SCREEN_IDLE && screen != SCREEN_STANDBY && screen != SCREEN_SPLASH));
     }
     augma_ui_bump_serial(app->ui);
     if (app->dirty_cb) app->dirty_cb(app->dirty_ud);

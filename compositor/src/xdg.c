@@ -110,6 +110,11 @@ struct augma_xdg_popup {
 
 static void popup_handle_commit(struct wl_listener *listener, void *data) {
     struct augma_xdg_popup *p = wl_container_of(listener, p, commit);
+#if WLR_VERSION_MINOR >= 18
+    if (p->xdg_surface->initial_commit) {
+        wlr_xdg_surface_schedule_configure(p->xdg_surface);
+    }
+#endif
     struct augma_output *output;
     wl_list_for_each(output, &p->server->outputs, link) {
         if (output->enabled_ok) {
@@ -131,11 +136,7 @@ static void popup_handle_destroy(struct wl_listener *listener, void *data) {
     free(p);
 }
 
-static void server_handle_new_xdg_surface(struct wl_listener *listener, void *data) {
-    struct augma_server *server =
-        wl_container_of(listener, server, new_xdg_surface);
-    struct wlr_xdg_surface *xdg_surface = data;
-
+static void setup_xdg_surface(struct augma_server *server, struct wlr_xdg_surface *xdg_surface) {
     if (xdg_surface->role == WLR_XDG_SURFACE_ROLE_POPUP) {
         struct augma_xdg_popup *p = calloc(1, sizeof(*p));
         if (!p) {
@@ -182,13 +183,41 @@ static void server_handle_new_xdg_surface(struct wl_listener *listener, void *da
     tl->surface_commit.notify = toplevel_handle_commit;
     wl_signal_add(&xdg_surface->surface->events.commit, &tl->surface_commit);
 
+#if WLR_VERSION_MINOR < 18
     configure_toplevel(tl);
+#endif
     wlr_log(WLR_DEBUG, "xdg_shell: new toplevel configured fullscreen (%dx%d)",
             tl->geo.width, tl->geo.height);
 }
 
+#if WLR_VERSION_MINOR >= 18
+static void server_handle_new_xdg_toplevel(struct wl_listener *listener, void *data) {
+    struct augma_server *server = wl_container_of(listener, server, new_xdg_toplevel);
+    struct wlr_xdg_toplevel *toplevel = data;
+    setup_xdg_surface(server, toplevel->base);
+}
+
+static void server_handle_new_xdg_popup(struct wl_listener *listener, void *data) {
+    struct augma_server *server = wl_container_of(listener, server, new_xdg_popup);
+    struct wlr_xdg_popup *popup = data;
+    setup_xdg_surface(server, popup->base);
+}
+#else
+static void server_handle_new_xdg_surface(struct wl_listener *listener, void *data) {
+    struct augma_server *server = wl_container_of(listener, server, new_xdg_surface);
+    setup_xdg_surface(server, data);
+}
+#endif
+
 void augma_xdg_init(struct augma_server *server) {
+#if WLR_VERSION_MINOR >= 18
+    server->new_xdg_toplevel.notify = server_handle_new_xdg_toplevel;
+    wl_signal_add(&server->xdg_shell->events.new_toplevel, &server->new_xdg_toplevel);
+    server->new_xdg_popup.notify = server_handle_new_xdg_popup;
+    wl_signal_add(&server->xdg_shell->events.new_popup, &server->new_xdg_popup);
+#else
     server->new_xdg_surface.notify = server_handle_new_xdg_surface;
     wl_signal_add(&server->xdg_shell->events.new_surface,
                   &server->new_xdg_surface);
+#endif
 }

@@ -52,6 +52,10 @@ struct augma_server {
     struct wl_listener new_output;
     struct wl_listener new_input;
     struct wl_listener new_xdg_surface;
+#if WLR_VERSION_MINOR >= 18
+    struct wl_listener new_xdg_toplevel;
+    struct wl_listener new_xdg_popup;
+#endif
     struct wl_listener new_layer_surface;
 
     struct wl_event_source *sigint_src;

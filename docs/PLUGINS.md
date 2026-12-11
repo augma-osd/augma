@@ -21,7 +21,8 @@ Manifests may declare `default_enabled` and `quick_tools` booleans. The former
 sets the initial toggle only when the user has not saved a choice; the latter
 exposes that toggle in the TOOLS menu. Saved choices always take precedence.
 An overlay may declare `suspend_on_osd` to stop and clear its process while an
-OSD screen is open; the host restarts it on return to video if still enabled.
+OSD screen or interactive data-broadcast application is open; the host restarts
+it on return to video if still enabled.
 
 ## Interactive broadcast applications
 

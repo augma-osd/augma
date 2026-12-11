@@ -283,7 +283,12 @@ cleanup:
     }
     wl_list_remove(&server.new_output.link);
     wl_list_remove(&server.new_input.link);
+#if WLR_VERSION_MINOR >= 18
+    wl_list_remove(&server.new_xdg_toplevel.link);
+    wl_list_remove(&server.new_xdg_popup.link);
+#else
     wl_list_remove(&server.new_xdg_surface.link);
+#endif
     wl_list_remove(&server.new_layer_surface.link);
 
     wlr_backend_destroy(server.backend);
