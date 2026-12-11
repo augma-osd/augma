@@ -26,6 +26,8 @@ typedef struct {
     bool suspend_on_osd;
     char activation[64];
     unsigned capabilities;
+    int cpu_quota_percent;
+    int cpu_core;
     pid_t pid;
 } ProcessPlugin;
 
@@ -169,6 +171,11 @@ AugmaProcessPlugins *augma_process_plugins_new(AugmaLoop *loop, const char *stat
         if (interactive && !json_object_object_get_ex(obj, "activation", &activation)) { json_object_put(obj); continue; }
         ProcessPlugin *p = &m->plugins[m->count++];
         p->interactive = interactive;
+        p->cpu_core = -1;
+        if (json_object_object_get_ex(obj, "cpu_quota_percent", &option))
+            p->cpu_quota_percent = json_object_get_int(option);
+        if (json_object_object_get_ex(obj, "cpu_core", &option))
+            p->cpu_core = json_object_get_int(option);
         if (interactive) snprintf(p->activation, sizeof(p->activation), "%s", json_object_get_string(activation));
         if (interactive && json_object_object_get_ex(obj, "capabilities", &caps)) {
             for (size_t i = 0; i < json_object_array_length(caps); i++) {
@@ -220,7 +227,8 @@ bool augma_process_plugins_open(AugmaProcessPlugins *m, const char *activation,
     ProcessPlugin *p = interactive_for(m, activation);
     if (!p) return false;
     if (m->session) augma_plugin_session_free(m->session);
-    m->session = augma_plugin_session_new(m->loop, p->executable, p->capabilities, &m->callbacks);
+    m->session = augma_plugin_session_new(m->loop, p->executable, p->capabilities,
+                                          p->cpu_quota_percent, p->cpu_core, &m->callbacks);
     m->session_plugin = p;
     return augma_plugin_session_open(m->session, metadata, err);
 }

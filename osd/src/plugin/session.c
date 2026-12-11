@@ -17,6 +17,8 @@ struct AugmaPluginSessionHost {
 
     char executable[512];
     unsigned capabilities;
+    int cpu_quota_percent;
+    int cpu_core;
 
     int ctl_fd;
     int ctl_watch;
@@ -115,7 +117,15 @@ static int spawn_exec_host(AugmaPluginSessionHost *db) {
         dup2(sv[1], STDIN_FILENO);
         dup2(sv[1], STDOUT_FILENO);
         if (sv[1] > 1) close(sv[1]);
-        execl(db->executable, db->executable, (char *)NULL);
+        if (db->cpu_quota_percent > 0) {
+            char quota[32], core[16];
+            snprintf(quota, sizeof(quota), "CPUQuota=%d%%", db->cpu_quota_percent);
+            snprintf(core, sizeof(core), "%d", db->cpu_core);
+            execlp("systemd-run", "systemd-run", "--scope", "--quiet", "-p", quota,
+                   "taskset", "-c", core, db->executable, (char *)NULL);
+        } else {
+            execl(db->executable, db->executable, (char *)NULL);
+        }
         fprintf(stderr, "exec(%s): %s\n", db->executable, strerror(errno));
         _exit(127);
     }
@@ -314,11 +324,14 @@ void augma_plugin_session_free(AugmaPluginSessionHost *b) {
 }
 
 AugmaPluginSessionHost *augma_plugin_session_new(
-    AugmaLoop *loop, const char *executable, unsigned capabilities, const AugmaPluginSessionCallbacks *cbs) {
+    AugmaLoop *loop, const char *executable, unsigned capabilities, int cpu_quota_percent, int cpu_core,
+    const AugmaPluginSessionCallbacks *cbs) {
     AugmaPluginSessionHost *db = calloc(1, sizeof(*db));
     if (!db) return NULL;
     db->loop = loop;
     db->capabilities = capabilities;
+    db->cpu_quota_percent = cpu_quota_percent;
+    db->cpu_core = cpu_core;
     if (cbs) db->cbs = *cbs;
     db->ctl_fd = -1;
     db->child_pid = -1;

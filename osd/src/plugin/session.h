@@ -16,7 +16,8 @@ typedef struct {
 } AugmaPluginSessionCallbacks;
 
 AugmaPluginSessionHost *augma_plugin_session_new(AugmaLoop *loop, const char *executable,
-                                                  unsigned capabilities, const AugmaPluginSessionCallbacks *callbacks);
+                                                  unsigned capabilities, int cpu_quota_percent, int cpu_core,
+                                                  const AugmaPluginSessionCallbacks *callbacks);
 bool augma_plugin_session_active(AugmaPluginSessionHost *session);
 bool augma_plugin_session_open(AugmaPluginSessionHost *session, const AugmaPluginSession *metadata,
                                AugmaError *err);

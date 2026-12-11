@@ -29,3 +29,5 @@ it on return to video if still enabled.
 `interactive-v1` plugins declare an `activation` and optional `capabilities`
 (`broadcast-feed`, `remote-input`, `video-rect`). Augma supplies session metadata
 and the requested capabilities over the standard I/O socket.
+An interactive manifest may specify `cpu_quota_percent` and `cpu_core` to run
+the plugin and its children in a systemd scope with that CPU quota and affinity.
