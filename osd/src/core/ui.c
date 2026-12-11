@@ -119,6 +119,9 @@ struct AugmaUi {
     size_t scan_wiz_tuner_cursor;
     size_t scan_wiz_hdmi_cursor;
     size_t scan_wiz_cursor;
+    bool scan_wiz_nav_focused;
+    bool scan_wiz_action_open;
+    size_t scan_wiz_action_cursor;
 };
 
 static const char *effective_zap_mode(const AugmaUi *ui, const AugmaModel *m) {
@@ -824,6 +827,9 @@ void augma_ui_show_scan_wizard(AugmaUi *ui, const char *tuner_summary,
                   sizeof(ui->scan_wiz_band));
     ui->scan_wiz_tab = 0;
     ui->scan_wiz_cursor = 0;
+    ui->scan_wiz_nav_focused = (ui->scan_wiz_n_tuners == 0);
+    ui->scan_wiz_action_open = false;
+    ui->scan_wiz_action_cursor = 0;
     ui->scan_wiz_hdmi_cursor = 0;
     ui->scan_wiz_scroll = 0;
     ui->scan_wiz_ch_cursor = 0;
@@ -839,6 +845,10 @@ void augma_ui_set_scan_wizard_tuners(AugmaUi *ui,
     if (tuners && c > 0) memcpy(ui->scan_wiz_tuners, tuners, c * sizeof(AugmaTunerEntry));
     ui->scan_wiz_n_tuners = c;
     if (ui->scan_wiz_tuner_cursor >= c) ui->scan_wiz_tuner_cursor = 0;
+    if (ui->scan_wiz_tab == 0 && c == 0) {
+        ui->scan_wiz_nav_focused = true;
+        ui->scan_wiz_action_open = false;
+    }
     ui->serial++;
 }
 
@@ -849,6 +859,7 @@ void augma_ui_update_scan_wizard(AugmaUi *ui, bool scanning, bool completed,
                                  const AugmaScanChannelEntry *items,
                                  size_t n_items) {
     if (!ui) return;
+    bool was_scanning = ui->scan_wiz_scanning;
     ui->scan_wiz_scanning = scanning;
     ui->scan_wiz_completed = completed;
     ui->scan_wiz_pct = pct;
@@ -862,6 +873,17 @@ void augma_ui_update_scan_wizard(AugmaUi *ui, bool scanning, bool completed,
         ui->scan_wiz_n_items = copy_n;
         if (ui->scan_wiz_scroll + 12 > copy_n) {
             ui->scan_wiz_scroll = copy_n > 12 ? copy_n - 12 : 0;
+        }
+    }
+    if (ui->scan_wiz_tab == 1) {
+        if (scanning) {
+            ui->scan_wiz_nav_focused = true;
+            ui->scan_wiz_cursor = 0; /* STOP */
+            ui->scan_wiz_action_open = false;
+        } else if (was_scanning && completed) {
+            ui->scan_wiz_nav_focused = true;
+            ui->scan_wiz_cursor = 3; /* NEXT: HDMI */
+            ui->scan_wiz_action_open = false;
         }
     }
     ui->serial++;
@@ -1501,6 +1523,581 @@ bool augma_ui_handle_text_key(AugmaUi *ui, uint32_t evdev_key, bool shift) {
     return false;
 }
 
+static size_t scan_wiz_tab1_total(const AugmaUi *ui, const AugmaModel *m) {
+    if (ui->scan_wiz_n_items > 0) return ui->scan_wiz_n_items;
+    if (!m) return 0;
+    size_t total = 0;
+    bool all_bands = (strcmp(ui->scan_wiz_band, "ALL") == 0);
+    for (size_t i = 0; i < augma_model_service_count(m); i++) {
+        const AugmaService *s = augma_model_service_at(m, i);
+        if (s && (all_bands || strcmp(s->type, ui->scan_wiz_band) == 0)) total++;
+    }
+    return total;
+}
+
+static const AugmaService *scan_wiz_tab1_service_at(const AugmaUi *ui, const AugmaModel *m, size_t target) {
+    if (!m) return NULL;
+    bool all_bands = (strcmp(ui->scan_wiz_band, "ALL") == 0);
+    size_t idx = 0;
+    for (size_t i = 0; i < augma_model_service_count(m); i++) {
+        const AugmaService *s = augma_model_service_at(m, i);
+        if (!s || (!all_bands && strcmp(s->type, ui->scan_wiz_band) != 0)) continue;
+        if (idx == target) return s;
+        idx++;
+    }
+    return NULL;
+}
+
+static size_t scan_wiz_tab2_count(const AugmaModel *m) {
+    if (!m || !m->settings) return 0;
+    size_t nh = augma_settings_item_count(m->settings, AUGMA_CAT_DISPLAY);
+    return nh > 6 ? 6 : nh;
+}
+
+static void scan_wiz_enter_tab(AugmaUi *ui, const AugmaModel *m, size_t tab) {
+    ui->scan_wiz_tab = tab;
+    ui->scan_wiz_action_open = false;
+    ui->scan_wiz_action_cursor = 0;
+    if (tab == 0) {
+        ui->scan_wiz_nav_focused = (ui->scan_wiz_n_tuners == 0);
+        ui->scan_wiz_cursor = 0; /* NEXT */
+    } else if (tab == 1) {
+        size_t total = scan_wiz_tab1_total(ui, m);
+        if (ui->scan_wiz_scanning) {
+            ui->scan_wiz_nav_focused = true;
+            ui->scan_wiz_cursor = 0; /* STOP */
+        } else if (ui->scan_wiz_completed) {
+            ui->scan_wiz_nav_focused = true;
+            ui->scan_wiz_cursor = 3; /* NEXT */
+        } else if (total == 0) {
+            ui->scan_wiz_nav_focused = true;
+            ui->scan_wiz_cursor = 0; /* START */
+        } else {
+            ui->scan_wiz_nav_focused = false;
+            ui->scan_wiz_cursor = 3; /* NEXT */
+        }
+    } else if (tab == 2) {
+        size_t nh = scan_wiz_tab2_count(m);
+        ui->scan_wiz_nav_focused = (nh == 0);
+        ui->scan_wiz_cursor = 1; /* NEXT */
+    } else {
+        ui->scan_wiz_nav_focused = true;
+        ui->scan_wiz_cursor = 2; /* START TV */
+    }
+    ui->serial++;
+}
+
+static size_t scan_wiz_populate_actions(const AugmaUi *ui, const AugmaModel *m, AugmaView *out) {
+    char title_buf[96] = {0};
+    size_t n = 0;
+
+    if (ui->scan_wiz_tab == 0 && ui->scan_wiz_tuner_cursor < ui->scan_wiz_n_tuners) {
+        const AugmaTunerEntry *t = &ui->scan_wiz_tuners[ui->scan_wiz_tuner_cursor];
+        augma_strlcpy(title_buf, t->model[0] ? t->model : t->name, sizeof(title_buf));
+        if (out) {
+            augma_strlcpy(out->scan_wizard.actions[0].label,
+                          t->enabled ? "無効にする" : "有効にする", sizeof(out->scan_wizard.actions[0].label));
+            augma_strlcpy(out->scan_wizard.actions[0].badge,
+                          t->enabled ? "DISABLE" : "ENABLE", sizeof(out->scan_wizard.actions[0].badge));
+            out->scan_wizard.actions[0].danger = t->enabled;
+
+            if (t->adapter_idx == 0) {
+                augma_strlcpy(out->scan_wizard.actions[1].label, "内蔵固定 (変更不可)",
+                              sizeof(out->scan_wizard.actions[1].label));
+                augma_strlcpy(out->scan_wizard.actions[1].badge, "LOCKED",
+                              sizeof(out->scan_wizard.actions[1].badge));
+                out->scan_wizard.actions[1].active = true;
+                out->scan_wizard.actions[1].disabled = true;
+            } else {
+                augma_strlcpy(out->scan_wizard.actions[1].label,
+                              t->pinned ? "udev固定を解除" : "udev固定する",
+                              sizeof(out->scan_wizard.actions[1].label));
+                augma_strlcpy(out->scan_wizard.actions[1].badge,
+                              t->pinned ? "UNPIN" : "PIN",
+                              sizeof(out->scan_wizard.actions[1].badge));
+                out->scan_wizard.actions[1].active = t->pinned;
+                out->scan_wizard.actions[1].danger = t->pinned;
+            }
+
+            augma_strlcpy(out->scan_wizard.actions[2].label, "閉じる",
+                          sizeof(out->scan_wizard.actions[2].label));
+            augma_strlcpy(out->scan_wizard.actions[2].badge, "CLOSE",
+                          sizeof(out->scan_wizard.actions[2].badge));
+        }
+        n = 3;
+    } else if (ui->scan_wiz_tab == 1 && !ui->scan_wiz_scanning) {
+        if (ui->scan_wiz_n_items > 0) {
+            size_t idx = ui->scan_wiz_ch_cursor < ui->scan_wiz_n_items ? ui->scan_wiz_ch_cursor : 0;
+            augma_strlcpy(title_buf, ui->scan_wiz_items[idx].name, sizeof(title_buf));
+            if (out) {
+                augma_strlcpy(out->scan_wizard.actions[0].label, "この放送波を再スキャン",
+                              sizeof(out->scan_wizard.actions[0].label));
+                augma_strlcpy(out->scan_wizard.actions[0].badge, "RESCAN",
+                              sizeof(out->scan_wizard.actions[0].badge));
+                augma_strlcpy(out->scan_wizard.actions[1].label, "閉じる",
+                              sizeof(out->scan_wizard.actions[1].label));
+                augma_strlcpy(out->scan_wizard.actions[1].badge, "CLOSE",
+                              sizeof(out->scan_wizard.actions[1].badge));
+            }
+            n = 2;
+        } else if (m) {
+            const AugmaService *s = scan_wiz_tab1_service_at(ui, m, ui->scan_wiz_ch_cursor);
+            bool is_hid = s ? augma_model_service_hidden(m, s->id) : false;
+            augma_strlcpy(title_buf, s ? s->name : "チャンネル操作", sizeof(title_buf));
+            if (out) {
+                augma_strlcpy(out->scan_wizard.actions[0].label,
+                              is_hid ? "番組表・選局に表示する" : "チャンネルを非表示にする",
+                              sizeof(out->scan_wizard.actions[0].label));
+                augma_strlcpy(out->scan_wizard.actions[0].badge,
+                              is_hid ? "SHOW" : "HIDE",
+                              sizeof(out->scan_wizard.actions[0].badge));
+                out->scan_wizard.actions[0].danger = !is_hid;
+
+                augma_strlcpy(out->scan_wizard.actions[1].label, "この放送波を再スキャン",
+                              sizeof(out->scan_wizard.actions[1].label));
+                augma_strlcpy(out->scan_wizard.actions[1].badge, "RESCAN",
+                              sizeof(out->scan_wizard.actions[1].badge));
+
+                augma_strlcpy(out->scan_wizard.actions[2].label, "閉じる",
+                              sizeof(out->scan_wizard.actions[2].label));
+                augma_strlcpy(out->scan_wizard.actions[2].badge, "CLOSE",
+                              sizeof(out->scan_wizard.actions[2].badge));
+            }
+            n = 3;
+        }
+    } else if (ui->scan_wiz_tab == 2 && m && m->settings) {
+        const AugmaSettingEntry *e = augma_settings_item_at(
+            m->settings, AUGMA_CAT_DISPLAY, ui->scan_wiz_hdmi_cursor);
+        if (e && e->desc) {
+            augma_strlcpy(title_buf, e->desc->label, sizeof(title_buf));
+            AugmaSettingValue cur_v = {0};
+            bool has_val = (e->provider && e->provider->get &&
+                            e->provider->get(e->provider->self, e->desc->id, &cur_v));
+            if (e->desc->type == AUGMA_SET_TOGGLE) {
+                if (out) {
+                    augma_strlcpy(out->scan_wizard.actions[0].label, "有効 (ON)",
+                                  sizeof(out->scan_wizard.actions[0].label));
+                    augma_strlcpy(out->scan_wizard.actions[0].badge, "ON",
+                                  sizeof(out->scan_wizard.actions[0].badge));
+                    out->scan_wizard.actions[0].active = has_val && (cur_v.i != 0);
+
+                    augma_strlcpy(out->scan_wizard.actions[1].label, "無効 (OFF)",
+                                  sizeof(out->scan_wizard.actions[1].label));
+                    augma_strlcpy(out->scan_wizard.actions[1].badge, "OFF",
+                                  sizeof(out->scan_wizard.actions[1].badge));
+                    out->scan_wizard.actions[1].active = has_val && (cur_v.i == 0);
+
+                    augma_strlcpy(out->scan_wizard.actions[2].label, "キャンセル",
+                                  sizeof(out->scan_wizard.actions[2].label));
+                    augma_strlcpy(out->scan_wizard.actions[2].badge, "CLOSE",
+                                  sizeof(out->scan_wizard.actions[2].badge));
+                }
+                n = 3;
+            } else if (e->desc->type == AUGMA_SET_ENUM && e->desc->options && e->desc->n_options > 0) {
+                size_t oc = e->desc->n_options;
+                if (oc > 7) oc = 7;
+                if (out) {
+                    for (size_t i = 0; i < oc; i++) {
+                        bool is_cur = has_val && (cur_v.i == (int32_t)i);
+                        augma_strlcpy(out->scan_wizard.actions[i].label,
+                                      e->desc->options[i].label,
+                                      sizeof(out->scan_wizard.actions[i].label));
+                        augma_strlcpy(out->scan_wizard.actions[i].badge,
+                                      is_cur ? "ACTIVE" : "SELECT",
+                                      sizeof(out->scan_wizard.actions[i].badge));
+                        out->scan_wizard.actions[i].active = is_cur;
+                    }
+                    augma_strlcpy(out->scan_wizard.actions[oc].label, "キャンセル",
+                                  sizeof(out->scan_wizard.actions[oc].label));
+                    augma_strlcpy(out->scan_wizard.actions[oc].badge, "CLOSE",
+                                  sizeof(out->scan_wizard.actions[oc].badge));
+                }
+                n = oc + 1;
+            } else if (e->desc->type == AUGMA_SET_ACTION) {
+                if (out) {
+                    augma_strlcpy(out->scan_wizard.actions[0].label, "実行する",
+                                  sizeof(out->scan_wizard.actions[0].label));
+                    augma_strlcpy(out->scan_wizard.actions[0].badge, "RUN",
+                                  sizeof(out->scan_wizard.actions[0].badge));
+                    augma_strlcpy(out->scan_wizard.actions[1].label, "キャンセル",
+                                  sizeof(out->scan_wizard.actions[1].label));
+                    augma_strlcpy(out->scan_wizard.actions[1].badge, "CLOSE",
+                                  sizeof(out->scan_wizard.actions[1].badge));
+                }
+                n = 2;
+            } else {
+                if (out) {
+                    augma_strlcpy(out->scan_wizard.actions[0].label, "閉じる",
+                                  sizeof(out->scan_wizard.actions[0].label));
+                    augma_strlcpy(out->scan_wizard.actions[0].badge, "CLOSE",
+                                  sizeof(out->scan_wizard.actions[0].badge));
+                }
+                n = 1;
+            }
+        }
+    }
+
+    if (out) {
+        augma_strlcpy(out->scan_wizard.action_title, title_buf,
+                      sizeof(out->scan_wizard.action_title));
+        out->scan_wizard.n_actions = n;
+    }
+    return n;
+}
+
+static void handle_scan_wizard_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, int64_t now_ms) {
+    static const char *const BANDS[5] = { "GR", "BS", "CS", "BS4K", "ALL" };
+    size_t nb = (ui->scan_wiz_tab == 1) ? 4 : ((ui->scan_wiz_tab == 0) ? 2 : 3);
+
+    /* 1. Expanded Action Menu mode */
+    if (ui->scan_wiz_action_open) {
+        size_t na = scan_wiz_populate_actions(ui, m, NULL);
+        if (na == 0) {
+            ui->scan_wiz_action_open = false;
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_BACK) {
+            ui->scan_wiz_action_open = false;
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_UP) {
+            ui->scan_wiz_action_cursor = (ui->scan_wiz_action_cursor == 0)
+                ? na - 1 : ui->scan_wiz_action_cursor - 1;
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_DOWN) {
+            ui->scan_wiz_action_cursor = (ui->scan_wiz_action_cursor + 1) % na;
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_OK) {
+            size_t sel = ui->scan_wiz_action_cursor;
+            if (ui->scan_wiz_tab == 0 && ui->scan_wiz_tuner_cursor < ui->scan_wiz_n_tuners) {
+                const AugmaTunerEntry *t = &ui->scan_wiz_tuners[ui->scan_wiz_tuner_cursor];
+                if (sel == 0) {
+                    if (ui->intents.scan_wizard_toggle_tuner) {
+                        ui->intents.scan_wizard_toggle_tuner(ui->ud, t->name);
+                    }
+                    ui->scan_wiz_action_open = false;
+                } else if (sel == 1) {
+                    if (t->adapter_idx != 0) {
+                        if (ui->intents.scan_wizard_toggle_pin) {
+                            ui->intents.scan_wizard_toggle_pin(ui->ud, t->name);
+                        }
+                        ui->scan_wiz_action_open = false;
+                    }
+                } else {
+                    ui->scan_wiz_action_open = false;
+                }
+            } else if (ui->scan_wiz_tab == 1) {
+                if (ui->scan_wiz_n_items > 0) {
+                    if (sel == 0) {
+                        ui->scan_wiz_action_open = false;
+                        ui->scan_wiz_completed = false;
+                        ui->scan_wiz_n_items = 0;
+                        ui->scan_wiz_scroll = 0;
+                        ui->scan_wiz_ch_cursor = 0;
+                        ui->scan_wiz_nav_focused = true;
+                        ui->scan_wiz_cursor = 0;
+                        if (ui->intents.scan_wizard_start) {
+                            ui->intents.scan_wizard_start(ui->ud, ui->scan_wiz_band, -1);
+                        }
+                    } else {
+                        ui->scan_wiz_action_open = false;
+                    }
+                } else if (m) {
+                    if (sel == 0) {
+                        const AugmaService *s = scan_wiz_tab1_service_at(ui, m, ui->scan_wiz_ch_cursor);
+                        if (s && ui->intents.scan_wizard_toggle_hide) {
+                            ui->intents.scan_wizard_toggle_hide(ui->ud, s->id);
+                        }
+                        ui->scan_wiz_action_open = false;
+                    } else if (sel == 1) {
+                        ui->scan_wiz_action_open = false;
+                        ui->scan_wiz_completed = false;
+                        ui->scan_wiz_n_items = 0;
+                        ui->scan_wiz_scroll = 0;
+                        ui->scan_wiz_ch_cursor = 0;
+                        ui->scan_wiz_nav_focused = true;
+                        ui->scan_wiz_cursor = 0;
+                        if (ui->intents.scan_wizard_start) {
+                            ui->intents.scan_wizard_start(ui->ud, ui->scan_wiz_band, -1);
+                        }
+                    } else {
+                        ui->scan_wiz_action_open = false;
+                    }
+                } else {
+                    ui->scan_wiz_action_open = false;
+                }
+            } else if (ui->scan_wiz_tab == 2 && m && m->settings) {
+                const AugmaSettingEntry *e = augma_settings_item_at(
+                    m->settings, AUGMA_CAT_DISPLAY, ui->scan_wiz_hdmi_cursor);
+                if (e && e->desc && e->provider) {
+                    if (e->desc->type == AUGMA_SET_TOGGLE && sel < 2 &&
+                        e->provider->get && ui->intents.setting_set) {
+                        AugmaSettingValue cur_v = {0};
+                        if (e->provider->get(e->provider->self, e->desc->id, &cur_v)) {
+                            AugmaSettingValue nxt = cur_v;
+                            nxt.i = (sel == 0) ? 1 : 0;
+                            ui->intents.setting_set(ui->ud, e->desc->id, &nxt);
+                        }
+                    } else if (e->desc->type == AUGMA_SET_ENUM && sel + 1 < na &&
+                               e->provider->get && ui->intents.setting_set) {
+                        AugmaSettingValue cur_v = {0};
+                        if (e->provider->get(e->provider->self, e->desc->id, &cur_v)) {
+                            AugmaSettingValue nxt = cur_v;
+                            nxt.i = (int32_t)sel;
+                            ui->intents.setting_set(ui->ud, e->desc->id, &nxt);
+                        }
+                    } else if (e->desc->type == AUGMA_SET_ACTION && sel == 0 &&
+                               ui->intents.setting_invoke) {
+                        ui->intents.setting_invoke(ui->ud, e->desc->id);
+                    }
+                }
+                ui->scan_wiz_action_open = false;
+            } else {
+                ui->scan_wiz_action_open = false;
+            }
+            ui->serial++;
+        }
+        return;
+    }
+
+    if (a == ACT_BACK) {
+        set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
+        if (ui->intents.scan_wizard_close) ui->intents.scan_wizard_close(ui->ud);
+        return;
+    }
+
+    /* 2. Bottom Navigation Bar mode */
+    if (ui->scan_wiz_nav_focused || ui->scan_wiz_tab == 3) {
+        if (a == ACT_LEFT) {
+            ui->scan_wiz_cursor = (ui->scan_wiz_cursor == 0) ? nb - 1 : ui->scan_wiz_cursor - 1;
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_RIGHT) {
+            ui->scan_wiz_cursor = (ui->scan_wiz_cursor + 1) % nb;
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_UP || a == ACT_DOWN) {
+            bool can_list = false;
+            if (ui->scan_wiz_tab == 0 && ui->scan_wiz_n_tuners > 0) {
+                can_list = true;
+                if (a == ACT_DOWN) ui->scan_wiz_tuner_cursor = 0;
+            } else if (ui->scan_wiz_tab == 1 && !ui->scan_wiz_scanning &&
+                       scan_wiz_tab1_total(ui, m) > 0) {
+                can_list = true;
+                if (a == ACT_DOWN) {
+                    ui->scan_wiz_ch_cursor = 0;
+                    ui->scan_wiz_scroll = 0;
+                }
+            } else if (ui->scan_wiz_tab == 2 && scan_wiz_tab2_count(m) > 0) {
+                can_list = true;
+                if (a == ACT_DOWN) ui->scan_wiz_hdmi_cursor = 0;
+            }
+            if (can_list) {
+                ui->scan_wiz_nav_focused = false;
+                ui->serial++;
+            }
+            return;
+        }
+        if (a == ACT_OK) {
+            if (ui->scan_wiz_tab == 0) {
+                if (ui->scan_wiz_cursor == 0) {
+                    scan_wiz_enter_tab(ui, m, 1);
+                } else {
+                    set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
+                    if (ui->intents.scan_wizard_close) ui->intents.scan_wizard_close(ui->ud);
+                }
+            } else if (ui->scan_wiz_tab == 1) {
+                if (ui->scan_wiz_cursor == 0) {
+                    if (ui->scan_wiz_scanning) {
+                        if (ui->intents.scan_wizard_stop) ui->intents.scan_wizard_stop(ui->ud);
+                    } else {
+                        ui->scan_wiz_completed = false;
+                        ui->scan_wiz_n_items = 0;
+                        ui->scan_wiz_scroll = 0;
+                        ui->scan_wiz_ch_cursor = 0;
+                        if (ui->intents.scan_wizard_start) {
+                            ui->intents.scan_wizard_start(ui->ud, ui->scan_wiz_band, -1);
+                        }
+                    }
+                } else if (ui->scan_wiz_cursor == 1 && !ui->scan_wiz_scanning) {
+                    int cur = 0;
+                    for (int i = 0; i < 5; i++) {
+                        if (strcmp(ui->scan_wiz_band, BANDS[i]) == 0) { cur = i; break; }
+                    }
+                    cur = (cur + 1) % 5;
+                    augma_strlcpy(ui->scan_wiz_band, BANDS[cur], sizeof(ui->scan_wiz_band));
+                    ui->scan_wiz_scroll = 0;
+                    ui->scan_wiz_ch_cursor = 0;
+                    ui->scan_wiz_n_items = 0;
+                    ui->serial++;
+                } else if (ui->scan_wiz_cursor == 2) {
+                    scan_wiz_enter_tab(ui, m, 0);
+                } else if (ui->scan_wiz_cursor == 3) {
+                    scan_wiz_enter_tab(ui, m, 2);
+                }
+            } else if (ui->scan_wiz_tab == 2) {
+                if (ui->scan_wiz_cursor == 0) {
+                    scan_wiz_enter_tab(ui, m, 1);
+                } else if (ui->scan_wiz_cursor == 1) {
+                    scan_wiz_enter_tab(ui, m, 3);
+                } else {
+                    set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
+                    if (ui->intents.scan_wizard_close) ui->intents.scan_wizard_close(ui->ud);
+                }
+            } else { /* tab == 3: Welcome */
+                if (ui->scan_wiz_cursor == 0) {
+                    scan_wiz_enter_tab(ui, m, 2);
+                } else if (ui->scan_wiz_cursor == 1) {
+                    scan_wiz_enter_tab(ui, m, 0);
+                } else {
+                    set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
+                    if (ui->intents.scan_wizard_start_tv) ui->intents.scan_wizard_start_tv(ui->ud);
+                }
+            }
+        }
+        return;
+    }
+
+    /* 3. List Focus mode */
+    if (ui->scan_wiz_tab == 0) {
+        if (ui->scan_wiz_n_tuners == 0) {
+            ui->scan_wiz_nav_focused = true;
+            ui->scan_wiz_cursor = 0;
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_UP) {
+            if (ui->scan_wiz_tuner_cursor > 0) {
+                ui->scan_wiz_tuner_cursor--;
+            } else {
+                ui->scan_wiz_nav_focused = true;
+                ui->scan_wiz_cursor = 0; /* NEXT */
+            }
+            ui->serial++;
+        } else if (a == ACT_DOWN) {
+            if (ui->scan_wiz_tuner_cursor + 1 < ui->scan_wiz_n_tuners) {
+                ui->scan_wiz_tuner_cursor++;
+            } else {
+                ui->scan_wiz_nav_focused = true;
+                ui->scan_wiz_cursor = 0; /* NEXT */
+            }
+            ui->serial++;
+        } else if (a == ACT_OK) {
+            ui->scan_wiz_action_open = true;
+            ui->scan_wiz_action_cursor = 0;
+            ui->serial++;
+        }
+    } else if (ui->scan_wiz_tab == 1) {
+        size_t total = scan_wiz_tab1_total(ui, m);
+        if (ui->scan_wiz_scanning || total == 0) {
+            ui->scan_wiz_nav_focused = true;
+            ui->scan_wiz_cursor = ui->scan_wiz_scanning ? 0 : 3;
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_LEFT) {
+            if (ui->scan_wiz_ch_cursor > 0) {
+                ui->scan_wiz_ch_cursor--;
+                if (ui->scan_wiz_ch_cursor < ui->scan_wiz_scroll) {
+                    ui->scan_wiz_scroll = (ui->scan_wiz_ch_cursor / 2) * 2;
+                }
+                ui->serial++;
+            }
+        } else if (a == ACT_RIGHT) {
+            if (ui->scan_wiz_ch_cursor + 1 < total) {
+                ui->scan_wiz_ch_cursor++;
+                if (ui->scan_wiz_ch_cursor >= ui->scan_wiz_scroll + 12) {
+                    ui->scan_wiz_scroll += 2;
+                }
+                ui->serial++;
+            }
+        } else if (a == ACT_UP) {
+            if (ui->scan_wiz_ch_cursor >= 2) {
+                ui->scan_wiz_ch_cursor -= 2;
+                if (ui->scan_wiz_ch_cursor < ui->scan_wiz_scroll) {
+                    ui->scan_wiz_scroll = (ui->scan_wiz_ch_cursor / 2) * 2;
+                }
+            } else {
+                ui->scan_wiz_nav_focused = true;
+                ui->scan_wiz_cursor = 3; /* NEXT */
+            }
+            ui->serial++;
+        } else if (a == ACT_DOWN) {
+            if (ui->scan_wiz_ch_cursor + 2 < total) {
+                ui->scan_wiz_ch_cursor += 2;
+                if (ui->scan_wiz_ch_cursor >= ui->scan_wiz_scroll + 12) {
+                    ui->scan_wiz_scroll += 2;
+                }
+            } else if ((ui->scan_wiz_ch_cursor / 2) < ((total - 1) / 2)) {
+                ui->scan_wiz_ch_cursor = total - 1;
+                if (ui->scan_wiz_ch_cursor >= ui->scan_wiz_scroll + 12) {
+                    ui->scan_wiz_scroll += 2;
+                }
+            } else {
+                ui->scan_wiz_nav_focused = true;
+                ui->scan_wiz_cursor = 3; /* NEXT */
+            }
+            ui->serial++;
+        } else if (a == ACT_OK) {
+            ui->scan_wiz_action_open = true;
+            ui->scan_wiz_action_cursor = 0;
+            ui->serial++;
+        }
+    } else if (ui->scan_wiz_tab == 2) {
+        size_t nh = scan_wiz_tab2_count(m);
+        if (nh == 0) {
+            ui->scan_wiz_nav_focused = true;
+            ui->scan_wiz_cursor = 1; /* NEXT */
+            ui->serial++;
+            return;
+        }
+        if (a == ACT_UP) {
+            if (ui->scan_wiz_hdmi_cursor > 0) {
+                ui->scan_wiz_hdmi_cursor--;
+            } else {
+                ui->scan_wiz_nav_focused = true;
+                ui->scan_wiz_cursor = 1; /* NEXT */
+            }
+            ui->serial++;
+        } else if (a == ACT_DOWN) {
+            if (ui->scan_wiz_hdmi_cursor + 1 < nh) {
+                ui->scan_wiz_hdmi_cursor++;
+            } else {
+                ui->scan_wiz_nav_focused = true;
+                ui->scan_wiz_cursor = 1; /* NEXT */
+            }
+            ui->serial++;
+        } else if (a == ACT_OK) {
+            ui->scan_wiz_action_open = true;
+            ui->scan_wiz_action_cursor = 0;
+            if (m && m->settings) {
+                const AugmaSettingEntry *e = augma_settings_item_at(
+                    m->settings, AUGMA_CAT_DISPLAY, ui->scan_wiz_hdmi_cursor);
+                if (e && e->desc && e->provider && e->provider->get) {
+                    AugmaSettingValue cur_v = {0};
+                    if (e->provider->get(e->provider->self, e->desc->id, &cur_v)) {
+                        if (e->desc->type == AUGMA_SET_TOGGLE) {
+                            ui->scan_wiz_action_cursor = cur_v.i ? 0 : 1;
+                        } else if (e->desc->type == AUGMA_SET_ENUM && cur_v.i >= 0 &&
+                                   (size_t)cur_v.i < e->desc->n_options && (size_t)cur_v.i < 7) {
+                            ui->scan_wiz_action_cursor = (size_t)cur_v.i;
+                        }
+                    }
+                }
+            }
+            ui->serial++;
+        }
+    }
+}
+
 void augma_ui_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, bool is_repeat, int64_t now_ms) {
     if (!ui || a == ACT_NONE) return;
     if (ui->screen == SCREEN_OTA) {
@@ -1640,184 +2237,7 @@ void augma_ui_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a, bool is_re
     }
 
     if (ui->screen == SCREEN_SCAN_WIZARD) {
-        static const char *const BANDS[5] = { "GR", "BS", "CS", "BS4K", "ALL" };
-        size_t nb = (ui->scan_wiz_tab == 1) ? 5 : ((ui->scan_wiz_tab == 3) ? 3 : 4);
-        if (a == ACT_LEFT) {
-            ui->scan_wiz_cursor = (ui->scan_wiz_cursor == 0) ? nb - 1 : ui->scan_wiz_cursor - 1;
-            ui->serial++;
-        } else if (a == ACT_RIGHT) {
-            ui->scan_wiz_cursor = (ui->scan_wiz_cursor + 1) % nb;
-            ui->serial++;
-        } else if (a == ACT_UP) {
-            if (ui->scan_wiz_tab == 0 && ui->scan_wiz_n_tuners > 0) {
-                ui->scan_wiz_tuner_cursor = (ui->scan_wiz_tuner_cursor == 0)
-                    ? ui->scan_wiz_n_tuners - 1 : ui->scan_wiz_tuner_cursor - 1;
-                ui->serial++;
-            } else if (ui->scan_wiz_tab == 2 && m && m->settings) {
-                size_t nh = augma_settings_item_count(m->settings, AUGMA_CAT_DISPLAY);
-                if (nh > 8) nh = 8;
-                if (nh > 0) {
-                    ui->scan_wiz_hdmi_cursor = (ui->scan_wiz_hdmi_cursor == 0)
-                        ? nh - 1 : ui->scan_wiz_hdmi_cursor - 1;
-                    ui->serial++;
-                }
-            } else if (ui->scan_wiz_tab == 1) {
-                if (ui->scan_wiz_ch_cursor > 0) {
-                    ui->scan_wiz_ch_cursor--;
-                    if (ui->scan_wiz_ch_cursor < ui->scan_wiz_scroll) {
-                        ui->scan_wiz_scroll = (ui->scan_wiz_ch_cursor / 2) * 2;
-                    }
-                    ui->serial++;
-                }
-            }
-        } else if (a == ACT_DOWN) {
-            if (ui->scan_wiz_tab == 0 && ui->scan_wiz_n_tuners > 0) {
-                ui->scan_wiz_tuner_cursor = (ui->scan_wiz_tuner_cursor + 1) % ui->scan_wiz_n_tuners;
-                ui->serial++;
-            } else if (ui->scan_wiz_tab == 2 && m && m->settings) {
-                size_t nh = augma_settings_item_count(m->settings, AUGMA_CAT_DISPLAY);
-                if (nh > 8) nh = 8;
-                if (nh > 0) {
-                    ui->scan_wiz_hdmi_cursor = (ui->scan_wiz_hdmi_cursor + 1) % nh;
-                    ui->serial++;
-                }
-            } else if (ui->scan_wiz_tab == 1) {
-                size_t total = ui->scan_wiz_n_items;
-                if (total == 0 && m) {
-                    bool all_bands = (strcmp(ui->scan_wiz_band, "ALL") == 0);
-                    for (size_t i = 0; i < augma_model_service_count(m); i++) {
-                        const AugmaService *s = augma_model_service_at(m, i);
-                        if (s && (all_bands || strcmp(s->type, ui->scan_wiz_band) == 0)) total++;
-                    }
-                }
-                if (ui->scan_wiz_ch_cursor + 1 < total) {
-                    ui->scan_wiz_ch_cursor++;
-                    if (ui->scan_wiz_ch_cursor >= ui->scan_wiz_scroll + 12) {
-                        ui->scan_wiz_scroll += 2;
-                    }
-                    ui->serial++;
-                }
-            }
-        } else if (a == ACT_OK) {
-            if (ui->scan_wiz_tab == 0) {
-                if (ui->scan_wiz_cursor == 0 && ui->scan_wiz_tuner_cursor < ui->scan_wiz_n_tuners) {
-                    if (ui->intents.scan_wizard_toggle_tuner) {
-                        ui->intents.scan_wizard_toggle_tuner(
-                            ui->ud, ui->scan_wiz_tuners[ui->scan_wiz_tuner_cursor].name);
-                    }
-                } else if (ui->scan_wiz_cursor == 1 && ui->scan_wiz_tuner_cursor < ui->scan_wiz_n_tuners) {
-                    if (ui->intents.scan_wizard_toggle_pin) {
-                        ui->intents.scan_wizard_toggle_pin(
-                            ui->ud, ui->scan_wiz_tuners[ui->scan_wiz_tuner_cursor].name);
-                    }
-                } else if (ui->scan_wiz_cursor == 2) {
-                    ui->scan_wiz_tab = 1;
-                    ui->scan_wiz_cursor = 0;
-                    ui->serial++;
-                } else if (ui->scan_wiz_cursor == 3) {
-                    set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
-                    if (ui->intents.scan_wizard_close) ui->intents.scan_wizard_close(ui->ud);
-                }
-            } else if (ui->scan_wiz_tab == 1) {
-                if (ui->scan_wiz_cursor == 0) {
-                    if (ui->scan_wiz_scanning) {
-                        if (ui->intents.scan_wizard_stop) ui->intents.scan_wizard_stop(ui->ud);
-                    } else {
-                        ui->scan_wiz_completed = false;
-                        ui->scan_wiz_n_items = 0;
-                        ui->scan_wiz_scroll = 0;
-                        ui->scan_wiz_ch_cursor = 0;
-                        if (ui->intents.scan_wizard_start) {
-                            ui->intents.scan_wizard_start(ui->ud, ui->scan_wiz_band, -1);
-                        }
-                    }
-                } else if (ui->scan_wiz_cursor == 1 && !ui->scan_wiz_scanning) {
-                    int cur = 0;
-                    for (int i = 0; i < 5; i++) {
-                        if (strcmp(ui->scan_wiz_band, BANDS[i]) == 0) { cur = i; break; }
-                    }
-                    cur = (cur + 1) % 5;
-                    augma_strlcpy(ui->scan_wiz_band, BANDS[cur], sizeof(ui->scan_wiz_band));
-                    ui->scan_wiz_scroll = 0;
-                    ui->scan_wiz_ch_cursor = 0;
-                    ui->scan_wiz_n_items = 0;
-                    ui->serial++;
-                } else if (ui->scan_wiz_cursor == 2 && !ui->scan_wiz_scanning && m) {
-                    bool all_bands = (strcmp(ui->scan_wiz_band, "ALL") == 0);
-                    size_t idx = 0;
-                    for (size_t i = 0; i < augma_model_service_count(m); i++) {
-                        const AugmaService *s = augma_model_service_at(m, i);
-                        if (!s || (!all_bands && strcmp(s->type, ui->scan_wiz_band) != 0)) continue;
-                        if (idx == ui->scan_wiz_ch_cursor) {
-                            if (ui->intents.scan_wizard_toggle_hide) {
-                                ui->intents.scan_wizard_toggle_hide(ui->ud, s->id);
-                            }
-                            ui->serial++;
-                            break;
-                        }
-                        idx++;
-                    }
-                } else if (ui->scan_wiz_cursor == 3) {
-                    ui->scan_wiz_tab = 0;
-                    ui->scan_wiz_cursor = 0;
-                    ui->serial++;
-                } else if (ui->scan_wiz_cursor == 4) {
-                    ui->scan_wiz_tab = 2;
-                    ui->scan_wiz_cursor = 0;
-                    ui->serial++;
-                }
-            } else if (ui->scan_wiz_tab == 2) {
-                if (ui->scan_wiz_cursor == 0 && m && m->settings) {
-                    const AugmaSettingEntry *e = augma_settings_item_at(
-                        m->settings, AUGMA_CAT_DISPLAY, ui->scan_wiz_hdmi_cursor);
-                    if (e && e->desc && e->provider) {
-                        if (e->desc->type == AUGMA_SET_ACTION && ui->intents.setting_invoke) {
-                            ui->intents.setting_invoke(ui->ud, e->desc->id);
-                        } else if ((e->desc->type == AUGMA_SET_TOGGLE || e->desc->type == AUGMA_SET_ENUM) &&
-                                   e->provider->get && ui->intents.setting_set) {
-                            AugmaSettingValue cur_v = {0};
-                            if (e->provider->get(e->provider->self, e->desc->id, &cur_v)) {
-                                AugmaSettingValue nxt = cur_v;
-                                if (e->desc->type == AUGMA_SET_TOGGLE) {
-                                    nxt.i = cur_v.i ? 0 : 1;
-                                } else if (e->desc->n_options > 0) {
-                                    nxt.i = (cur_v.i + 1) % (int32_t)e->desc->n_options;
-                                }
-                                ui->intents.setting_set(ui->ud, e->desc->id, &nxt);
-                            }
-                        }
-                    }
-                    ui->serial++;
-                } else if (ui->scan_wiz_cursor == 1) {
-                    ui->scan_wiz_tab = 1;
-                    ui->scan_wiz_cursor = 0;
-                    ui->serial++;
-                } else if (ui->scan_wiz_cursor == 2) {
-                    ui->scan_wiz_tab = 3;
-                    ui->scan_wiz_cursor = 2; /* focus START TV */
-                    ui->serial++;
-                } else if (ui->scan_wiz_cursor == 3) {
-                    set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
-                    if (ui->intents.scan_wizard_close) ui->intents.scan_wizard_close(ui->ud);
-                }
-            } else { /* tab == 3: Welcome */
-                if (ui->scan_wiz_cursor == 0) {
-                    ui->scan_wiz_tab = 2;
-                    ui->scan_wiz_cursor = 0;
-                    ui->serial++;
-                } else if (ui->scan_wiz_cursor == 1) {
-                    ui->scan_wiz_tab = 0;
-                    ui->scan_wiz_cursor = 0;
-                    ui->serial++;
-                } else if (ui->scan_wiz_cursor == 2) {
-                    set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
-                    if (ui->intents.scan_wizard_start_tv) ui->intents.scan_wizard_start_tv(ui->ud);
-                }
-            }
-        } else if (a == ACT_BACK) {
-            set_screen(ui, m, SCREEN_IDLE, now_ms, 0);
-            if (ui->intents.scan_wizard_close) ui->intents.scan_wizard_close(ui->ud);
-        }
+        handle_scan_wizard_action(ui, m, a, now_ms);
         return;
     }
 
@@ -2459,7 +2879,13 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
         out->scan_wizard.added_count = ui->scan_wiz_added;
         augma_strlcpy(out->scan_wizard.current_ch, ui->scan_wiz_cur_ch,
                       sizeof(out->scan_wizard.current_ch));
+        out->scan_wizard.nav_focused = (ui->scan_wiz_nav_focused || ui->scan_wiz_tab == 3);
         out->scan_wizard.focus_row = ui->scan_wiz_cursor;
+        out->scan_wizard.action_open = ui->scan_wiz_action_open;
+        out->scan_wizard.action_cursor = ui->scan_wiz_action_cursor;
+        if (ui->scan_wiz_action_open) {
+            scan_wiz_populate_actions(ui, m, out);
+        }
         out->scan_wizard.scroll_offset = ui->scan_wiz_scroll;
         out->scan_wizard.ch_cursor = ui->scan_wiz_ch_cursor;
         out->scan_wizard.n_tuners = ui->scan_wiz_n_tuners;

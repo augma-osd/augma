@@ -140,7 +140,7 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                  v->scan_wizard.total_items);
     } else if (step == 2) {
         snprintf(line2, sizeof(line2),
-                 "▲▼ で HDMI・音声出力項目を選択し「設定変更」で切り替え");
+                 "▲▼ で項目を選択し OK で設定メニューを展開");
     } else {
         snprintf(line2, sizeof(line2),
                  "すべての初期設定が完了しました — 「視聴を開始する」でテレビ画面へ移動します");
@@ -195,7 +195,8 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                 AugmaRect card = { list_box.x + 14,
                                    list_box.y + 16 + (int32_t)i * 66,
                                    list_box.w - 28, 56 };
-                draw_wizard_row_card(cr, card, (v->scan_wizard.tuner_cursor == i), pal, 11.0);
+                bool sel = (!v->scan_wizard.nav_focused && v->scan_wizard.tuner_cursor == i);
+                draw_wizard_row_card(cr, card, sel, pal, 11.0);
 
                 const char *st_txt = !v->scan_wizard.tuners[i].online
                     ? "未接続" : (v->scan_wizard.tuners[i].enabled ? "有効" : "無効");
@@ -253,7 +254,8 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                 AugmaRect row = { list_box.x + 14 + col * (col_w + 12),
                                   list_box.y + 12 + r_idx * 59,
                                   col_w, 52 };
-                bool ch_sel = (!v->scan_wizard.scanning &&
+                bool ch_sel = (!v->scan_wizard.nav_focused &&
+                               !v->scan_wizard.scanning &&
                                (v->scan_wizard.scroll_offset + i == v->scan_wizard.ch_cursor));
                 draw_wizard_row_card(cr, row, ch_sel, pal, 10.0);
 
@@ -302,7 +304,7 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                 AugmaRect card = { list_box.x + 14,
                                    list_box.y + 14 + (int32_t)i * 58,
                                    list_box.w - 28, 50 };
-                bool sel = (v->scan_wizard.hdmi_cursor == i);
+                bool sel = (!v->scan_wizard.nav_focused && v->scan_wizard.hdmi_cursor == i);
                 draw_wizard_row_card(cr, card, sel, pal, 10.0);
 
                 const char *val = v->scan_wizard.hdmi_items[i].value[0]
@@ -363,33 +365,16 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     char btn_labels[5][64];
     char btn_badges[5][24];
     AugmaBadgeStyle btn_bstyles[5];
-    size_t n_btns = (step == 1) ? 5 : ((step == 3) ? 3 : 4);
+    size_t n_btns = (step == 1) ? 4 : ((step == 0) ? 2 : 3);
 
     if (step == 0) {
-        bool has_sel = (v->scan_wizard.tuner_cursor < v->scan_wizard.n_tuners);
-        bool cur_builtin = has_sel && (v->scan_wizard.tuners[v->scan_wizard.tuner_cursor].adapter_idx == 0);
-        bool cur_pinned = has_sel && v->scan_wizard.tuners[v->scan_wizard.tuner_cursor].pinned;
-        augma_strlcpy(btn_labels[0], "有効切替", sizeof(btn_labels[0]));
-        augma_strlcpy(btn_badges[0], "TOGGLE", sizeof(btn_badges[0]));
-        btn_bstyles[0] = AUGMA_BADGE_WARN;
+        augma_strlcpy(btn_labels[0], "次へ：スキャン", sizeof(btn_labels[0]));
+        augma_strlcpy(btn_badges[0], "NEXT", sizeof(btn_badges[0]));
+        btn_bstyles[0] = AUGMA_BADGE_OK;
 
-        if (cur_builtin) {
-            augma_strlcpy(btn_labels[1], "内蔵固定", sizeof(btn_labels[1]));
-            augma_strlcpy(btn_badges[1], "LOCKED", sizeof(btn_badges[1]));
-            btn_bstyles[1] = AUGMA_BADGE_NEUTRAL;
-        } else {
-            augma_strlcpy(btn_labels[1], cur_pinned ? "固定解除" : "udev固定", sizeof(btn_labels[1]));
-            augma_strlcpy(btn_badges[1], cur_pinned ? "UNPIN" : "PIN", sizeof(btn_badges[1]));
-            btn_bstyles[1] = cur_pinned ? AUGMA_BADGE_WARN : AUGMA_BADGE_ACCENT;
-        }
-
-        augma_strlcpy(btn_labels[2], "次へ：スキャン", sizeof(btn_labels[2]));
-        augma_strlcpy(btn_badges[2], "NEXT", sizeof(btn_badges[2]));
-        btn_bstyles[2] = AUGMA_BADGE_OK;
-
-        augma_strlcpy(btn_labels[3], "閉じる", sizeof(btn_labels[3]));
-        augma_strlcpy(btn_badges[3], "BACK", sizeof(btn_badges[3]));
-        btn_bstyles[3] = AUGMA_BADGE_NEUTRAL;
+        augma_strlcpy(btn_labels[1], "閉じる", sizeof(btn_labels[1]));
+        augma_strlcpy(btn_badges[1], "BACK", sizeof(btn_badges[1]));
+        btn_bstyles[1] = AUGMA_BADGE_NEUTRAL;
     } else if (step == 1) {
         if (v->scan_wizard.scanning) {
             augma_strlcpy(btn_labels[0], "中止", sizeof(btn_labels[0]));
@@ -410,33 +395,25 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         augma_strlcpy(btn_badges[1], "BAND", sizeof(btn_badges[1]));
         btn_bstyles[1] = AUGMA_BADGE_ACCENT;
 
-        augma_strlcpy(btn_labels[2], "表示切替", sizeof(btn_labels[2]));
-        augma_strlcpy(btn_badges[2], "HIDE", sizeof(btn_badges[2]));
-        btn_bstyles[2] = AUGMA_BADGE_WARN;
+        augma_strlcpy(btn_labels[2], "戻る", sizeof(btn_labels[2]));
+        augma_strlcpy(btn_badges[2], "PREV", sizeof(btn_badges[2]));
+        btn_bstyles[2] = AUGMA_BADGE_NEUTRAL;
 
-        augma_strlcpy(btn_labels[3], "戻る", sizeof(btn_labels[3]));
-        augma_strlcpy(btn_badges[3], "PREV", sizeof(btn_badges[3]));
-        btn_bstyles[3] = AUGMA_BADGE_NEUTRAL;
-
-        augma_strlcpy(btn_labels[4], "次へ：HDMI", sizeof(btn_labels[4]));
-        augma_strlcpy(btn_badges[4], "NEXT", sizeof(btn_badges[4]));
-        btn_bstyles[4] = AUGMA_BADGE_OK;
+        augma_strlcpy(btn_labels[3], "次へ：HDMI", sizeof(btn_labels[3]));
+        augma_strlcpy(btn_badges[3], "NEXT", sizeof(btn_badges[3]));
+        btn_bstyles[3] = AUGMA_BADGE_OK;
     } else if (step == 2) {
-        augma_strlcpy(btn_labels[0], "設定変更", sizeof(btn_labels[0]));
-        augma_strlcpy(btn_badges[0], "CHANGE", sizeof(btn_badges[0]));
-        btn_bstyles[0] = AUGMA_BADGE_ACCENT;
+        augma_strlcpy(btn_labels[0], "戻る：スキャン", sizeof(btn_labels[0]));
+        augma_strlcpy(btn_badges[0], "PREV", sizeof(btn_badges[0]));
+        btn_bstyles[0] = AUGMA_BADGE_NEUTRAL;
 
-        augma_strlcpy(btn_labels[1], "戻る：スキャン", sizeof(btn_labels[1]));
-        augma_strlcpy(btn_badges[1], "PREV", sizeof(btn_badges[1]));
-        btn_bstyles[1] = AUGMA_BADGE_NEUTRAL;
+        augma_strlcpy(btn_labels[1], "次へ：完了", sizeof(btn_labels[1]));
+        augma_strlcpy(btn_badges[1], "NEXT", sizeof(btn_badges[1]));
+        btn_bstyles[1] = AUGMA_BADGE_OK;
 
-        augma_strlcpy(btn_labels[2], "次へ：完了", sizeof(btn_labels[2]));
-        augma_strlcpy(btn_badges[2], "NEXT", sizeof(btn_badges[2]));
-        btn_bstyles[2] = AUGMA_BADGE_OK;
-
-        augma_strlcpy(btn_labels[3], "閉じる", sizeof(btn_labels[3]));
-        augma_strlcpy(btn_badges[3], "BACK", sizeof(btn_badges[3]));
-        btn_bstyles[3] = AUGMA_BADGE_NEUTRAL;
+        augma_strlcpy(btn_labels[2], "閉じる", sizeof(btn_labels[2]));
+        augma_strlcpy(btn_badges[2], "BACK", sizeof(btn_badges[2]));
+        btn_bstyles[2] = AUGMA_BADGE_NEUTRAL;
     } else {
         augma_strlcpy(btn_labels[0], "HDMI設定へ戻る", sizeof(btn_labels[0]));
         augma_strlcpy(btn_badges[0], "PREV", sizeof(btn_badges[0]));
@@ -455,7 +432,8 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     int32_t btn_w = (r.w - 72 - (int32_t)(n_btns - 1) * gap) / (int32_t)n_btns;
     for (size_t i = 0; i < n_btns; i++) {
         AugmaRect btn = { r.x + 36 + (int32_t)i * (btn_w + gap), r.y + 626, btn_w, 64 };
-        bool focused = (v->scan_wizard.focus_row == i);
+        bool focused = ((v->scan_wizard.nav_focused || step == 3) &&
+                        v->scan_wizard.focus_row == i);
         draw_wizard_row_card(cr, btn, focused, pal, 14.0);
 
         double rbw = sao_measure_badge(t, btn_badges[i]);
@@ -470,14 +448,86 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     }
 
     /* Footer hint */
-    const char *hint = (step == 0)
-        ? "▲▼ チューナー選択   ◀▶ 操作選択   OK 実行/次へ   戻る 閉じる"
-        : (step == 1
-           ? "▲▼ リストスクロール   ◀▶ 操作選択   OK 実行/次へ   戻る 閉じる"
-           : (step == 2
-              ? "▲▼ 項目選択   ◀▶ 操作選択   OK 設定変更/次へ   戻る 閉じる"
-              : "◀▶ 操作選択   OK 視聴開始   戻る 閉じる"));
+    const char *hint;
+    if (v->scan_wizard.action_open) {
+        hint = "▲▼ 操作選択   OK 決定   戻る キャンセル";
+    } else if (v->scan_wizard.nav_focused || step == 3) {
+        hint = (step == 3)
+            ? "◀▶ 操作選択   OK 実行   戻る 閉じる"
+            : "◀▶ 操作選択   OK 実行   ▲▼ リストへ戻る   戻る 閉じる";
+    } else if (step == 0) {
+        hint = "▲▼ チューナー選択   OK 操作メニュー   ▲▼(端) 次へ進む   戻る 閉じる";
+    } else if (step == 1) {
+        hint = "▲▼◀▶ チャンネル選択   OK 操作メニュー   ▲▼(端) 下部メニュー   戻る 閉じる";
+    } else {
+        hint = "▲▼ 項目選択   OK 設定メニュー   ▲▼(端) 次へ進む   戻る 閉じる";
+    }
     augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                     (AugmaRect){ r.x + 36, r.y + r.h - 52, r.w - 72, 34 },
                     AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, hint);
+
+    /* Expanded Action Sheet Overlay */
+    if (v->scan_wizard.action_open && v->scan_wizard.n_actions > 0) {
+        cairo_save(cr);
+        sao_round_rect(cr, r.x, r.y, r.w, r.h, SAO_RAD_MAIN);
+        cairo_set_source_rgba(cr, 0.04, 0.07, 0.14, 0.42);
+        cairo_fill(cr);
+        cairo_restore(cr);
+
+        size_t na = v->scan_wizard.n_actions;
+        if (na > 8) na = 8;
+        int32_t mw = 660;
+        int32_t mh = 78 + (int32_t)na * 58 + 46;
+        AugmaRect modal = {
+            r.x + (r.w - mw) / 2,
+            r.y + (r.h - mh) / 2,
+            mw, mh
+        };
+        sao_draw_card(cr, modal, 16.0, 62.0, pal, &pal->header_bg, &pal->focus_stroke);
+
+        const char *mtitle = v->scan_wizard.action_title[0]
+            ? v->scan_wizard.action_title : "アクション選択";
+        double abw = sao_measure_badge(t, "ACTION");
+        augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
+                        (AugmaRect){ modal.x + 22, modal.y + 8, modal.w - (int32_t)abw - 48, 46 },
+                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, mtitle);
+        sao_draw_badge(t, cr, modal.x + modal.w - 18.0 - abw, modal.y + 14.0, 34.0,
+                       "ACTION", AUGMA_BADGE_ACCENT, pal);
+
+        for (size_t i = 0; i < na; i++) {
+            AugmaRect arow = { modal.x + 20, modal.y + 72 + (int32_t)i * 58, modal.w - 40, 50 };
+            bool afoc = (v->scan_wizard.action_cursor == i);
+            draw_wizard_row_card(cr, arow, afoc, pal, 10.0);
+
+            char lbl[72];
+            if (v->scan_wizard.actions[i].active && !v->scan_wizard.actions[i].disabled) {
+                snprintf(lbl, sizeof(lbl), "✓ %s", v->scan_wizard.actions[i].label);
+            } else {
+                augma_strlcpy(lbl, v->scan_wizard.actions[i].label, sizeof(lbl));
+            }
+
+            AugmaBadgeStyle bs = AUGMA_BADGE_ACCENT;
+            if (v->scan_wizard.actions[i].disabled ||
+                strcmp(v->scan_wizard.actions[i].badge, "CLOSE") == 0) {
+                bs = AUGMA_BADGE_NEUTRAL;
+            } else if (v->scan_wizard.actions[i].active) {
+                bs = AUGMA_BADGE_OK;
+            } else if (v->scan_wizard.actions[i].danger) {
+                bs = AUGMA_BADGE_WARN;
+            }
+
+            double rbw = sao_measure_badge(t, v->scan_wizard.actions[i].badge);
+            AugmaColor ink = v->scan_wizard.actions[i].disabled ? pal->ink_muted : pal->ink_primary;
+            augma_text_draw(&t->tc, cr, afoc ? t->f_row_bold : t->f_row, ink,
+                            (AugmaRect){ arow.x + 16, arow.y, arow.w - (int32_t)rbw - 36, arow.h },
+                            AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, lbl);
+            sao_draw_badge(t, cr, arow.x + arow.w - 12.0 - rbw, arow.y + 8.0, 34.0,
+                           v->scan_wizard.actions[i].badge, bs, pal);
+        }
+
+        augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
+                        (AugmaRect){ modal.x + 20, modal.y + modal.h - 38, modal.w - 40, 28 },
+                        AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false,
+                        "▲▼ 選択   OK 決定   戻る キャンセル");
+    }
 }

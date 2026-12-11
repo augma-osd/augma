@@ -248,7 +248,19 @@ typedef struct {
         char welcome_tuner[128];
         char welcome_ch[128];
         char welcome_hdmi[128];
+        bool nav_focused;
         size_t focus_row;        /* bottom buttons */
+        bool action_open;
+        size_t action_cursor;
+        char action_title[96];
+        struct {
+            char label[64];
+            char badge[24];
+            bool active;
+            bool danger;
+            bool disabled;
+        } actions[8];
+        size_t n_actions;
     } scan_wizard;
 
     bool os_telemetry;

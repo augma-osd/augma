@@ -790,9 +790,7 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
         model->color_scheme = AUGMA_SCHEME_LIGHT;
         AugmaUi *ui = make_fresh_ui(cfg);
         augma_ui_show_scan_wizard(ui, "XCode6-SAT-0 [BS/CS/BS4K]  •  mb86H_usb-adapter1 [GR]", "GR", t0);
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
-        augma_ui_action(ui, model, ACT_OK, false, t0); /* Step 1 -> Step 2 (Scan) */
+        augma_ui_action(ui, model, ACT_OK, false, t0); /* Step 1 (0 tuners -> NEXT focused) -> Step 2 (Scan) */
         static const AugmaScanChannelEntry sample_chs[7] = {
             { "ch13", "473 MHz", "テストEテレ",   "26.8 dB", true },
             { "ch14", "479 MHz", "テスト放送1",   "26.4 dB", true },
@@ -825,21 +823,22 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
         augma_ui_build_view(ui, model, wall_ms, -1, &v);
         ok &= render_one(theme, &v, out_dir, "33_tuner_manager.png", true, false, false, manifest);
 
+        /* 50_wizard_action.png — Step 1 with OK Action Menu expanded */
+        augma_ui_action(ui, model, ACT_OK, false, t0);
+        augma_ui_build_view(ui, model, wall_ms, -1, &v);
+        ok &= render_one(theme, &v, out_dir, "50_wizard_action.png", true, false, false, manifest);
+        augma_ui_action(ui, model, ACT_BACK, false, t0); /* close action menu */
+
         /* 34_wizard_hdmi.png — Step 3: HDMI Settings */
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
+        augma_ui_action(ui, model, ACT_UP, false, t0); /* -> NAV (NEXT focused) */
         augma_ui_action(ui, model, ACT_OK, false, t0); /* -> Step 2 (Scan) */
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
+        augma_ui_action(ui, model, ACT_UP, false, t0); /* -> NAV (NEXT focused, since sample model has channels) */
         augma_ui_action(ui, model, ACT_OK, false, t0); /* -> Step 3 (HDMI) */
         augma_ui_build_view(ui, model, wall_ms, -1, &v);
         ok &= render_one(theme, &v, out_dir, "34_wizard_hdmi.png", true, false, false, manifest);
 
         /* 35_wizard_welcome.png — Step 4: Welcome */
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
-        augma_ui_action(ui, model, ACT_RIGHT, false, t0);
+        augma_ui_action(ui, model, ACT_UP, false, t0); /* -> NAV (NEXT focused) */
         augma_ui_action(ui, model, ACT_OK, false, t0); /* -> Step 4 (Welcome) */
         augma_ui_build_view(ui, model, wall_ms, -1, &v);
         ok &= render_one(theme, &v, out_dir, "35_wizard_welcome.png", true, false, false, manifest);
