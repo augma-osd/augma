@@ -175,6 +175,14 @@ static void on_ctl_readable(void *ud, int fd, uint32_t events) {
                 }
                 break;
 
+            case AUGMA_PLUGIN_CTL_CAPTION_SUBSCRIPTION:
+                if (size == sizeof(uint32_t) && db->cbs.on_caption_subscription) {
+                    uint32_t subscribed;
+                    memcpy(&subscribed, frame.payload, sizeof(subscribed));
+                    db->cbs.on_caption_subscription(db->cbs.ud, subscribed != 0);
+                }
+                break;
+
             case AUGMA_PLUGIN_CTL_EXITED: {
                 uint32_t reason = AUGMA_PLUGIN_EXIT_NORMAL;
                 if (size == sizeof(uint32_t)) {

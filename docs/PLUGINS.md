@@ -35,3 +35,9 @@ When data broadcast is requested without an enabled `data` activation, the host
 shows a localized notice explaining that a plugin must be installed or enabled.
 If the plugin requires a broadcast feed but the player cannot provide one, the
 host instead identifies the unsupported player. Playback continues in both cases.
+
+For B60 applications, the feed exposes caption component tags and their timed-text
+documents and resources. The application receives caption data for the components
+it subscribes to; while it owns caption presentation, Augma suppresses the
+corresponding native caption overlay and restores it when the subscription ends or
+the application closes. Ordinary player captions retain their ARIB size.

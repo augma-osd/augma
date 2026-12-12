@@ -10,6 +10,8 @@ struct AugmaPresenter {
 #ifdef AUGMA_HAVE_CAPTION
     bool caption_had_bounds;
     AugmaRect caption_bounds;
+    uint64_t caption_session_id;
+    uint64_t caption_revision;
 #endif
 };
 
@@ -78,12 +80,18 @@ bool augma_presenter_paint_app(AugmaPresenter *p, AugmaApp *app,
     cairo_region_t *dmg = cairo_region_create();
 #ifdef AUGMA_HAVE_CAPTION
     AugmaRect caption_bounds = {0};
-    bool caption_has_bounds = augma_app_caption_bounds(app, &caption_bounds);
-    if (p->caption_had_bounds) {
+    uint64_t caption_session_id = 0, caption_revision = 0;
+    bool caption_has_bounds = augma_app_caption_bounds(app, &caption_bounds, &caption_session_id, &caption_revision);
+    bool caption_changed = caption_has_bounds != p->caption_had_bounds ||
+        (caption_has_bounds && (caption_session_id != p->caption_session_id ||
+         caption_revision != p->caption_revision ||
+         caption_bounds.x != p->caption_bounds.x || caption_bounds.y != p->caption_bounds.y ||
+         caption_bounds.w != p->caption_bounds.w || caption_bounds.h != p->caption_bounds.h));
+    if (caption_changed && p->caption_had_bounds) {
         cairo_rectangle_int_t r = scale_rect_outward(p->caption_bounds, sx, sy, width, height);
         if (r.width > 0 && r.height > 0) cairo_region_union_rectangle(dmg, &r);
     }
-    if (caption_has_bounds) {
+    if (caption_changed && caption_has_bounds) {
         cairo_rectangle_int_t r = scale_rect_outward(caption_bounds, sx, sy, width, height);
         if (r.width > 0 && r.height > 0) cairo_region_union_rectangle(dmg, &r);
     }
@@ -125,6 +133,8 @@ bool augma_presenter_paint_app(AugmaPresenter *p, AugmaApp *app,
 #ifdef AUGMA_HAVE_CAPTION
         p->caption_had_bounds = caption_has_bounds;
         if (caption_has_bounds) p->caption_bounds = caption_bounds;
+        p->caption_session_id = caption_session_id;
+        p->caption_revision = caption_revision;
 #endif
         if (out_next_ms) *out_next_ms = compute_next_ms(app, theme, &view);
         return false;
@@ -183,6 +193,8 @@ bool augma_presenter_paint_app(AugmaPresenter *p, AugmaApp *app,
 #ifdef AUGMA_HAVE_CAPTION
     p->caption_had_bounds = caption_has_bounds;
     if (caption_has_bounds) p->caption_bounds = caption_bounds;
+    p->caption_session_id = caption_session_id;
+    p->caption_revision = caption_revision;
 #endif
 
     if (out_next_ms) *out_next_ms = compute_next_ms(app, theme, &view);

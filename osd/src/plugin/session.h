@@ -10,6 +10,7 @@ typedef struct {
     void *ud;
     void (*on_ready)(void *ud);
     void (*on_video_rect)(void *ud, const AugmaVideoRectMsg *rect);
+    void (*on_caption_subscription)(void *ud, bool subscribed);
     void (*on_exited)(void *ud, AugmaPluginExitReason reason, bool unexpected);
     bool (*attach_feed)(void *ud, int fd);
     void (*detach_feed)(void *ud);

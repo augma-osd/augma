@@ -10,7 +10,8 @@ const AugmaStreamTap *augma_caption_session_tap(AugmaCaptionSession *s);
 void augma_caption_session_service(AugmaCaptionSession *s, uint16_t service_id);
 void augma_caption_session_enable(AugmaCaptionSession *s, bool enabled);
 bool augma_caption_session_paint(AugmaCaptionSession *s, cairo_t *cr, int64_t pts);
-bool augma_caption_session_bounds(AugmaCaptionSession *s, int64_t pts, int *x, int *y, int *w, int *h);
+bool augma_caption_session_bounds(AugmaCaptionSession *s, int64_t pts, int *x, int *y, int *w, int *h,
+                                  uint64_t *revision);
 int64_t augma_caption_session_next_ms(AugmaCaptionSession *s, int64_t pts);
 size_t augma_caption_session_tracks(AugmaCaptionSession *s, AugmaSettingOption *out, size_t capacity, int *selected);
 bool augma_caption_session_select(AugmaCaptionSession *s, size_t index);

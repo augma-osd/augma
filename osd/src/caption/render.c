@@ -21,6 +21,7 @@ struct AugmaCaptionRender {
     int bounds_x, bounds_y, bounds_w, bounds_h;
     int64_t cached_pts, cached_cue_pts, cached_duration;
     bool cache_valid;
+    uint64_t revision;
 };
 
 static void clear_cache(AugmaCaptionRender *r) {
@@ -30,6 +31,7 @@ static void clear_cache(AugmaCaptionRender *r) {
     r->surfaces = NULL;
     r->surface_count = 0;
     r->cache_valid = false;
+    r->revision++;
 }
 
 AugmaCaptionRender *augma_caption_render_new(int width, int height) {
@@ -110,11 +112,11 @@ static bool update_cache(AugmaCaptionRender *r, int64_t pts) {
     if (r->cache_valid && r->cached_pts == pts) return true;
     aribcc_render_status_t status = aribcc_renderer_try_render(r->renderer, pts);
     if (status == ARIBCC_RENDER_STATUS_ERROR) return false;
-    if (r->cache_valid && !r->b62_active && r->surface_count == 0 && status == ARIBCC_RENDER_STATUS_NO_IMAGE) {
+    if (r->cache_valid && r->surface_count == 0 && status == ARIBCC_RENDER_STATUS_NO_IMAGE) {
         r->cached_pts = pts;
         return true;
     }
-    if (r->cache_valid && !r->b62_active && status == ARIBCC_RENDER_STATUS_GOT_IMAGE_UNCHANGED) {
+    if (r->cache_valid && status == ARIBCC_RENDER_STATUS_GOT_IMAGE_UNCHANGED) {
         r->cached_pts = pts;
         return true;
     }
@@ -188,9 +190,11 @@ int64_t augma_caption_render_next_ms(AugmaCaptionRender *r, int64_t pts) {
     return next == INT64_MAX ? -1 : next - pts;
 }
 
-bool augma_caption_render_bounds(AugmaCaptionRender *r, int64_t pts, int *x, int *y, int *w, int *h) {
+bool augma_caption_render_bounds(AugmaCaptionRender *r, int64_t pts, int *x, int *y, int *w, int *h,
+                                 uint64_t *revision) {
     if (!update_cache(r, pts)) return false;
     *x = r->bounds_x; *y = r->bounds_y; *w = r->bounds_w; *h = r->bounds_h;
+    *revision = r->revision;
     return true;
 }
 

@@ -44,5 +44,5 @@ size_t augma_app_prepare_caption(AugmaApp *app, uint16_t service_id, AugmaStream
 bool augma_app_caption_active(AugmaApp *app);
 int64_t augma_app_caption_next_ms(AugmaApp *app);
 void augma_app_caption_paint(AugmaApp *app, cairo_t *cr);
-bool augma_app_caption_bounds(AugmaApp *app, AugmaRect *rect);
+bool augma_app_caption_bounds(AugmaApp *app, AugmaRect *rect, uint64_t *session_id, uint64_t *revision);
 #endif

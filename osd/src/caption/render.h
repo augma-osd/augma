@@ -14,5 +14,6 @@ bool augma_caption_render_append_b62(AugmaCaptionRender *r, const aribcc_b62_doc
 void augma_caption_render_flush(AugmaCaptionRender *r);
 /* pts is the player's presentation clock in milliseconds. Calls must be serialized. */
 bool augma_caption_render_paint(AugmaCaptionRender *r, cairo_t *cr, int64_t pts);
-bool augma_caption_render_bounds(AugmaCaptionRender *r, int64_t pts, int *x, int *y, int *w, int *h);
+bool augma_caption_render_bounds(AugmaCaptionRender *r, int64_t pts, int *x, int *y, int *w, int *h,
+                                 uint64_t *revision);
 int64_t augma_caption_render_next_ms(AugmaCaptionRender *r, int64_t pts);

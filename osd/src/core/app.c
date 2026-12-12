@@ -40,6 +40,7 @@ struct AugmaApp {
     AugmaTvBackend *tv;
     AugmaPlayerRouter *router;
     AugmaProcessPlugins *plugins;
+    bool databroadcast_caption_subscribed;
     AugmaDevice *device;
     uint64_t ota_resume_service;
     bool ota_background;
@@ -52,6 +53,7 @@ struct AugmaApp {
     AugmaUi *ui;
 #ifdef AUGMA_HAVE_CAPTION
     AugmaCaptionSession *caption;
+    uint64_t caption_session_id;
     AugmaSettingsProvider caption_settings;
     AugmaSettingDesc caption_language_desc;
     AugmaSettingOption caption_options[8];
@@ -308,6 +310,7 @@ static void close_databroadcast(AugmaApp *app) {
     bool was_active = app->model.databroadcast_active || augma_process_plugins_active(app->plugins);
     augma_process_plugins_close(app->plugins);
     app->model.databroadcast_active = false;
+    app->databroadcast_caption_subscribed = false;
     reset_video_rect(app);
     if (was_active) mark_dirty(app);
 }
@@ -337,10 +340,18 @@ static void on_db_video_rect(void *ud, const AugmaVideoRectMsg *rect) {
     mark_dirty(app);
 }
 
+static void on_db_caption_subscription(void *ud, bool subscribed) {
+    AugmaApp *app = ud;
+    app->databroadcast_caption_subscribed = subscribed;
+    mark_dirty(app);
+    reschedule_ui_timer(app);
+}
+
 static void on_db_exited(void *ud, AugmaPluginExitReason reason, bool unexpected) {
     AugmaApp *app = ud;
     if (!app) return;
     app->model.databroadcast_active = false;
+    app->databroadcast_caption_subscribed = false;
     reset_video_rect(app);
     if (unexpected) {
         AugmaError err;
@@ -1925,6 +1936,7 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
         .ud = app,
         .on_ready = on_db_ready,
         .on_video_rect = on_db_video_rect,
+        .on_caption_subscription = on_db_caption_subscription,
         .on_exited = on_db_exited,
         .attach_feed = plugin_attach_feed,
         .detach_feed = plugin_detach_feed,
@@ -2254,13 +2266,14 @@ size_t augma_app_prepare_caption(AugmaApp *app, uint16_t service_id, AugmaStream
     augma_caption_session_enable(s, app->state.caption_enabled);
     augma_caption_session_free(app->caption);
     app->caption = s;
+    app->caption_session_id++;
     taps[0] = *augma_caption_session_tap(s);
     mark_dirty(app);
     return 1;
 }
 
 bool augma_app_caption_active(AugmaApp *app) {
-    return app && app->caption && app->state.caption_enabled &&
+    return app && app->caption && app->state.caption_enabled && !app->databroadcast_caption_subscribed &&
            app->model.video_rect.mode != AUGMA_VRECT_HIDDEN;
 }
 
@@ -2276,14 +2289,15 @@ void augma_app_caption_paint(AugmaApp *app, cairo_t *cr) {
     augma_caption_session_paint(app->caption, cr, pts / 1000);
 }
 
-bool augma_app_caption_bounds(AugmaApp *app, AugmaRect *rect) {
+bool augma_app_caption_bounds(AugmaApp *app, AugmaRect *rect, uint64_t *session_id, uint64_t *revision) {
     int64_t pts;
     int x, y, w, h;
     if (!rect || !augma_app_caption_active(app) || !augma_player_router_clock(app->router, &pts) ||
-        !augma_caption_session_bounds(app->caption, pts / 1000, &x, &y, &w, &h) || !w || !h) {
+        !augma_caption_session_bounds(app->caption, pts / 1000, &x, &y, &w, &h, revision) || !w || !h) {
         return false;
     }
     *rect = (AugmaRect){ x, y, w, h };
+    *session_id = app->caption_session_id;
     return true;
 }
 #endif

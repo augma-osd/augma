@@ -160,9 +160,10 @@ bool augma_caption_session_paint(AugmaCaptionSession *s, cairo_t *cr, int64_t pt
     pthread_mutex_unlock(&s->lock);
     return ok;
 }
-bool augma_caption_session_bounds(AugmaCaptionSession *s, int64_t pts, int *x, int *y, int *w, int *h) {
+bool augma_caption_session_bounds(AugmaCaptionSession *s, int64_t pts, int *x, int *y, int *w, int *h,
+                                  uint64_t *revision) {
     pthread_mutex_lock(&s->lock);
-    bool ok = augma_caption_render_bounds(s->render, pts, x, y, w, h);
+    bool ok = augma_caption_render_bounds(s->render, pts, x, y, w, h, revision);
     pthread_mutex_unlock(&s->lock);
     return ok;
 }
