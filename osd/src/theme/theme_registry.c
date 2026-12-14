@@ -1,9 +1,11 @@
 #include "theme/theme.h"
 #include "themes/sao/sao.h"
+#include "themes/normal/normal.h"
 #include <string.h>
 
 static const AugmaThemeOps *const THEMES[] = {
     &augma_theme_sao,
+    &augma_theme_normal,
 };
 
 size_t augma_theme_count(void) {
