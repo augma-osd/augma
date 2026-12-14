@@ -122,7 +122,7 @@ static void layer_handle_commit(struct wl_listener *listener, void *data) {
 
     if (ls->mapped) {
         augma_output_damage_surface(ls->output, wlr_ls->surface,
-                                    ls->geo.x, ls->geo.y, false);
+                                    ls->geo.x, ls->geo.y, 1.0, false);
     }
 }
 

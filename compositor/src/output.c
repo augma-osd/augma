@@ -40,6 +40,7 @@ struct render_surface_ctx {
     pixman_region32_t *damage;
     double ox;
     double oy;
+    double content_scale;
 };
 
 static void render_surface_iterator(struct wlr_surface *surface,
@@ -53,10 +54,10 @@ static void render_surface_iterator(struct wlr_surface *surface,
 
     double scale = wlr_output->scale;
     struct wlr_box box = {
-        .x = (int)llround((ctx->ox + sx) * scale),
-        .y = (int)llround((ctx->oy + sy) * scale),
-        .width = (int)llround(surface->current.width * scale),
-        .height = (int)llround(surface->current.height * scale),
+        .x = (int)llround((ctx->ox + sx * ctx->content_scale) * scale),
+        .y = (int)llround((ctx->oy + sy * ctx->content_scale) * scale),
+        .width = (int)llround(surface->current.width * ctx->content_scale * scale),
+        .height = (int)llround(surface->current.height * ctx->content_scale * scale),
     };
     if (box.width <= 0 || box.height <= 0) {
         return;
@@ -77,6 +78,7 @@ static void render_surface_iterator(struct wlr_surface *surface,
         .dst_box = box,
         .clip = &surf_damage,
         .transform = surface->current.transform,
+        .filter_mode = ctx->content_scale == 2.0 ? WLR_SCALE_FILTER_NEAREST : WLR_SCALE_FILTER_BILINEAR,
     });
 #else
     float matrix[9];
@@ -124,6 +126,7 @@ static void render_layer(struct augma_output *output,
             .damage = damage,
             .ox = ls->geo.x,
             .oy = ls->geo.y,
+            .content_scale = 1.0,
         };
         wlr_layer_surface_v1_for_each_surface(ls->layer_surface,
                                               render_surface_iterator, &ctx);
@@ -152,8 +155,9 @@ static void render_toplevels(struct augma_output *output,
             .renderer = output->server->renderer,
 #endif
             .damage = damage,
-            .ox = tl->geo.x - geo.x,
-            .oy = tl->geo.y - geo.y,
+            .ox = tl->geo.x - geo.x * tl->content_scale,
+            .oy = tl->geo.y - geo.y * tl->content_scale,
+            .content_scale = tl->content_scale,
         };
         wlr_xdg_surface_for_each_surface(tl->xdg_surface,
                                          render_surface_iterator, &ctx);
@@ -712,6 +716,7 @@ struct damage_surface_ctx {
     struct augma_output *output;
     double ox;
     double oy;
+    double content_scale;
     bool whole;
 };
 
@@ -731,10 +736,10 @@ static void damage_surface_iterator(struct wlr_surface *surface,
     double scale = output->wlr_output->scale;
     if (ctx->whole) {
         struct wlr_box box = {
-            .x = (int)llround((ctx->ox + sx) * scale),
-            .y = (int)llround((ctx->oy + sy) * scale),
-            .width = (int)llround(surface->current.width * scale),
-            .height = (int)llround(surface->current.height * scale),
+            .x = (int)llround((ctx->ox + sx * ctx->content_scale) * scale),
+            .y = (int)llround((ctx->oy + sy * ctx->content_scale) * scale),
+            .width = (int)llround(surface->current.width * ctx->content_scale * scale),
+            .height = (int)llround(surface->current.height * ctx->content_scale * scale),
         };
         if (box.width > 0 && box.height > 0) {
 #if WLR_VERSION_MINOR >= 18
@@ -748,10 +753,10 @@ static void damage_surface_iterator(struct wlr_surface *surface,
         pixman_region32_init(&damage);
         wlr_surface_get_effective_damage(surface, &damage);
         if (pixman_region32_not_empty(&damage)) {
-            wlr_region_scale(&damage, &damage, (float)scale);
+            wlr_region_scale(&damage, &damage, (float)(scale * ctx->content_scale));
             pixman_region32_translate(&damage,
-                                      (int)llround((ctx->ox + sx) * scale),
-                                      (int)llround((ctx->oy + sy) * scale));
+                                      (int)llround((ctx->ox + sx * ctx->content_scale) * scale),
+                                      (int)llround((ctx->oy + sy * ctx->content_scale) * scale));
 #if WLR_VERSION_MINOR >= 18
             wlr_damage_ring_add(&output->damage_ring, &damage);
 #else
@@ -768,7 +773,7 @@ static void damage_surface_iterator(struct wlr_surface *surface,
 
 void augma_output_damage_surface(struct augma_output *output,
                                  struct wlr_surface *surface,
-                                 double ox, double oy, bool whole) {
+                                 double ox, double oy, double content_scale, bool whole) {
     if (!output || !surface) {
         return;
     }
@@ -781,6 +786,7 @@ void augma_output_damage_surface(struct augma_output *output,
         .output = output,
         .ox = ox,
         .oy = oy,
+        .content_scale = content_scale,
         .whole = whole,
     };
     wlr_surface_for_each_surface(surface, damage_surface_iterator, &ctx);

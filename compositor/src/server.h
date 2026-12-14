@@ -117,6 +117,7 @@ struct augma_toplevel {
     struct wlr_xdg_surface *xdg_surface;
 
     struct wlr_box geo;
+    double content_scale;
     bool mapped;
     bool initial_configured;
 
@@ -141,7 +142,7 @@ struct augma_keyboard {
 void augma_output_init(struct augma_server *server);
 void augma_output_damage_surface(struct augma_output *output,
                                  struct wlr_surface *surface,
-                                 double ox, double oy, bool whole);
+                                 double ox, double oy, double content_scale, bool whole);
 void augma_output_damage_box(struct augma_output *output,
                              const struct wlr_box *logical_box);
 void augma_output_damage_whole(struct augma_output *output);

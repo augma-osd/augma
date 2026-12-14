@@ -1,6 +1,7 @@
 #include "server.h"
 
 #include <stdlib.h>
+#include <string.h>
 #include <wlr/util/log.h>
 
 static void configure_toplevel(struct augma_toplevel *tl) {
@@ -15,10 +16,19 @@ static void configure_toplevel(struct augma_toplevel *tl) {
     tl->geo.y = 0;
     tl->geo.width = ow;
     tl->geo.height = oh;
+    tl->content_scale = 1.0;
+#if WLR_VERSION_MINOR >= 18
+    const char *app_id = tl->xdg_surface->toplevel->app_id;
+    if (ow == 1920 && oh == 1080 && app_id && strcmp(app_id, "moe.augma.bml") == 0) {
+        tl->content_scale = 2.0;
+    }
+#endif
 
     tl->initial_configured = true;
     augma_wlr_xdg_toplevel_set_fullscreen(tl->xdg_surface, true);
-    augma_wlr_xdg_toplevel_set_size(tl->xdg_surface, ow, oh);
+    augma_wlr_xdg_toplevel_set_size(tl->xdg_surface,
+                                   (int)(ow / tl->content_scale),
+                                   (int)(oh / tl->content_scale));
 }
 
 void augma_xdg_reconfigure_all(struct augma_server *server) {
@@ -31,8 +41,8 @@ void augma_xdg_reconfigure_all(struct augma_server *server) {
 static void damage_toplevel_all_outputs(struct augma_toplevel *tl, bool whole) {
     struct wlr_box geo = {0};
     wlr_xdg_surface_get_geometry(tl->xdg_surface, &geo);
-    double ox = tl->geo.x - geo.x;
-    double oy = tl->geo.y - geo.y;
+    double ox = tl->geo.x - geo.x * tl->content_scale;
+    double oy = tl->geo.y - geo.y * tl->content_scale;
 
     struct augma_output *output;
     wl_list_for_each(output, &tl->server->outputs, link) {
@@ -43,7 +53,7 @@ static void damage_toplevel_all_outputs(struct augma_toplevel *tl, bool whole) {
             augma_output_damage_whole(output);
         } else {
             augma_output_damage_surface(output, tl->xdg_surface->surface,
-                                        ox, oy, false);
+                                        ox, oy, tl->content_scale, false);
         }
     }
 }
