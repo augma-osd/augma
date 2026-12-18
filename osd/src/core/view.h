@@ -203,9 +203,16 @@ typedef struct {
         bool active;
         size_t tab;              /* 0: tuner, 1: scan, 2: hdmi, 3: welcome */
         bool scanning;
+        bool syncing;
         bool completed;
-        char tuner_summary[128];
+        bool has_error;
+        bool can_scan;
+        bool has_next_band;
+        char tuner_summary[256];
         char band[16];
+        char band_summary[64];
+        char next_band[16];
+        char error_msg[128];
         int32_t progress_pct;
         int32_t eta_s;
         int32_t locked_count;

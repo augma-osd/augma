@@ -53,9 +53,19 @@ void augma_tuner_format_summary(const char *tv_endpoint,
                                 char *out,
                                 size_t out_cap);
 
+typedef enum {
+    AUGMA_SCAN_PHASE_IDLE = 0,
+    AUGMA_SCAN_PHASE_STOPPING,
+    AUGMA_SCAN_PHASE_SCANNING,
+    AUGMA_SCAN_PHASE_APPLYING,
+    AUGMA_SCAN_PHASE_STARTING,
+    AUGMA_SCAN_PHASE_DONE,
+    AUGMA_SCAN_PHASE_ERROR,
+} AugmaScanPhase;
+
 /*
  * Starts an asynchronous UHF ISDB-T (GR ch 13..52) scan on adapter_override
- * (or first available GR DVB adapter if < 0), appends locked channels to
+ * (or first available enabled GR DVB adapter if < 0), appends locked channels to
  * the local channel override, and restarts mirakc.
  */
 bool augma_tuner_scan_gr_async(const char *tv_endpoint,
@@ -63,6 +73,23 @@ bool augma_tuner_scan_gr_async(const char *tv_endpoint,
                                bool replace_existing,
                                int adapter_override);
 bool augma_tuner_scan_sat_async(const char *tv_endpoint, const char *band);
+
+/*
+ * Unified multi-band asynchronous scan. `bands` may be "ALL", a single band
+ * ("GR", "BS", "CS", "BS4K"), or a comma-separated list (e.g. "BS,CS,BS4K").
+ * Only bands supported by online and enabled local tuners are scanned; when
+ * both GR and satellite bands are requested on separate tuners, they run in
+ * parallel and commit atomically before restarting mirakc.
+ */
+bool augma_tuner_scan_bands_async(const char *tv_endpoint,
+                                  const char *bands,
+                                  int gr_adapter_override);
+
+/*
+ * Returns the current scan phase and (when phase == AUGMA_SCAN_PHASE_ERROR)
+ * copies a human-readable error description into out_error.
+ */
+AugmaScanPhase augma_tuner_scan_phase(char *out_error, size_t err_sz);
 
 /*
  * Requests cancellation of an in-progress GR scan.

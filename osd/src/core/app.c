@@ -95,6 +95,13 @@ struct AugmaApp {
     bool inline_worker;
     uint32_t tuner_poll_tick;
     bool tuner_refresh_pending;
+    bool mirakc_sync_pending;
+    bool mirakc_sync_saw_up;
+    int64_t mirakc_sync_deadline_ms;
+    bool tune_after_scan;
+    int scan_last_added;
+    int scan_last_locked;
+    bool scan_result_pending_notify;
 };
 
 static bool root_is_overlayfs(void) {
@@ -636,6 +643,76 @@ static void media_event(AugmaHost *host, uint32_t type, const void *payload, siz
 static void start_tune_preflight(AugmaApp *app, uint64_t service_id);
 static void start_eof_preempt_check(AugmaApp *app, uint64_t service_id);
 
+static void begin_mirakc_sync(AugmaApp *app, int timeout_ms) {
+    if (!app) return;
+    app->mirakc_sync_pending = true;
+    app->mirakc_sync_saw_up = false;
+    app->mirakc_sync_deadline_ms = (int64_t)augma_monotonic_ms() + timeout_ms;
+}
+
+static bool is_scan_running_now(void) {
+    bool scanning = false;
+    augma_tuner_scan_status(&scanning, NULL, 0, NULL, NULL, NULL, NULL, 0);
+    return scanning;
+}
+
+static void intent_tune(void *ud, uint64_t service_id);
+
+static void finish_mirakc_sync(AugmaApp *app) {
+    if (!app) return;
+    app->mirakc_sync_pending = false;
+    app->mirakc_sync_saw_up = false;
+    augma_ui_set_scan_wizard_sync(app->ui, false, "mirakc 同期完了", 100, 0);
+    if (app->scan_result_pending_notify && !augma_ui_is_scan_wizard_open(app->ui)) {
+        app->scan_result_pending_notify = false;
+        AugmaError info;
+        char msg[224];
+        size_t total_svcs = augma_model_service_count(&app->model);
+        if (app->scan_last_added > 0) {
+            snprintf(msg, sizeof(msg),
+                     "チャンネルを %d 件追加しました (検出 %d ch • 全 %zu サービス同期済)",
+                     app->scan_last_added, app->scan_last_locked, total_svcs);
+        } else {
+            snprintf(msg, sizeof(msg),
+                     "スキャン・同期完了 (検出 %d ch / 新規追加なし • 全 %zu サービス)",
+                     app->scan_last_locked, total_svcs);
+        }
+        augma_error_info(&info, "SCAN_DONE", "チャンネルスキャン完了", msg, "");
+        augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
+        reschedule_ui_timer(app);
+    }
+    if (app->tune_after_scan) {
+        app->tune_after_scan = false;
+        if (!augma_ui_is_scan_wizard_open(app->ui) &&
+            app->cfg.autoplay && app->model.current_service != 0 && !app->standby_active) {
+            intent_tune(app, app->model.current_service);
+        }
+    }
+    if (app->scan_start_pending) {
+        const AugmaService *service = augma_model_find_service(&app->model, app->model.current_service);
+        if (!service || !augma_model_service_playable(&app->model, service)) {
+            service = NULL;
+            for (size_t i = 0; i < augma_model_service_count(&app->model); i++) {
+                const AugmaService *cand = augma_model_service_at(&app->model, i);
+                if (cand && augma_model_service_playable(&app->model, cand)) {
+                    service = cand;
+                    break;
+                }
+            }
+        }
+        if (service) {
+            app->scan_start_pending = false;
+            app->first_refresh_done = true;
+            app->model.tv_loaded = true;
+            app->model.tv_failed = false;
+            app->model.current_service = service->id;
+            rebuild_settings(app);
+            intent_tune(app, service->id);
+        }
+    }
+    mark_dirty(app);
+}
+
 static void open_scan_wizard(AugmaApp *app, const char *band, bool auto_start);
 
 static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
@@ -690,7 +767,21 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
         mark_dirty(app);
         break;
     case AUGMA_EV_PROGRAMS_CHANGED:
+        mark_dirty(app);
+        break;
     case AUGMA_EV_STATUS_CHANGED:
+        if (app->mirakc_sync_pending && app->mirakc_sync_saw_up && app->tv) {
+            char scan_ch[96] = {0};
+            int scan_pct = 100, scan_eta_s = 0;
+            if (app->tv->ops->scan_info &&
+                app->tv->ops->scan_info(app->tv, scan_ch, sizeof(scan_ch), &scan_pct, &scan_eta_s)) {
+                augma_ui_set_scan_wizard_sync(app->ui, true,
+                                              scan_ch[0] ? scan_ch : "mirakc サービス同期中...",
+                                              scan_pct, scan_eta_s);
+            } else {
+                finish_mirakc_sync(app);
+            }
+        }
         mark_dirty(app);
         break;
     case AUGMA_EV_OTA_AVAILABLE: {
@@ -743,6 +834,12 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
         if (payload) {
             if (augma_ui_is_scan_wizard_open(app->ui)) break;
             const AugmaError *err = payload;
+            if ((is_scan_running_now() || app->mirakc_sync_pending) &&
+                (strcmp(err->code, AUGMA_ERR_TUNER_UNREACHABLE) == 0 ||
+                 strcmp(err->code, AUGMA_ERR_STREAM_EOF) == 0 ||
+                 strcmp(err->code, AUGMA_ERR_NO_TUNER_AVAILABLE) == 0)) {
+                break;
+            }
             bool channel_level_err =
                 strcmp(err->code, AUGMA_ERR_SCRAMBLED) == 0 ||
                 strcmp(err->code, AUGMA_ERR_CAS_OFFLINE) == 0 ||
@@ -750,7 +847,7 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
                 strcmp(err->code, AUGMA_ERR_NO_TUNER_AVAILABLE) == 0 ||
                 strcmp(err->code, AUGMA_ERR_STREAM_OPEN) == 0;
             if (app->startup_pending && strcmp(err->code, AUGMA_ERR_CH_NOT_FOUND) == 0) {
-                open_scan_wizard(app, "GR", false);
+                open_scan_wizard(app, NULL, false);
                 break;
             }
             if (app->startup_pending && channel_level_err) {
@@ -1117,16 +1214,30 @@ static void ban_player_for_scan(AugmaApp *app) {
 static void open_scan_wizard(AugmaApp *app, const char *band, bool auto_start) {
     if (!app || !app->ui) return;
     ban_player_for_scan(app);
-    char summary[128];
+    char summary[256];
     augma_tuner_format_summary(app->cfg.tv_endpoint, summary, sizeof(summary));
     refresh_wizard_tuners(app);
-    augma_ui_show_scan_wizard(app->ui, summary, band ? band : "GR",
+    augma_ui_show_scan_wizard(app->ui, summary, band,
                               (int64_t)augma_monotonic_ms());
-    if (auto_start && (!band || strcmp(band, "GR") == 0)) {
-        if (augma_tuner_scan_gr_async(app->cfg.tv_endpoint, false, false, -1)) {
-            augma_ui_update_scan_wizard(app->ui, true, false, 0, 14, 0, 0,
-                                        "準備中...", NULL, 0);
-        }
+    if (auto_start && !is_scan_running_now()) {
+        augma_tuner_scan_bands_async(app->cfg.tv_endpoint,
+                                     (band && band[0]) ? band : "ALL", -1);
+    }
+    if (is_scan_running_now()) {
+        bool scanning = false;
+        int pct = 0, eta_s = 0, locked = 0;
+        char cur_ch[48] = {0}, found_list[160] = {0};
+        AugmaScanChannelEntry entries[64];
+        augma_tuner_scan_status(&scanning, cur_ch, sizeof(cur_ch),
+                                &pct, &eta_s, &locked,
+                                found_list, sizeof(found_list));
+        size_t n_ent = augma_tuner_scan_get_items(entries, 64);
+        augma_ui_update_scan_wizard(app->ui, true, false, pct, eta_s, locked, 0,
+                                    cur_ch[0] ? cur_ch : "準備中...", entries, n_ent);
+        augma_ui_enter_scan_wizard_tab(app->ui, &app->model, 1);
+    } else if (app->mirakc_sync_pending) {
+        augma_ui_set_scan_wizard_sync(app->ui, true, "mirakc とチャンネル同期中...", 100, 0);
+        augma_ui_enter_scan_wizard_tab(app->ui, &app->model, 1);
     }
     mark_dirty(app);
 }
@@ -1135,23 +1246,23 @@ static void intent_scan_wizard_start(void *ud, const char *band, int adapter_idx
     AugmaApp *app = ud;
     if (!app) return;
     ban_player_for_scan(app);
-    if (!band || strcmp(band, "GR") == 0 || strcmp(band, "ALL") == 0) {
-        if (augma_tuner_scan_gr_async(app->cfg.tv_endpoint, false, false, adapter_idx)) {
-            augma_ui_update_scan_wizard(app->ui, true, false, 0, 14, 0, 0,
-                                        "ch13 (473 MHz)", NULL, 0);
-            mark_dirty(app);
-        } else {
-            AugmaError err;
-            augma_error_info(&err, "NO_GR_TUNER", "チューナー未検出",
-                             "利用可能なローカルGRチューナーがありません", "");
-            augma_ui_show_alert(app->ui, &err, false, (int64_t)augma_monotonic_ms());
-            mark_dirty(app);
-        }
+    app->tune_after_scan = false;
+    app->scan_result_pending_notify = false;
+    const char *target = (band && band[0]) ? band : "ALL";
+    if (augma_tuner_scan_bands_async(app->cfg.tv_endpoint, target, adapter_idx)) {
+        augma_ui_update_scan_wizard(app->ui, true, false, 0, 15, 0, 0,
+                                    "mirakc を停止中...", NULL, 0);
+        mark_dirty(app);
     } else {
-        if (augma_tuner_scan_sat_async(app->cfg.tv_endpoint, band)) {
-            augma_ui_update_scan_wizard(app->ui, true, false, 0, 0, 0, 0,
-                                        band, NULL, 0);
-        }
+        char reason[160] = {0};
+        augma_tuner_scan_phase(reason, sizeof(reason));
+        const char *msg = reason[0] ? reason : "利用可能な有効チューナーがありません";
+        augma_ui_set_scan_wizard_error(app->ui, msg);
+        AugmaError err;
+        augma_error_info(&err, "NO_TUNER", "チューナー未検出", msg,
+                         "STEP 1 でチューナー接続・有効状態を確認してください");
+        augma_ui_show_alert(app->ui, &err, false, (int64_t)augma_monotonic_ms());
+        reschedule_ui_timer(app);
         mark_dirty(app);
     }
 }
@@ -1161,6 +1272,7 @@ static void intent_scan_wizard_toggle_tuner(void *ud, const char *tuner_name) {
     if (!app) return;
     if (augma_tuner_toggle_enabled(app->cfg.tv_endpoint, tuner_name)) {
         refresh_wizard_tuners(app);
+        begin_mirakc_sync(app, 25000);
         app->tuner_refresh_pending = true;
         mark_dirty(app);
     }
@@ -1222,13 +1334,25 @@ static void intent_scan_wizard_stop(void *ud) {
     AugmaApp *app = ud;
     if (!app) return;
     augma_tuner_scan_cancel();
+    augma_ui_update_scan_wizard(app->ui, true, false, 0, 0, 0, 0,
+                                "中止中 (mirakc 復旧中)...", NULL, 0);
     mark_dirty(app);
 }
 
 static void intent_scan_wizard_close(void *ud) {
     AugmaApp *app = ud;
     if (!app) return;
-    if (app->cfg.autoplay && app->model.current_service != 0 && !app->standby_active) {
+    if (is_scan_running_now() || app->mirakc_sync_pending) {
+        if (app->cfg.autoplay && app->model.current_service != 0 && !app->standby_active) {
+            app->tune_after_scan = true;
+        }
+        app->scan_result_pending_notify = true;
+        AugmaError info;
+        augma_error_info(&info, "SCAN_BG", "スキャン / mirakc 同期を継続中",
+                         "バックグラウンドで実行しています。完了後に番組リストを同期します。", "");
+        augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
+        reschedule_ui_timer(app);
+    } else if (app->cfg.autoplay && app->model.current_service != 0 && !app->standby_active) {
         intent_tune(app, app->model.current_service);
     }
     mark_dirty(app);
@@ -1237,7 +1361,16 @@ static void intent_scan_wizard_close(void *ud) {
 static void intent_scan_wizard_start_tv(void *ud) {
     AugmaApp *app = ud;
     app->scan_start_pending = true;
-    do_tv_refresh(app);
+    if (is_scan_running_now() || app->mirakc_sync_pending) {
+        AugmaError info;
+        augma_error_info(&info, "SCAN_SYNC_WAIT", "mirakc とチャンネル同期中",
+                         "同期が完了次第、自動で視聴を開始します。", "");
+        augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
+        reschedule_ui_timer(app);
+    }
+    if (!is_scan_running_now()) {
+        do_tv_refresh(app);
+    }
     mark_dirty(app);
 }
 
@@ -1263,7 +1396,7 @@ static void on_ota_background_done(void *ud, const char *id, bool ok,
 static void intent_setting_invoke(void *ud, const char *id) {
     AugmaApp *app = ud;
     if (strcmp(id, "tv.scan.run") == 0) {
-        open_scan_wizard(app, "GR", false);
+        open_scan_wizard(app, NULL, false);
         return;
     }
     if (strcmp(id, "ota.background") == 0) {
@@ -1318,7 +1451,53 @@ static void do_tv_refresh(AugmaApp *app);
 
 static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
     AugmaApp *app = ud;
+    int64_t now = (int64_t)augma_monotonic_ms();
+
+    if (app->mirakc_sync_pending) {
+        if (!ok) {
+            if (now < app->mirakc_sync_deadline_ms) {
+                augma_ui_set_scan_wizard_sync(app->ui, true, "mirakc の再起動を待機中...", 100, 0);
+                if (app->retry_timer_id > 0) augma_loop_cancel_timer(app->loop, app->retry_timer_id);
+                app->retry_timer_id = augma_loop_add_timer(app->loop, 1000, false, on_retry_timer, app);
+                mark_dirty(app);
+                return;
+            }
+            app->mirakc_sync_pending = false;
+            augma_ui_set_scan_wizard_sync(app->ui, false, NULL, 100, 0);
+        } else {
+            app->mirakc_sync_saw_up = true;
+            app->retry_attempt = 0;
+            app->model.tv_loaded = true;
+            app->model.tv_failed = false;
+            augma_ui_clear_error_alert(app->ui);
+            rebuild_settings(app);
+
+            char scan_ch[96] = {0};
+            int scan_pct = 100, scan_eta_s = 0;
+            if (app->tv && app->tv->ops->scan_info &&
+                app->tv->ops->scan_info(app->tv, scan_ch, sizeof(scan_ch), &scan_pct, &scan_eta_s) &&
+                now < app->mirakc_sync_deadline_ms) {
+                augma_ui_set_scan_wizard_sync(app->ui, true,
+                                              scan_ch[0] ? scan_ch : "mirakc サービス同期中...",
+                                              scan_pct, scan_eta_s);
+                mark_dirty(app);
+                return;
+            }
+            finish_mirakc_sync(app);
+            if (!app->first_refresh_done && augma_model_service_count(&app->model) == 0) {
+                if (!augma_ui_is_scan_wizard_open(app->ui)) {
+                    open_scan_wizard(app, NULL, false);
+                }
+                return;
+            }
+        }
+    }
+
     if (app->scan_start_pending && ok) {
+        char channel[96] = {0};
+        int pct = 0, eta = 0;
+        bool server_scanning = (app->tv && app->tv->ops->scan_info &&
+                                app->tv->ops->scan_info(app->tv, channel, sizeof(channel), &pct, &eta));
         const AugmaService *service = augma_model_find_service(&app->model, app->model.current_service);
         if (!service || !augma_model_service_playable(&app->model, service)) {
             service = NULL;
@@ -1330,7 +1509,7 @@ static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
                 }
             }
         }
-        if (service) {
+        if (service && !server_scanning) {
             app->scan_start_pending = false;
             app->first_refresh_done = true;
             app->model.tv_loaded = true;
@@ -1341,12 +1520,9 @@ static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
             mark_dirty(app);
             return;
         }
-        char channel[96];
-        int pct, eta;
-        if (app->tv && app->tv->ops->scan_info &&
-            app->tv->ops->scan_info(app->tv, channel, sizeof(channel), &pct, &eta)) {
+        if (server_scanning) {
             if (app->retry_timer_id > 0) augma_loop_cancel_timer(app->loop, app->retry_timer_id);
-            app->retry_timer_id = augma_loop_add_timer(app->loop, 5000, false, on_retry_timer, app);
+            app->retry_timer_id = augma_loop_add_timer(app->loop, 2000, false, on_retry_timer, app);
             return;
         }
         app->scan_start_pending = false;
@@ -1379,7 +1555,7 @@ static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
             return;
         }
         if (!augma_ui_is_scan_wizard_open(app->ui)) {
-            open_scan_wizard(app, "GR", false);
+            open_scan_wizard(app, NULL, false);
         }
         return;
     }
@@ -1428,7 +1604,12 @@ static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
     } else {
         app->model.tv_failed = true;
         if (err && app->startup_pending && strcmp(err->code, AUGMA_ERR_CH_NOT_FOUND) == 0) {
-            open_scan_wizard(app, "GR", false);
+            open_scan_wizard(app, NULL, false);
+            return;
+        }
+        if (is_scan_running_now()) {
+            schedule_tv_retry(app);
+            mark_dirty(app);
             return;
         }
         if (err && app->startup_pending) {
@@ -1739,7 +1920,10 @@ static bool on_local_config_upsert(void *ud, const char *kind, const char *name,
                                    char *error, size_t error_size) {
     AugmaApp *app = ud;
     bool ok = augma_tuner_config_upsert(kind, name, value, types, error, error_size);
-    if (ok) app->tuner_refresh_pending = true;
+    if (ok) {
+        begin_mirakc_sync(app, 25000);
+        app->tuner_refresh_pending = true;
+    }
     return ok;
 }
 
@@ -1766,43 +1950,48 @@ static void on_poll_timer(void *ud) {
         }
         int added_chs = 0, locked_chs = 0;
         if (augma_tuner_scan_poll_result(&added_chs, &locked_chs)) {
+            app->scan_last_added = added_chs;
+            app->scan_last_locked = locked_chs;
+            begin_mirakc_sync(app, 45000);
+            app->tuner_refresh_pending = true;
+
             if (added_chs < 0) {
+                char err_detail[160] = {0};
+                augma_tuner_scan_phase(err_detail, sizeof(err_detail));
+                const char *msg = err_detail[0] ? err_detail : (cur_ch[0] ? cur_ch : "unknown");
                 AugmaError error;
-                augma_error_set(&error, AUGMA_ERR_SCAN_FAILED, "%s", cur_ch);
-                augma_ui_update_scan_wizard(app->ui, false, false, 0, 0, 0, 0, cur_ch, NULL, 0);
+                augma_error_set(&error, AUGMA_ERR_SCAN_FAILED, "%s", msg);
+                augma_ui_set_scan_wizard_error(app->ui, msg);
                 augma_ui_show_alert(app->ui, &error, false, (int64_t)augma_monotonic_ms());
-            } else if (augma_ui_is_scan_wizard_open(app->ui)) {
+                reschedule_ui_timer(app);
+            } else {
                 AugmaScanChannelEntry entries[64];
                 size_t n_ent = augma_tuner_scan_get_items(entries, 64);
                 augma_tuner_scan_status(&scanning, cur_ch, sizeof(cur_ch),
                                         &pct, &eta_s, &locked,
                                         found_list, sizeof(found_list));
-                augma_ui_update_scan_wizard(app->ui, false, true,
+                augma_ui_update_scan_wizard(app->ui, false, false,
                                             100, 0, locked_chs, added_chs,
-                                            cur_ch, entries, n_ent);
-            } else {
-                AugmaError info;
-                char msg[224];
-                if (added_chs > 0) {
+                                            "mirakc とチャンネル同期中...", entries, n_ent);
+                augma_ui_set_scan_wizard_sync(app->ui, true, "mirakc とチャンネル同期中...", 100, 0);
+                if (!augma_ui_is_scan_wizard_open(app->ui)) {
+                    app->scan_result_pending_notify = true;
+                    AugmaError info;
+                    char msg[224];
                     snprintf(msg, sizeof(msg),
-                             "地上波チャンネルを %d 件追加しました (検出 %d ch)",
-                             added_chs, locked_chs);
-                } else {
-                    snprintf(msg, sizeof(msg),
-                             "地上波スキャン完了 (検出 %d ch / 新規追加なし)",
-                             locked_chs);
+                             "スキャン完了 (検出 %d ch / 新規 +%d ch) — mirakc と同期中...",
+                             locked_chs, added_chs);
+                    augma_error_info(&info, "SCAN_SYNC", "チャンネルスキャン", msg, "");
+                    augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
+                    reschedule_ui_timer(app);
                 }
-                augma_error_info(&info, "GR_SCAN_DONE", "チャンネルスキャン", msg, "");
-                augma_ui_show_alert(app->ui, &info, false,
-                                    (int64_t)augma_monotonic_ms());
             }
-            if (added_chs > 0) app->tuner_refresh_pending = true;
             mark_dirty(app);
         }
-        if (app->tuner_refresh_pending) {
+        if (app->tuner_refresh_pending && !scanning) {
             app->tuner_refresh_pending = false;
             do_tv_refresh(app);
-        } else if (++app->tuner_poll_tick >= 3) {
+        } else if (!scanning && !app->mirakc_sync_pending && ++app->tuner_poll_tick >= 3) {
             app->tuner_poll_tick = 0;
             char added_names[160];
             if (augma_tuner_hotplug_sync(app->cfg.tv_endpoint,
@@ -1814,6 +2003,8 @@ static void on_poll_timer(void *ud) {
                 augma_error_info(&info, "TUNER_ADDED", "チューナー追加", msg, "");
                 augma_ui_show_alert(app->ui, &info, false,
                                     (int64_t)augma_monotonic_ms());
+                reschedule_ui_timer(app);
+                begin_mirakc_sync(app, 25000);
                 if (augma_tuner_scan_gr_async(app->cfg.tv_endpoint, true, false, -1)) {
                     open_scan_wizard(app, "GR", false);
                 }
@@ -1827,6 +2018,7 @@ static void on_poll_timer(void *ud) {
 
 static void on_epg_timer(void *ud) {
     AugmaApp *app = ud;
+    if (is_scan_running_now() || app->mirakc_sync_pending) return;
     if (app->tv && app->tv->ops->fetch_programs && app->model.current_service) {
         app->tv->ops->fetch_programs(app->tv, app->model.current_service, NULL, NULL);
     }
@@ -2101,7 +2293,9 @@ void augma_app_start(AugmaApp *app) {
             open_scan_wizard(app, "GR", false);
         }
     }
-    do_tv_refresh(app);
+    if (!is_scan_running_now()) {
+        do_tv_refresh(app);
+    }
     if (app->loop) {
         app->poll_timer_id = augma_loop_add_timer(app->loop, 1000, true, on_poll_timer, app);
         uint32_t epg_ms = (uint32_t)(app->cfg.epg_refresh_s > 10 ? app->cfg.epg_refresh_s : 120) * 1000U;

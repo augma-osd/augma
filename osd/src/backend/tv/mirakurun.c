@@ -95,6 +95,7 @@ typedef struct {
     bool scan_strip_visible;
     int scan_poll_timer;
     bool scan_poll_inflight;
+    int scan_poll_div;
 
     /* Restart polling */
     int restart_timer;
@@ -161,6 +162,7 @@ typedef struct {
     void *ud;
 
     bool ok;
+    bool from_scan_poll;
     AugmaError err;
     uint32_t caps;
     char version[64];
@@ -360,7 +362,9 @@ static void refresh_run(void *arg) {
 static void refresh_done(void *arg) {
     RefreshJob *j = arg;
     MiraTv *m = j->m;
+    if (j->from_scan_poll) m->scan_poll_inflight = false;
     if (!m->destroyed && j->ok) {
+        bool was_scanning = m->is_scanning;
         m->caps = j->caps;
         augma_strlcpy(m->server_version, j->version, sizeof(m->server_version));
         m->tuners_total = j->tuners_total;
@@ -378,19 +382,37 @@ static void refresh_done(void *arg) {
             m->scan_new_count = j->scan_new;
             augma_strlcpy(m->scan_type, j->scan_type, sizeof(m->scan_type));
             augma_strlcpy(m->scan_current_ch, j->scan_ch, sizeof(m->scan_current_ch));
-            snprintf(m->scan_strip_text, sizeof(m->scan_strip_text),
-                     "◈ SCANNING [%s]: Ch %s  (+%d new)",
-                     m->scan_type, m->scan_current_ch, m->scan_new_count);
+            if (j->caps & AUGMA_TV_CAP_SCAN) {
+                snprintf(m->scan_strip_text, sizeof(m->scan_strip_text),
+                         "◈ SCANNING [%s]: Ch %s  (+%d new)",
+                         m->scan_type, m->scan_current_ch, m->scan_new_count);
+            } else {
+                snprintf(m->scan_strip_text, sizeof(m->scan_strip_text),
+                         "◈ SYNCING [%s]: %s  (%zu サービス)",
+                         m->scan_type[0] ? m->scan_type : "mirakc",
+                         m->scan_current_ch[0] ? m->scan_current_ch : "取得中",
+                         m->n_services);
+            }
             m->scan_strip_style = AUGMA_BADGE_ACCENT;
             m->scan_strip_visible = true;
-            if (j->caps & AUGMA_TV_CAP_SCAN) start_scan_poller(m);
+            start_scan_poller(m);
         } else {
             m->is_scanning = false;
             m->scan_eta_s = 0;
+            if (!(j->caps & AUGMA_TV_CAP_SCAN)) {
+                stop_scan_poller(m);
+                if (was_scanning) {
+                    snprintf(m->scan_strip_text, sizeof(m->scan_strip_text),
+                             "✓ チャンネル同期完了 (%zu サービス)", m->n_services);
+                    m->scan_strip_style = AUGMA_BADGE_OK;
+                    m->scan_strip_visible = true;
+                }
+            }
         }
         if (m->host && m->host->emit) {
             m->host->emit(m->host, AUGMA_EV_CHANNELS_CHANGED, NULL);
             m->host->emit(m->host, AUGMA_EV_SETTINGS_CHANGED, NULL);
+            m->host->emit(m->host, AUGMA_EV_STATUS_CHANGED, NULL);
         }
     }
     if (!m->destroyed && j->cb) j->cb(j->ud, j->ok, j->ok ? NULL : &j->err);
@@ -746,12 +768,23 @@ static void scan_poll_done(void *arg) {
 
 static void on_scan_poll_timer(void *ud) {
     MiraTv *m = ud;
-    if (m->destroyed || !(m->caps & AUGMA_TV_CAP_SCAN)) {
+    if (m->destroyed || !m->is_scanning) {
         stop_scan_poller(m);
         m->is_scanning = false;
         return;
     }
-    if (!m->is_scanning || m->scan_poll_inflight) return;
+    if (m->scan_poll_inflight) return;
+    if (!(m->caps & AUGMA_TV_CAP_SCAN)) {
+        if ((++m->scan_poll_div % 2) != 0) return;
+        m->scan_poll_inflight = true;
+        RefreshJob *j = calloc(1, sizeof(*j));
+        if (!j) { m->scan_poll_inflight = false; return; }
+        j->m = m;
+        j->from_scan_poll = true;
+        m->pending_jobs++;
+        augma_worker_submit(m->host->worker, refresh_run, refresh_done, j);
+        return;
+    }
     m->scan_poll_inflight = true;
     ScanJob *j = calloc(1, sizeof(*j));
     j->m = m;
@@ -762,8 +795,8 @@ static void on_scan_poll_timer(void *ud) {
 }
 
 static void start_scan_poller(MiraTv *m) {
-    if (!(m->caps & AUGMA_TV_CAP_SCAN)) return;
     if (m->scan_poll_timer <= 0 && m->host && m->host->loop) {
+        m->scan_poll_div = 0;
         m->scan_poll_timer = augma_loop_add_timer(m->host->loop, 1000, true, on_scan_poll_timer, m);
     }
 }
@@ -929,10 +962,10 @@ static void ms_invoke(void *self, const char *id, AugmaSettingResultCb cb, void 
     MiraTv *m = self;
     if (strcmp(id, "tv.scan.run") == 0) {
         if (!(m->caps & AUGMA_TV_CAP_SCAN)) {
-            bool started = augma_tuner_scan_gr_async(m->base_url, false, m->scan_refresh, -1);
+            bool started = augma_tuner_scan_bands_async(m->base_url, "ALL", -1);
             if (cb) cb(ud, id, started, NULL,
-                       started ? "地上波スキャンを開始しました (ch 13..52)"
-                               : "利用可能なローカルGRチューナーがありません");
+                       started ? "全放送波スキャンを開始しました"
+                               : "利用可能な有効チューナーがありません");
             return;
         }
         ScanJob *j = calloc(1, sizeof(*j));

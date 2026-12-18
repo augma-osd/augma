@@ -789,7 +789,7 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
     {
         model->color_scheme = AUGMA_SCHEME_LIGHT;
         AugmaUi *ui = make_fresh_ui(cfg);
-        augma_ui_show_scan_wizard(ui, "XCode6-SAT-0 [BS/CS/BS4K]  •  mb86H_usb-adapter1 [GR]", "GR", t0);
+        augma_ui_show_scan_wizard(ui, "SC1501A ISDB-S/S3 Tuner [BS, CS, BS4K]  •  Sony torne CECH-ZD1 J ISDB-T Tuner [GR]", "GR", t0);
         augma_ui_action(ui, model, ACT_OK, false, t0); /* Step 1 (0 tuners -> NEXT focused) -> Step 2 (Scan) */
         static const AugmaScanChannelEntry sample_chs[7] = {
             { "ch13", "473 MHz", "テストEテレ",   "26.8 dB", true },
@@ -818,7 +818,7 @@ int augma_render_preview(const AugmaConfig *cfg, const char *out_dir,
             { "mb86H_usb-adapter2", "I-O DATA GV-MVP/XZ Tuner", "/dev/dvb/adapter2", "GR, BS, CS", 2, false, true, true },
         };
         augma_ui_set_scan_wizard_tuners(ui, sample_tuners, 3);
-        augma_ui_show_scan_wizard(ui, "XCode6-SAT-0 [BS/CS/BS4K]  •  mb86H_usb-adapter1 [GR]  •  mb86H_usb-adapter2 [GR, BS, CS]", "GR", t0);
+        augma_ui_show_scan_wizard(ui, "SC1501A ISDB-S/S3 Tuner [BS, CS, BS4K]  •  Sony torne CECH-ZD1 J ISDB-T Tuner [GR]", "GR", t0);
         AugmaView v;
         augma_ui_build_view(ui, model, wall_ms, -1, &v);
         ok &= render_one(theme, &v, out_dir, "33_tuner_manager.png", true, false, false, manifest);

@@ -14,6 +14,7 @@
 #include <linux/dvb/frontend.h>
 #include <poll.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -626,18 +627,345 @@ static pthread_mutex_t g_scan_mu = PTHREAD_MUTEX_INITIALIZER;
 static bool g_scan_running = false;
 static bool g_scan_cancel = false;
 static bool g_scan_done = false;
-static bool g_scan_replace = false;
+static AugmaScanPhase g_scan_phase = AUGMA_SCAN_PHASE_IDLE;
 static int g_scan_added = 0;
 static int g_scan_locked = 0;
 static int g_scan_pct = 0;
 static int g_scan_eta_s = 0;
-static int g_scan_adapter = -1;
+static int g_scan_gr_adapter = -1;
+static int g_scan_sat_adapter = -1;
+static bool g_scan_want_gr = false;
+static bool g_scan_want_bs = false;
+static bool g_scan_want_cs = false;
+static bool g_scan_want_bs4k = false;
+static bool g_scan_gr_active = false;
+static bool g_scan_sat_active = false;
+static int g_scan_gr_pct = 0;
+static int g_scan_gr_eta_s = 0;
+static int g_scan_sat_pct = 0;
+static int g_scan_sat_eta_s = 0;
+static char g_scan_gr_ch[32] = { 0 };
+static char g_scan_sat_ch[32] = { 0 };
 static char g_scan_cur_ch[48] = { 0 };
 static char g_scan_found_list[160] = { 0 };
+static char g_scan_error_msg[160] = { 0 };
 static AugmaScanChannelEntry g_scan_entries[64];
 static size_t g_scan_entry_count = 0;
-static char g_scan_band[8];
-static bool g_scan_satellite;
+static pid_t g_scan_child_pid = -1;
+static bool g_scan_satellite = false;
+
+static bool types_has_band(const char *types, const char *band) {
+    if (!types || !band || !band[0]) return false;
+    size_t blen = strlen(band);
+    const char *p = types;
+    while (*p) {
+        while (*p == ' ' || *p == ',' || *p == '\t') p++;
+        if (!*p) break;
+        const char *start = p;
+        while (*p && *p != ',' && *p != ' ' && *p != '\t') p++;
+        size_t tlen = (size_t)(p - start);
+        if (tlen == blen && strncmp(start, band, blen) == 0) return true;
+    }
+    return false;
+}
+
+static bool find_tuner_section(const char *cfg, size_t cfg_len, const char *name,
+                               const char **out_start, const char **out_end);
+
+static size_t list_local_tuners(AugmaTunerEntry *out, size_t max_out) {
+    if (!out || max_out == 0) return 0;
+
+    size_t count = 0;
+    AugmaTunerEntry *sat = &out[count++];
+    memset(sat, 0, sizeof(*sat));
+    augma_strlcpy(sat->name, "XCode6-SAT-0", sizeof(sat->name));
+    augma_strlcpy(sat->model, "DVB Tuner", sizeof(sat->model));
+    {
+        int sfd = open("/dev/dvb/adapter0/frontend0", O_RDONLY | O_NONBLOCK);
+        if (sfd >= 0) {
+            struct dvb_frontend_info sfi;
+            memset(&sfi, 0, sizeof(sfi));
+            if (ioctl(sfd, FE_GET_INFO, &sfi) == 0 && sfi.name[0]) {
+                augma_strlcpy(sat->model, sfi.name, sizeof(sat->model));
+            }
+            close(sfd);
+            sat->online = true;
+        }
+    }
+    augma_strlcpy(sat->device, "/dev/dvb/adapter0", sizeof(sat->device));
+    augma_strlcpy(sat->types, "BS, CS, BS4K", sizeof(sat->types));
+    sat->adapter_idx = 0;
+    sat->enabled = true;
+    sat->pinned = true;
+
+    DiscoveredTuner hw[MAX_DISCOVERED_TUNERS];
+    size_t n_hw = scan_hardware_tuners(hw, MAX_DISCOVERED_TUNERS);
+    size_t cfg_len = 0;
+    char *cfg = read_whole_file(MIRAKC_TUNERS_PATH, &cfg_len);
+
+    for (size_t i = 0; i < n_hw && count < max_out; i++) {
+        AugmaTunerEntry *e = &out[count++];
+        memset(e, 0, sizeof(*e));
+        augma_strlcpy(e->name, hw[i].name, sizeof(e->name));
+        augma_strlcpy(e->model, hw[i].model, sizeof(e->model));
+        augma_strlcpy(e->device, hw[i].device, sizeof(e->device));
+        augma_strlcpy(e->types, hw[i].types, sizeof(e->types));
+        e->adapter_idx = hw[i].adapter_idx;
+        e->online = true;
+        e->enabled = true;
+        e->pinned = is_tuner_pinned_udev(e->name);
+        if (cfg) {
+            const char *pos = NULL, *end_sec = NULL;
+            if (find_tuner_section(cfg, cfg_len, e->name, &pos, &end_sec)) {
+                const char *dis = strstr(pos, "disabled: true");
+                if (dis && dis < end_sec) e->enabled = false;
+            }
+        }
+    }
+    if (cfg) {
+        const char *pos = NULL, *end_sec = NULL;
+        if (find_tuner_section(cfg, cfg_len, sat->name, &pos, &end_sec)) {
+            const char *dis = strstr(pos, "disabled: true");
+            if (dis && dis < end_sec) sat->enabled = false;
+        }
+        free(cfg);
+    }
+    return count;
+}
+
+static void find_scan_adapters(int gr_override, int *out_gr, int *out_sat, bool *out_bs4k) {
+    AugmaTunerEntry tuners[MAX_DISCOVERED_TUNERS + 1];
+    size_t n = list_local_tuners(tuners, MAX_DISCOVERED_TUNERS + 1);
+    int gr = -1, sat = -1;
+    bool bs4k = false;
+
+    for (size_t i = 0; i < n; i++) {
+        const AugmaTunerEntry *t = &tuners[i];
+        if (!t->online || !t->enabled) continue;
+        if (t->adapter_idx >= 0 && types_has_band(t->types, "GR")) {
+            if (gr_override >= 0) {
+                if (t->adapter_idx == gr_override) gr = t->adapter_idx;
+            } else if (gr < 0 || t->adapter_idx < gr) {
+                gr = t->adapter_idx;
+            }
+        }
+        if (t->adapter_idx >= 0 &&
+            (types_has_band(t->types, "BS") || types_has_band(t->types, "CS"))) {
+            if (t->adapter_idx == 0) sat = 0;
+            else if (sat < 0 || (sat != 0 && t->adapter_idx < sat)) sat = t->adapter_idx;
+        }
+        if (types_has_band(t->types, "BS4K")) bs4k = true;
+    }
+    if (gr_override >= 0 && gr < 0) {
+        char devpath[96];
+        snprintf(devpath, sizeof(devpath), "/dev/dvb/adapter%d/frontend0", gr_override);
+        if (access(devpath, R_OK) == 0) gr = gr_override;
+    }
+    if (out_gr) *out_gr = gr;
+    if (out_sat) *out_sat = sat;
+    if (out_bs4k) *out_bs4k = bs4k;
+}
+
+static int run_systemctl(const char *action, const char *unit) {
+    pid_t pid = fork();
+    if (pid == 0) {
+        int devnull = open("/dev/null", O_RDWR);
+        if (devnull >= 0) {
+            dup2(devnull, STDOUT_FILENO);
+            dup2(devnull, STDERR_FILENO);
+            close(devnull);
+        }
+        execl("/bin/systemctl", "systemctl", action, unit, (char *)NULL);
+        _exit(127);
+    }
+    if (pid < 0) return -1;
+    int st = 0;
+    while (waitpid(pid, &st, 0) < 0) {
+        if (errno != EINTR) return -1;
+    }
+    return WIFEXITED(st) ? WEXITSTATUS(st) : -1;
+}
+
+static pid_t spawn_shell_pipe(const char *cmd, int *out_fd) {
+    int pfd[2];
+    if (pipe(pfd) != 0) return -1;
+    pid_t pid = fork();
+    if (pid == 0) {
+        setpgid(0, 0);
+        close(pfd[0]);
+        dup2(pfd[1], STDOUT_FILENO);
+        close(pfd[1]);
+        execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
+        _exit(127);
+    }
+    close(pfd[1]);
+    if (pid < 0) {
+        close(pfd[0]);
+        return -1;
+    }
+    setpgid(pid, pid);
+    *out_fd = pfd[0];
+    return pid;
+}
+
+static void kill_child_group(pid_t pid) {
+    if (pid <= 0) return;
+    kill(-pid, SIGTERM);
+    for (int i = 0; i < 10; i++) {
+        int st = 0;
+        pid_t r = waitpid(pid, &st, WNOHANG);
+        if (r == pid || r < 0) return;
+        usleep(50000);
+    }
+    kill(-pid, SIGKILL);
+}
+
+static void update_combined_progress_locked(void) {
+    int active_count = (g_scan_gr_active ? 1 : 0) + (g_scan_sat_active ? 1 : 0);
+    if (active_count == 2) {
+        g_scan_pct = (g_scan_gr_pct + g_scan_sat_pct) / 2;
+        g_scan_eta_s = (g_scan_gr_eta_s > g_scan_sat_eta_s) ? g_scan_gr_eta_s : g_scan_sat_eta_s;
+        if (g_scan_gr_ch[0] && g_scan_sat_ch[0]) {
+            snprintf(g_scan_cur_ch, sizeof(g_scan_cur_ch), "%s + %s",
+                     g_scan_gr_ch, g_scan_sat_ch);
+        } else if (g_scan_gr_ch[0]) {
+            augma_strlcpy(g_scan_cur_ch, g_scan_gr_ch, sizeof(g_scan_cur_ch));
+        } else if (g_scan_sat_ch[0]) {
+            augma_strlcpy(g_scan_cur_ch, g_scan_sat_ch, sizeof(g_scan_cur_ch));
+        }
+    } else if (g_scan_gr_active) {
+        g_scan_pct = g_scan_gr_pct;
+        g_scan_eta_s = g_scan_gr_eta_s;
+        if (g_scan_gr_ch[0]) augma_strlcpy(g_scan_cur_ch, g_scan_gr_ch, sizeof(g_scan_cur_ch));
+    } else if (g_scan_sat_active) {
+        g_scan_pct = g_scan_sat_pct;
+        g_scan_eta_s = g_scan_sat_eta_s;
+        if (g_scan_sat_ch[0]) augma_strlcpy(g_scan_cur_ch, g_scan_sat_ch, sizeof(g_scan_cur_ch));
+    }
+}
+
+typedef struct {
+    char name[64];
+    char type[8];
+    char channel[32];
+    int gr_ch;
+} PendingChannel;
+
+typedef struct {
+    PendingChannel items[128];
+    size_t count;
+} PendingChannelList;
+
+static void pending_list_add(PendingChannelList *list, const char *name,
+                             const char *type, const char *channel, int gr_ch) {
+    if (!list || list->count >= 128) return;
+    for (size_t i = 0; i < list->count; i++) {
+        if (strcmp(list->items[i].type, type) == 0 &&
+            strcmp(list->items[i].channel, channel) == 0) {
+            return;
+        }
+    }
+    PendingChannel *p = &list->items[list->count++];
+    memset(p, 0, sizeof(*p));
+    augma_strlcpy(p->name, name, sizeof(p->name));
+    augma_strlcpy(p->type, type, sizeof(p->type));
+    augma_strlcpy(p->channel, channel, sizeof(p->channel));
+    p->gr_ch = gr_ch;
+}
+
+static bool channel_exists_in_cfg(const char *cfg, const PendingChannel *ch) {
+    if (!cfg || !ch) return false;
+    char q1[64], p1[64];
+    snprintf(q1, sizeof(q1), "channel: '%s'", ch->channel);
+    snprintf(p1, sizeof(p1), "channel: %s\n", ch->channel);
+    if (strstr(cfg, q1) != NULL || strstr(cfg, p1) != NULL) return true;
+    if (strcmp(ch->type, "GR") == 0 && ch->gr_ch > 0) {
+        char q2[32], p2[32];
+        snprintf(q2, sizeof(q2), "channel: '%d'", ch->gr_ch);
+        snprintf(p2, sizeof(p2), "channel: %d\n", ch->gr_ch);
+        if (strstr(cfg, q2) != NULL || strstr(cfg, p2) != NULL) return true;
+    }
+    return false;
+}
+
+static int append_channels_to_yml(const PendingChannelList *list) {
+    if (!list || list->count == 0) return 0;
+    size_t cfg_len = 0;
+    char *cfg = read_whole_file(MIRAKC_CHANNELS_PATH, &cfg_len);
+    if (!cfg) return -1;
+
+    char ins[16384];
+    size_t ins_len = 0;
+    const char *channels = strstr(cfg, "channels:");
+    bool has_channels = (strstr(cfg, "\nchannels:") != NULL ||
+                         strncmp(cfg, "channels:", 9) == 0);
+    const char *indent = "  ";
+    if (channels) {
+        const char *nl = strchr(channels, '\n');
+        if (nl && nl[1] == '-') indent = "";
+    }
+    if (!has_channels) {
+        ins_len += (size_t)snprintf(ins + ins_len, sizeof(ins) - ins_len, "\nchannels:\n");
+    }
+
+    int added = 0;
+    for (size_t i = 0; i < list->count; i++) {
+        const PendingChannel *ch = &list->items[i];
+        if (channel_exists_in_cfg(cfg, ch)) continue;
+        int w = snprintf(ins + ins_len, sizeof(ins) - ins_len,
+                         "%s- name: '%s'\n%s  type: %s\n%s  channel: '%s'\n",
+                         indent, ch->name, indent, ch->type, indent, ch->channel);
+        if (w <= 0 || ins_len + (size_t)w >= sizeof(ins)) break;
+        ins_len += (size_t)w;
+        added++;
+    }
+
+    if (added > 0) {
+        if (channels && strncmp(channels, "channels: []", 12) == 0) {
+            size_t prefix = (size_t)(channels - cfg) + 9;
+            memmove(cfg + prefix, cfg + prefix + 3, cfg_len - prefix - 2);
+            cfg_len -= 3;
+            channels = strstr(cfg, "channels:");
+        }
+        size_t split = cfg_len;
+        if (channels) {
+            const char *nl = strchr(channels, '\n');
+            const char *p = nl ? nl + 1 : cfg + cfg_len;
+            while (*p) {
+                const char *le = strchr(p, '\n');
+                size_t ll = le ? (size_t)(le - p) : strlen(p);
+                if (ll > 0 && p[0] != ' ' && p[0] != '\t' && p[0] != '#' && p[0] != '\r' && p[0] != '-') {
+                    split = (size_t)(p - cfg);
+                    break;
+                }
+                if (!le) { split = cfg_len; break; }
+                p = le + 1;
+            }
+        }
+        char tmp_path[128];
+        snprintf(tmp_path, sizeof(tmp_path), "%s.scan.%d", MIRAKC_CHANNELS_PATH, (int)getpid());
+        FILE *out = fopen(tmp_path, "wb");
+        if (out) {
+            bool ok = true;
+            if (split > 0 && fwrite(cfg, 1, split, out) != split) ok = false;
+            if (ok && split > 0 && cfg[split - 1] != '\n' && fputc('\n', out) == EOF) ok = false;
+            if (ok && fwrite(ins, 1, ins_len, out) != ins_len) ok = false;
+            if (ok && split < cfg_len && fwrite(cfg + split, 1, cfg_len - split, out) != (cfg_len - split)) ok = false;
+            if (fclose(out) != 0) ok = false;
+            if (!ok || rename(tmp_path, MIRAKC_CHANNELS_PATH) != 0) {
+                unlink(tmp_path);
+                added = -1;
+            }
+        } else {
+            added = -1;
+        }
+    }
+
+    free(cfg);
+    return added;
+}
+
+static int64_t now_mono_ms(void);
 
 static int sat_physical_channel(const char *band, uint64_t frequency_hz) {
     int64_t khz = (int64_t)(frequency_hz / 1000) - 10678000;
@@ -681,29 +1009,105 @@ static bool sat_cached_channel(struct json_object *cache, struct json_object *se
     return false;
 }
 
-static int sat_fast_scan(const char *band) {
+static int sat_fast_scan_collect(const char *band, int sat_adapter,
+                                 PendingChannelList *acc,
+                                 int pct_base, int pct_span,
+                                 int *out_found,
+                                 char *err_msg, size_t err_cap) {
     const char *seed = !strcmp(band, "BS") ? "BS15_0" : "CS2";
     int seconds = !strcmp(band, "CS") ? 30 : 15;
-    if (system("systemctl stop mirakc") != 0) return -1;
     char command[256];
     snprintf(command, sizeof(command),
-             "timeout %d /usr/bin/recisdb tune --no-decode --device /dev/dvb/adapter0/frontend0 "
-             "--channel %s - 2>/dev/null | /usr/bin/mirakc-arib scan-network", seconds, seed);
+             "timeout %d /usr/bin/recisdb tune --no-decode --device /dev/dvb/adapter%d/frontend0 "
+             "--channel %s - 2>/dev/null | /usr/bin/mirakc-arib scan-network",
+             seconds, sat_adapter, seed);
+
     pthread_mutex_lock(&g_scan_mu);
-    augma_strlcpy(g_scan_cur_ch, seed, sizeof(g_scan_cur_ch));
-    g_scan_eta_s = seconds;
+    snprintf(g_scan_sat_ch, sizeof(g_scan_sat_ch), "%s (%s)", band, seed);
+    g_scan_sat_pct = pct_base;
+    g_scan_sat_eta_s = seconds;
+    update_combined_progress_locked();
     pthread_mutex_unlock(&g_scan_mu);
-    FILE *pipe = popen(command, "r");
-    char *line = NULL;
-    size_t cap = 0;
-    ssize_t len = pipe ? getline(&line, &cap, pipe) : -1;
-    int result = pipe ? pclose(pipe) : -1;
-    struct json_object *transports = len > 0 ? json_tokener_parse(line) : NULL;
-    free(line);
-    int added = 0, found = 0;
+
+    int pipe_fd = -1;
+    pid_t pid = spawn_shell_pipe(command, &pipe_fd);
+    if (pid < 0) {
+        snprintf(err_msg, err_cap, "%s スキャンプロセスを起動できません", band);
+        return -1;
+    }
+
     pthread_mutex_lock(&g_scan_mu);
-    bool cancelled = g_scan_cancel;
+    g_scan_child_pid = pid;
     pthread_mutex_unlock(&g_scan_mu);
+
+    size_t buf_cap = 16384, buf_len = 0;
+    char *buf = malloc(buf_cap);
+    int64_t t0_ms = now_mono_ms();
+    bool cancelled = false;
+    bool eof = false;
+
+    while (!eof && buf) {
+        struct pollfd pfd = { .fd = pipe_fd, .events = POLLIN };
+        int prc = poll(&pfd, 1, 250);
+
+        pthread_mutex_lock(&g_scan_mu);
+        cancelled = g_scan_cancel;
+        int64_t elapsed_ms = now_mono_ms() - t0_ms;
+        int frac = (int)((elapsed_ms * 95) / ((int64_t)seconds * 1000));
+        if (frac > 95) frac = 95;
+        if (frac < 0) frac = 0;
+        g_scan_sat_pct = pct_base + (pct_span * frac) / 100;
+        int rem_s = (int)(((int64_t)seconds * 1000 - elapsed_ms + 999) / 1000);
+        if (rem_s < 1) rem_s = 1;
+        g_scan_sat_eta_s = rem_s;
+        update_combined_progress_locked();
+        pthread_mutex_unlock(&g_scan_mu);
+
+        if (cancelled) {
+            kill_child_group(pid);
+            break;
+        }
+
+        if (prc > 0 && (pfd.revents & (POLLIN | POLLHUP))) {
+            if (buf_len + 4096 + 1 > buf_cap) {
+                if (buf_cap >= 1024 * 1024) break;
+                size_t new_cap = buf_cap * 2;
+                char *nb = realloc(buf, new_cap);
+                if (!nb) break;
+                buf = nb;
+                buf_cap = new_cap;
+            }
+            ssize_t r = read(pipe_fd, buf + buf_len, buf_cap - buf_len - 1);
+            if (r > 0) {
+                buf_len += (size_t)r;
+            } else if (r == 0) {
+                eof = true;
+            } else if (errno != EINTR && errno != EAGAIN) {
+                eof = true;
+            }
+        }
+    }
+    close(pipe_fd);
+
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) { status = -1; break; }
+    }
+
+    pthread_mutex_lock(&g_scan_mu);
+    if (g_scan_child_pid == pid) g_scan_child_pid = -1;
+    cancelled = g_scan_cancel;
+    pthread_mutex_unlock(&g_scan_mu);
+
+    struct json_object *transports = NULL;
+    if (buf && buf_len > 0 && !cancelled) {
+        buf[buf_len] = '\0';
+        transports = json_tokener_parse(buf);
+    }
+    free(buf);
+
+    int found = 0;
+    int new_count = 0;
     bool cs6 = false, cs7 = false;
     if (transports && json_object_is_type(transports, json_type_array) && !strcmp(band, "CS")) {
         for (size_t i = 0; i < json_object_array_length(transports); i++) {
@@ -713,197 +1117,188 @@ static int sat_fast_scan(const char *band) {
             if (json_object_get_int(network) == 7) cs7 = true;
         }
     }
-    if (result == 0 && transports && json_object_is_type(transports, json_type_array) &&
+
+    int exit_ok = (WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    if (exit_ok && transports && json_object_is_type(transports, json_type_array) &&
+        json_object_array_length(transports) > 0 &&
         (strcmp(band, "CS") || (cs6 && cs7)) && !cancelled) {
-        size_t cfg_len;
+        size_t cfg_len = 0;
         char *cfg = read_whole_file(MIRAKC_CHANNELS_PATH, &cfg_len);
         struct json_object *cache = json_object_from_file("/var/cache/mirakc/epg/services.json");
-        if (cfg) {
-            char ins[16384];
-            size_t ins_len = 0;
-            const char *channels = strstr(cfg, "channels:");
-            const char *indent = "  ";
-            if (channels) {
-                const char *nl = strchr(channels, '\n');
-                if (nl && nl[1] == '-') indent = "";
-            } else {
-                ins_len += (size_t)snprintf(ins, sizeof(ins), "\nchannels:\n");
-            }
-            for (size_t i = 0; i < json_object_array_length(transports); i++) {
-                struct json_object *item = json_object_array_get_idx(transports, i);
-                struct json_object *freq, *tsid, *nid, *services;
-                if (!json_object_object_get_ex(item, "frequencyHz", &freq) ||
-                    !json_object_object_get_ex(item, "transportStreamId", &tsid) ||
-                    !json_object_object_get_ex(item, "originalNetworkId", &nid) ||
-                    !json_object_object_get_ex(item, "services", &services)) continue;
-                int physical = sat_physical_channel(band, json_object_get_uint64(freq));
-                if (physical < 0) continue;
-                char channel[32];
-                snprintf(channel, sizeof(channel), "%s%02d@%u", band, physical, json_object_get_int(tsid));
-                sat_cached_channel(cache, services, (unsigned)json_object_get_int(nid), band,
-                                   physical, channel, sizeof(channel));
-                char quoted[64], plain[64];
-                snprintf(quoted, sizeof(quoted), "channel: '%s'", channel);
-                snprintf(plain, sizeof(plain), "channel: %s\n", channel);
-                bool is_new = !strstr(cfg, quoted) && !strstr(cfg, plain);
-                if (is_new) {
-                    int n = snprintf(ins + ins_len, sizeof(ins) - ins_len,
-                                     "%s- name: '%s'\n%s  type: %s\n%s  channel: '%s'\n",
-                                     indent, channel, indent, band, indent, channel);
-                    if (n < 0 || (size_t)n >= sizeof(ins) - ins_len) break;
-                    ins_len += (size_t)n;
-                    added++;
-                }
-                found++;
-                pthread_mutex_lock(&g_scan_mu);
-                for (size_t j = 0; j < json_object_array_length(services) && g_scan_entry_count < 64; j++) {
-                    struct json_object *service = json_object_array_get_idx(services, j), *name;
-                    if (!json_object_object_get_ex(service, "name", &name)) continue;
-                    AugmaScanChannelEntry *entry = &g_scan_entries[g_scan_entry_count++];
-                    augma_strlcpy(entry->ch_label, channel, sizeof(entry->ch_label));
-                    augma_strlcpy(entry->name, json_object_get_string(name), sizeof(entry->name));
-                    snprintf(entry->freq_label, sizeof(entry->freq_label), "%llu MHz",
-                             (unsigned long long)(json_object_get_uint64(freq) / 1000000));
-                    entry->is_new = is_new;
-                }
-                g_scan_locked = found;
-                pthread_mutex_unlock(&g_scan_mu);
-            }
-            if (added) {
-                const char *p = channels ? strchr(channels, '\n') : NULL;
-                size_t split = p ? (size_t)(p + 1 - cfg) : cfg_len;
-                if (channels && !strncmp(channels, "channels: []", 12)) {
-                    size_t prefix = (size_t)(channels - cfg) + 9;
-                    memmove(cfg + prefix, cfg + prefix + 3, cfg_len - prefix - 2);
-                    cfg_len -= 3;
-                    split = prefix + 1;
-                }
-                char tmp[128];
-                snprintf(tmp, sizeof(tmp), "%s.scan.%d", MIRAKC_CHANNELS_PATH, (int)getpid());
-                FILE *out = fopen(tmp, "wb");
-                if (out) {
-                    bool ok = fwrite(cfg, 1, split, out) == split &&
-                              fwrite(ins, 1, ins_len, out) == ins_len &&
-                              fwrite(cfg + split, 1, cfg_len - split, out) == cfg_len - split;
-                    if (fclose(out) != 0) ok = false;
-                    if (!ok || rename(tmp, MIRAKC_CHANNELS_PATH) != 0) {
-                        unlink(tmp);
-                        added = -1;
-                    }
-                } else added = -1;
-            }
-            free(cfg);
-        } else added = -1;
-        if (cache) json_object_put(cache);
-    } else if (!cancelled) added = -1;
-    if (transports) json_object_put(transports);
-    unlink("/run/augma-mirakc-scan.cancel");
-    if (system("systemctl start mirakc") != 0) added = -1;
-    pthread_mutex_lock(&g_scan_mu);
-    g_scan_locked = found;
-    pthread_mutex_unlock(&g_scan_mu);
-    return added;
-}
 
-static void *sat_scan_thread(void *unused) {
-    (void)unused;
-    const char *mode = getenv("AUGMA_SATELLITE_SCAN_MODE");
-    if (strcmp(g_scan_band, "BS4K") && (!mode || strcmp(mode, "full"))) {
-        int added = sat_fast_scan(g_scan_band);
-        pthread_mutex_lock(&g_scan_mu);
-        g_scan_running = false;
-        g_scan_done = true;
-        g_scan_pct = 100;
-        g_scan_eta_s = 0;
-        g_scan_added = added;
-        pthread_mutex_unlock(&g_scan_mu);
-        return NULL;
-    }
-    char command[96];
-    snprintf(command, sizeof(command), "/usr/lib/augma/mirakc-scan %s", g_scan_band);
-    FILE *f = popen(command, "r");
-    int added = 0;
-    if (f) {
-        int index, total;
-        char channel[48];
-        while (fscanf(f, "%d %d %47s %d", &index, &total, channel, &added) == 4) {
+        for (size_t i = 0; i < json_object_array_length(transports); i++) {
+            struct json_object *item = json_object_array_get_idx(transports, i);
+            struct json_object *freq, *tsid, *nid, *services;
+            if (!json_object_object_get_ex(item, "frequencyHz", &freq) ||
+                !json_object_object_get_ex(item, "transportStreamId", &tsid) ||
+                !json_object_object_get_ex(item, "originalNetworkId", &nid) ||
+                !json_object_object_get_ex(item, "services", &services)) continue;
+            int physical = sat_physical_channel(band, json_object_get_uint64(freq));
+            if (physical < 0) continue;
+            char channel[32];
+            snprintf(channel, sizeof(channel), "%s%02d@%u", band, physical, json_object_get_int(tsid));
+            sat_cached_channel(cache, services, (unsigned)json_object_get_int(nid), band,
+                               physical, channel, sizeof(channel));
+
+            PendingChannel pc = {0};
+            augma_strlcpy(pc.name, channel, sizeof(pc.name));
+            augma_strlcpy(pc.type, band, sizeof(pc.type));
+            augma_strlcpy(pc.channel, channel, sizeof(pc.channel));
+            bool is_new = !cfg || !channel_exists_in_cfg(cfg, &pc);
+            if (is_new) {
+                pending_list_add(acc, channel, band, channel, 0);
+                new_count++;
+            }
+            found++;
+
             pthread_mutex_lock(&g_scan_mu);
-            g_scan_pct = index * 100 / total;
-            g_scan_eta_s = (total - index) * 4;
-            g_scan_locked = added;
-            augma_strlcpy(g_scan_cur_ch, channel, sizeof(g_scan_cur_ch));
+            for (size_t j = 0; j < json_object_array_length(services) && g_scan_entry_count < 64; j++) {
+                struct json_object *service = json_object_array_get_idx(services, j), *name;
+                if (!json_object_object_get_ex(service, "name", &name)) continue;
+                AugmaScanChannelEntry *entry = &g_scan_entries[g_scan_entry_count++];
+                memset(entry, 0, sizeof(*entry));
+                augma_strlcpy(entry->ch_label, channel, sizeof(entry->ch_label));
+                augma_strlcpy(entry->name, json_object_get_string(name), sizeof(entry->name));
+                snprintf(entry->freq_label, sizeof(entry->freq_label), "%llu MHz",
+                         (unsigned long long)(json_object_get_uint64(freq) / 1000000));
+                augma_strlcpy(entry->status, is_new ? "NEW" : band, sizeof(entry->status));
+                entry->is_new = is_new;
+            }
+            g_scan_locked += 1;
             pthread_mutex_unlock(&g_scan_mu);
         }
-        if (pclose(f) != 0) added = 0;
+        if (cache) json_object_put(cache);
+        free(cfg);
+    } else if (!cancelled) {
+        if (!strcmp(band, "CS") && transports && !(cs6 && cs7)) {
+            snprintf(err_msg, err_cap, "%s ネットワーク情報 (CS1/CS2) を受信できませんでした", band);
+        } else {
+            snprintf(err_msg, err_cap, "%s (%s) の信号を受信できませんでした", band, seed);
+        }
+        if (transports) json_object_put(transports);
+        if (out_found) *out_found = 0;
+        return -1;
     }
+
+    if (transports) json_object_put(transports);
     pthread_mutex_lock(&g_scan_mu);
-    g_scan_running = false;
-    g_scan_done = true;
-    g_scan_pct = 100;
-    g_scan_added = added;
-    g_scan_locked = added;
+    g_scan_sat_pct = pct_base + pct_span;
+    update_combined_progress_locked();
     pthread_mutex_unlock(&g_scan_mu);
-    return NULL;
+    if (out_found) *out_found = found;
+    return new_count;
 }
 
-bool augma_tuner_scan_sat_async(const char *tv_endpoint, const char *band) {
-    if (!is_local_endpoint(tv_endpoint) ||
-        (strcmp(band, "BS") && strcmp(band, "CS") && strcmp(band, "BS4K"))) return false;
+static int bs4k_scan_run(int pct_base, int pct_span, int *out_added, char *err_msg, size_t err_cap) {
+    unlink("/run/augma-mirakc-scan.cancel");
     pthread_mutex_lock(&g_scan_mu);
-    if (g_scan_running) { pthread_mutex_unlock(&g_scan_mu); return false; }
-    g_scan_running = true;
-    g_scan_satellite = true;
-    g_scan_cancel = false;
-    g_scan_done = false;
-    g_scan_pct = 0;
-    g_scan_eta_s = 0;
-    g_scan_added = 0;
-    g_scan_locked = 0;
-    g_scan_entry_count = 0;
-    augma_strlcpy(g_scan_band, band, sizeof(g_scan_band));
-    augma_strlcpy(g_scan_cur_ch, band, sizeof(g_scan_cur_ch));
+    augma_strlcpy(g_scan_sat_ch, "BS4K", sizeof(g_scan_sat_ch));
+    g_scan_sat_pct = pct_base;
+    g_scan_sat_eta_s = 40;
+    update_combined_progress_locked();
     pthread_mutex_unlock(&g_scan_mu);
-    pthread_t th;
-    if (pthread_create(&th, NULL, sat_scan_thread, NULL) != 0) {
+
+    int pipe_fd = -1;
+    pid_t pid = spawn_shell_pipe("/usr/lib/augma/mirakc-scan BS4K", &pipe_fd);
+    if (pid < 0) {
+        snprintf(err_msg, err_cap, "BS4K スキャナーを起動できませんでした");
+        return -1;
+    }
+
+    pthread_mutex_lock(&g_scan_mu);
+    g_scan_child_pid = pid;
+    pthread_mutex_unlock(&g_scan_mu);
+
+    char line_buf[512];
+    size_t line_len = 0;
+    int added = 0, prev_added = 0;
+    bool cancelled = false;
+    bool eof = false;
+
+    while (!eof) {
+        struct pollfd pfd = { .fd = pipe_fd, .events = POLLIN };
+        int prc = poll(&pfd, 1, 250);
+
         pthread_mutex_lock(&g_scan_mu);
-        g_scan_running = false;
+        cancelled = g_scan_cancel;
         pthread_mutex_unlock(&g_scan_mu);
-        return false;
-    }
-    pthread_detach(th);
-    return true;
-}
 
-static int find_first_gr_dvb_adapter(void) {
-    DIR *d = opendir("/sys/class/dvb");
-    if (!d) return -1;
-    int best = -1;
-    struct dirent *ent;
-    while ((ent = readdir(d)) != NULL) {
-        size_t nlen = strlen(ent->d_name);
-        if (nlen < 11 || strcmp(ent->d_name + nlen - 10, ".frontend0") != 0)
-            continue;
-        int adapter = -1;
-        if (sscanf(ent->d_name, "dvb%d.frontend0", &adapter) != 1 || adapter < 0)
-            continue;
-        char devpath[96];
-        snprintf(devpath, sizeof(devpath), "/dev/dvb/adapter%d/frontend0", adapter);
-        int fd = open(devpath, O_RDONLY | O_NONBLOCK);
-        if (fd < 0) continue;
-        struct dvb_frontend_info fe_info;
-        memset(&fe_info, 0, sizeof(fe_info));
-        int rc = ioctl(fd, FE_GET_INFO, &fe_info);
-        if (rc == 0 && strstr(fe_info.name, "SC1501A") == NULL) {
-            char types[32];
-            detect_dvb_types(fd, fe_info.type, types, sizeof(types));
-            if (strstr(types, "GR") != NULL) {
-                if (best < 0 || adapter < best) best = adapter;
+        if (cancelled) {
+            FILE *cf = fopen("/run/augma-mirakc-scan.cancel", "w");
+            if (cf) fclose(cf);
+            usleep(300000);
+            kill_child_group(pid);
+            break;
+        }
+
+        if (prc > 0 && (pfd.revents & (POLLIN | POLLHUP))) {
+            char tmp[256];
+            ssize_t r = read(pipe_fd, tmp, sizeof(tmp));
+            if (r > 0) {
+                for (ssize_t k = 0; k < r; k++) {
+                    if (tmp[k] == '\n' || line_len + 1 >= sizeof(line_buf)) {
+                        line_buf[line_len] = '\0';
+                        int index = 0, total = 0, cur_added = 0;
+                        char channel[48] = {0};
+                        if (sscanf(line_buf, "%d %d %47s %d", &index, &total, channel, &cur_added) == 4 && total > 0) {
+                            added = cur_added;
+                            pthread_mutex_lock(&g_scan_mu);
+                            g_scan_sat_pct = pct_base + (pct_span * index) / total;
+                            g_scan_sat_eta_s = (total - index) * 4;
+                            snprintf(g_scan_sat_ch, sizeof(g_scan_sat_ch), "BS4K: %s", channel);
+                            if (cur_added > prev_added) {
+                                int delta = cur_added - prev_added;
+                                g_scan_locked += delta;
+                                if (g_scan_entry_count < 64) {
+                                    AugmaScanChannelEntry *e = &g_scan_entries[g_scan_entry_count++];
+                                    memset(e, 0, sizeof(*e));
+                                    augma_strlcpy(e->ch_label, channel, sizeof(e->ch_label));
+                                    augma_strlcpy(e->freq_label, "BS4K", sizeof(e->freq_label));
+                                    augma_strlcpy(e->name, channel, sizeof(e->name));
+                                    augma_strlcpy(e->status, "4K", sizeof(e->status));
+                                    e->is_new = true;
+                                }
+                                prev_added = cur_added;
+                            }
+                            update_combined_progress_locked();
+                            pthread_mutex_unlock(&g_scan_mu);
+                        }
+                        line_len = 0;
+                    } else if (tmp[k] != '\r') {
+                        line_buf[line_len++] = tmp[k];
+                    }
+                }
+            } else if (r == 0) {
+                eof = true;
+            } else if (errno != EINTR && errno != EAGAIN) {
+                eof = true;
             }
         }
-        close(fd);
     }
-    closedir(d);
-    return best;
+    close(pipe_fd);
+
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0) {
+        if (errno != EINTR) { status = -1; break; }
+    }
+
+    pthread_mutex_lock(&g_scan_mu);
+    if (g_scan_child_pid == pid) g_scan_child_pid = -1;
+    cancelled = g_scan_cancel;
+    pthread_mutex_unlock(&g_scan_mu);
+    unlink("/run/augma-mirakc-scan.cancel");
+
+    if (cancelled) {
+        if (out_added) *out_added = 0;
+        return 0;
+    }
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        snprintf(err_msg, err_cap, "BS4K スキャンに失敗しました");
+        if (out_added) *out_added = 0;
+        return -1;
+    }
+    if (out_added) *out_added = added;
+    return added;
 }
 
 static bool dvb_tune_and_check_lock(int fd, int ch, char *cnr_out, size_t cnr_cap) {
@@ -923,6 +1318,10 @@ static bool dvb_tune_and_check_lock(int fd, int ch, char *cnr_out, size_t cnr_ca
     if (ioctl(fd, FE_SET_PROPERTY, &props) != 0) return false;
 
     for (int attempt = 0; attempt < 64; attempt++) {
+        pthread_mutex_lock(&g_scan_mu);
+        bool cancelled = g_scan_cancel;
+        pthread_mutex_unlock(&g_scan_mu);
+        if (cancelled) break;
         usleep(50000);
         fe_status_t st = 0;
         if (ioctl(fd, FE_READ_STATUS, &st) == 0) {
@@ -1122,154 +1521,253 @@ static bool config_has_gr_channels(const char *cfg) {
     return strstr(cfg, "type: GR\n") != NULL || strstr(cfg, "type: 'GR'") != NULL;
 }
 
-static void *gr_scan_thread(void *arg) {
+typedef struct {
+    int adapter;
+    PendingChannelList *acc;
+    int n_locked;
+    bool open_failed;
+    int open_errno;
+} GrWorkerCtx;
+
+static void *gr_scan_worker(void *arg) {
+    GrWorkerCtx *ctx = arg;
+    int adapter = ctx->adapter;
+    char devpath[96];
+    snprintf(devpath, sizeof(devpath), "/dev/dvb/adapter%d/frontend0", adapter);
+    int fd = open(devpath, O_RDWR | O_NONBLOCK);
+    if (fd < 0) {
+        ctx->open_failed = true;
+        ctx->open_errno = errno;
+        AUGMA_WARN("tuner", "cannot open GR frontend %s: %s", devpath, strerror(errno));
+        return NULL;
+    }
+
+    AUGMA_INFO("tuner", "starting GR scan (ch 13..52) on %s", devpath);
+    const int total_chs = 40;
+    int64_t t0_ms = now_mono_ms();
+    for (int ch = 13; ch <= 52; ch++) {
+        pthread_mutex_lock(&g_scan_mu);
+        bool cancelled = g_scan_cancel;
+        int done_idx = ch - 13;
+        uint32_t freq_mhz = (473142857U + (uint32_t)done_idx * 6000000U) / 1000000U;
+        snprintf(g_scan_gr_ch, sizeof(g_scan_gr_ch), "GR ch%d (%u MHz)", ch, freq_mhz);
+        g_scan_gr_pct = (done_idx * 100) / total_chs;
+        if (done_idx == 0) {
+            g_scan_gr_eta_s = 45;
+        } else {
+            int64_t elapsed_ms = now_mono_ms() - t0_ms;
+            g_scan_gr_eta_s = (int)(((int64_t)(total_chs - done_idx) * elapsed_ms / done_idx + 500) / 1000);
+        }
+        update_combined_progress_locked();
+        pthread_mutex_unlock(&g_scan_mu);
+        if (cancelled) break;
+
+        char cnr_buf[24];
+        if (dvb_tune_and_check_lock(fd, ch, cnr_buf, sizeof(cnr_buf))) {
+            char st_name[64];
+            if (!read_sdt_station_name(adapter, st_name, sizeof(st_name))) {
+                snprintf(st_name, sizeof(st_name), "地上デジタル ch%d", ch);
+            }
+            AUGMA_INFO("tuner", "GR ch%d locked (%s) -> %s", ch, cnr_buf, st_name);
+
+            char ch_id[16];
+            snprintf(ch_id, sizeof(ch_id), "T%d", ch);
+            pending_list_add(ctx->acc, st_name, "GR", ch_id, ch);
+            ctx->n_locked++;
+
+            pthread_mutex_lock(&g_scan_mu);
+            g_scan_locked++;
+            if (g_scan_entry_count < 64) {
+                AugmaScanChannelEntry *e = &g_scan_entries[g_scan_entry_count++];
+                memset(e, 0, sizeof(*e));
+                snprintf(e->ch_label, sizeof(e->ch_label), "ch%d", ch);
+                snprintf(e->freq_label, sizeof(e->freq_label), "%u MHz", freq_mhz);
+                augma_strlcpy(e->name, st_name, sizeof(e->name));
+                snprintf(e->status, sizeof(e->status), "%s", cnr_buf);
+                e->is_new = true;
+            }
+            size_t fl = strlen(g_scan_found_list);
+            if (fl + 10 < sizeof(g_scan_found_list)) {
+                snprintf(g_scan_found_list + fl, sizeof(g_scan_found_list) - fl,
+                         "%sch%d", fl > 0 ? ", " : "", ch);
+            }
+            pthread_mutex_unlock(&g_scan_mu);
+        }
+    }
+    close(fd);
+
+    pthread_mutex_lock(&g_scan_mu);
+    g_scan_gr_pct = 100;
+    g_scan_gr_eta_s = 0;
+    update_combined_progress_locked();
+    pthread_mutex_unlock(&g_scan_mu);
+    return NULL;
+}
+
+static void *unified_scan_thread(void *arg) {
     (void)arg;
     pthread_mutex_lock(&g_scan_mu);
-    int override_ad = g_scan_adapter;
+    bool do_gr = g_scan_want_gr && g_scan_gr_adapter >= 0;
+    bool do_bs = g_scan_want_bs && g_scan_sat_adapter >= 0;
+    bool do_cs = g_scan_want_cs && g_scan_sat_adapter >= 0;
+    bool do_bs4k = g_scan_want_bs4k;
+    int gr_ad = g_scan_gr_adapter;
+    int sat_ad = g_scan_sat_adapter;
+    g_scan_phase = AUGMA_SCAN_PHASE_STOPPING;
+    augma_strlcpy(g_scan_cur_ch, "mirakc を停止中...", sizeof(g_scan_cur_ch));
     pthread_mutex_unlock(&g_scan_mu);
-    int adapter = (override_ad >= 0) ? override_ad : find_first_gr_dvb_adapter();
-    int locked_chs[64];
-    char locked_names[64][64];
-    int n_locked = 0;
-    int added = 0;
 
-    if (adapter >= 0) {
-        char devpath[96];
-        snprintf(devpath, sizeof(devpath), "/dev/dvb/adapter%d/frontend0", adapter);
-        int fd = open(devpath, O_RDWR | O_NONBLOCK);
-        if (fd >= 0) {
-            AUGMA_INFO("tuner", "starting GR scan (ch 13..52) on %s", devpath);
-            const int total_chs = 40;
-            int64_t t0_ms = now_mono_ms();
-            for (int ch = 13; ch <= 52; ch++) {
-                pthread_mutex_lock(&g_scan_mu);
-                bool cancelled = g_scan_cancel;
-                int done_idx = ch - 13;
-                uint32_t freq_mhz = (473142857U + (uint32_t)done_idx * 6000000U) / 1000000U;
-                snprintf(g_scan_cur_ch, sizeof(g_scan_cur_ch), "ch%d (%u MHz)", ch, freq_mhz);
-                g_scan_pct = (done_idx * 100) / total_chs;
-                if (done_idx == 0) {
-                    g_scan_eta_s = 60;
-                } else {
-                    int64_t elapsed_ms = now_mono_ms() - t0_ms;
-                    g_scan_eta_s = (int)(((int64_t)(total_chs - done_idx) * elapsed_ms / done_idx + 500) / 1000);
-                }
-                pthread_mutex_unlock(&g_scan_mu);
-                if (cancelled) break;
+    char err_msg[160] = { 0 };
+    bool any_ok = false;
+    int total_added = 0;
 
-                char cnr_buf[24];
-                if (dvb_tune_and_check_lock(fd, ch, cnr_buf, sizeof(cnr_buf))) {
-                    char st_name[64];
-                    if (!read_sdt_station_name(adapter, st_name, sizeof(st_name))) {
-                        snprintf(st_name, sizeof(st_name), "地上デジタル ch%d", ch);
-                    }
-                    AUGMA_INFO("tuner", "GR ch%d locked (%s) -> %s", ch, cnr_buf, st_name);
-                    if (n_locked < 64) {
-                        locked_chs[n_locked] = ch;
-                        augma_strlcpy(locked_names[n_locked], st_name, sizeof(locked_names[n_locked]));
-                        n_locked++;
-                    }
-                    pthread_mutex_lock(&g_scan_mu);
-                    g_scan_locked = n_locked;
-                    if (g_scan_entry_count < 64) {
-                        AugmaScanChannelEntry *e = &g_scan_entries[g_scan_entry_count++];
-                        memset(e, 0, sizeof(*e));
-                        snprintf(e->ch_label, sizeof(e->ch_label), "ch%d", ch);
-                        snprintf(e->freq_label, sizeof(e->freq_label), "%u MHz", freq_mhz);
-                        augma_strlcpy(e->name, st_name, sizeof(e->name));
-                        snprintf(e->status, sizeof(e->status), "%s", cnr_buf);
-                        e->is_new = true;
-                    }
-                    size_t fl = strlen(g_scan_found_list);
-                    if (fl + 10 < sizeof(g_scan_found_list)) {
-                        snprintf(g_scan_found_list + fl, sizeof(g_scan_found_list) - fl,
-                                 "%sch%d", fl > 0 ? ", " : "", ch);
-                    }
-                    pthread_mutex_unlock(&g_scan_mu);
-                }
-            }
-            close(fd);
-        }
+    if (run_systemctl("stop", "mirakc") != 0) {
+        AUGMA_WARN("tuner", "systemctl stop mirakc failed before scan");
     }
 
     pthread_mutex_lock(&g_scan_mu);
-    bool was_cancelled = g_scan_cancel;
-    bool do_replace = g_scan_replace;
+    bool cancelled = g_scan_cancel;
+    if (!cancelled) {
+        g_scan_phase = AUGMA_SCAN_PHASE_SCANNING;
+        g_scan_gr_active = do_gr;
+        g_scan_sat_active = (do_bs || do_cs);
+        g_scan_gr_pct = 0;
+        g_scan_sat_pct = 0;
+        g_scan_gr_eta_s = do_gr ? 45 : 0;
+        g_scan_sat_eta_s = (do_bs ? 15 : 0) + (do_cs ? 30 : 0) + (do_bs4k ? 40 : 0);
+        g_scan_gr_ch[0] = '\0';
+        g_scan_sat_ch[0] = '\0';
+        update_combined_progress_locked();
+    }
     pthread_mutex_unlock(&g_scan_mu);
 
-    if (n_locked > 0 && !was_cancelled) {
-        size_t cfg_len = 0;
-        char *cfg = read_whole_file(MIRAKC_CHANNELS_PATH, &cfg_len);
-        if (cfg) {
-            (void)do_replace;
-            char ins[4096];
-            size_t ins_len = 0;
-            bool has_channels = (strstr(cfg, "\nchannels:") != NULL ||
-                                 strncmp(cfg, "channels:", 9) == 0);
-            const char *entry_indent = "  ";
-            const char *channels = strstr(cfg, "channels:");
-            if (channels) {
-                const char *line = strchr(channels, '\n');
-                if (line && line[1] == '-') entry_indent = "";
-            }
-            if (!has_channels) {
-                ins_len += (size_t)snprintf(ins + ins_len, sizeof(ins) - ins_len,
-                                            "\nchannels:\n");
-            }
-            for (int i = 0; i < n_locked; i++) {
-                char pat1[32], pat2[32], pat3[32];
-                snprintf(pat1, sizeof(pat1), "channel: 'T%d'", locked_chs[i]);
-                snprintf(pat2, sizeof(pat2), "channel: '%d'", locked_chs[i]);
-                snprintf(pat3, sizeof(pat3), "channel: %d\n", locked_chs[i]);
-                if (strstr(cfg, pat1) != NULL || strstr(cfg, pat2) != NULL || strstr(cfg, pat3) != NULL)
-                    continue;
-                int w = snprintf(ins + ins_len, sizeof(ins) - ins_len,
-                                 "%s- name: '%s'\n"
-                                 "%s  type: GR\n"
-                                 "%s  channel: 'T%d'\n",
-                                 entry_indent, locked_names[i], entry_indent, entry_indent, locked_chs[i]);
-                if (w <= 0 || ins_len + (size_t)w >= sizeof(ins)) break;
-                ins_len += (size_t)w;
-                added++;
-            }
-            if (added > 0) {
-                /* Insert right after channels: or at end of channels: section */
-                const char *p = strstr(cfg, "channels:");
-                size_t split = cfg_len;
-                if (p) {
-                    const char *nl = strchr(p, '\n');
-                    p = nl ? nl + 1 : cfg + cfg_len;
-                    while (*p) {
-                        const char *le = strchr(p, '\n');
-                        size_t ll = le ? (size_t)(le - p) : strlen(p);
-                        if (ll > 0 && p[0] != ' ' && p[0] != '\t' && p[0] != '#' && p[0] != '\r' && p[0] != '-') {
-                            split = (size_t)(p - cfg);
-                            break;
-                        }
-                        if (!le) { split = cfg_len; break; }
-                        p = le + 1;
-                    }
+    PendingChannelList *gr_acc = do_gr ? calloc(1, sizeof(PendingChannelList)) : NULL;
+    PendingChannelList *sat_acc = (do_bs || do_cs) ? calloc(1, sizeof(PendingChannelList)) : NULL;
+    GrWorkerCtx gr_ctx = { .adapter = gr_ad, .acc = gr_acc };
+
+    if (!cancelled) {
+        pthread_t gr_th;
+        bool gr_spawned = false;
+        if (do_gr && gr_acc) {
+            if (do_bs || do_cs) {
+                if (pthread_create(&gr_th, NULL, gr_scan_worker, &gr_ctx) == 0) {
+                    gr_spawned = true;
+                } else {
+                    gr_scan_worker(&gr_ctx);
                 }
-                char tmp_path[128];
-                snprintf(tmp_path, sizeof(tmp_path), "%s.scan.%d", MIRAKC_CHANNELS_PATH, (int)getpid());
-                FILE *out = fopen(tmp_path, "wb");
-                if (out) {
-                    bool ok = true;
-                    if (split > 0 && fwrite(cfg, 1, split, out) != split) ok = false;
-                    if (ok && split > 0 && cfg[split - 1] != '\n' && fputc('\n', out) == EOF) ok = false;
-                    if (ok && fwrite(ins, 1, ins_len, out) != ins_len) ok = false;
-                    if (ok && split < cfg_len && fwrite(cfg + split, 1, cfg_len - split, out) != (cfg_len - split)) ok = false;
-                    if (fclose(out) != 0) ok = false;
-                    if (ok && rename(tmp_path, MIRAKC_CHANNELS_PATH) == 0) {
-                        trigger_mirakc_restart(false);
-                    } else {
-                        unlink(tmp_path);
-                        added = 0;
-                    }
-                }
+            } else {
+                gr_scan_worker(&gr_ctx);
             }
-            free(cfg);
         }
+
+        int sat_units = (do_bs ? 15 : 0) + (do_cs ? 30 : 0) + (do_bs4k ? 40 : 0);
+        int sat_cursor = 0;
+        if (do_bs && sat_acc && !cancelled) {
+            int span = sat_units > 0 ? (15 * 100) / sat_units : 100;
+            int found_bs = 0;
+            int rc = sat_fast_scan_collect("BS", sat_ad, sat_acc, sat_cursor, span,
+                                           &found_bs, err_msg, sizeof(err_msg));
+            if (rc >= 0) any_ok = true;
+            sat_cursor += span;
+            pthread_mutex_lock(&g_scan_mu);
+            cancelled = g_scan_cancel;
+            pthread_mutex_unlock(&g_scan_mu);
+        }
+        if (do_cs && sat_acc && !cancelled) {
+            int span = sat_units > 0 ? (30 * 100) / sat_units : 100;
+            int found_cs = 0;
+            char cs_err[160] = {0};
+            int rc = sat_fast_scan_collect("CS", sat_ad, sat_acc, sat_cursor, span,
+                                           &found_cs, cs_err, sizeof(cs_err));
+            if (rc >= 0) any_ok = true;
+            else if (!err_msg[0] && cs_err[0]) augma_strlcpy(err_msg, cs_err, sizeof(err_msg));
+            sat_cursor += span;
+            pthread_mutex_lock(&g_scan_mu);
+            cancelled = g_scan_cancel;
+            pthread_mutex_unlock(&g_scan_mu);
+        }
+
+        if (gr_spawned) {
+            pthread_join(gr_th, NULL);
+        }
+        if (do_gr) {
+            if (!gr_ctx.open_failed) any_ok = true;
+            else if (!err_msg[0]) {
+                snprintf(err_msg, sizeof(err_msg),
+                         "GR チューナー (adapter%d) を開けませんでした (%s)",
+                         gr_ad, strerror(gr_ctx.open_errno));
+            }
+        }
+
+        pthread_mutex_lock(&g_scan_mu);
+        cancelled = g_scan_cancel;
+        g_scan_gr_active = false;
+        pthread_mutex_unlock(&g_scan_mu);
+
+        if (!cancelled && ((gr_acc && gr_acc->count > 0) || (sat_acc && sat_acc->count > 0))) {
+            pthread_mutex_lock(&g_scan_mu);
+            g_scan_phase = AUGMA_SCAN_PHASE_APPLYING;
+            augma_strlcpy(g_scan_cur_ch, "channels.yml を更新中...", sizeof(g_scan_cur_ch));
+            pthread_mutex_unlock(&g_scan_mu);
+
+            PendingChannelList *merged = calloc(1, sizeof(PendingChannelList));
+            if (merged) {
+                if (gr_acc) {
+                    for (size_t i = 0; i < gr_acc->count; i++) {
+                        pending_list_add(merged, gr_acc->items[i].name, gr_acc->items[i].type,
+                                         gr_acc->items[i].channel, gr_acc->items[i].gr_ch);
+                    }
+                }
+                if (sat_acc) {
+                    for (size_t i = 0; i < sat_acc->count; i++) {
+                        pending_list_add(merged, sat_acc->items[i].name, sat_acc->items[i].type,
+                                         sat_acc->items[i].channel, sat_acc->items[i].gr_ch);
+                    }
+                }
+                int w_added = append_channels_to_yml(merged);
+                if (w_added >= 0) total_added += w_added;
+                else if (!err_msg[0]) {
+                    augma_strlcpy(err_msg, "channels.yml の書き込みに失敗しました", sizeof(err_msg));
+                }
+                free(merged);
+            }
+        }
+
+        if (do_bs4k && !cancelled) {
+            pthread_mutex_lock(&g_scan_mu);
+            g_scan_phase = AUGMA_SCAN_PHASE_SCANNING;
+            g_scan_sat_active = true;
+            pthread_mutex_unlock(&g_scan_mu);
+
+            int span = 100 - sat_cursor;
+            if (span < 10) span = 100;
+            int bs4k_added = 0;
+            char b4k_err[160] = {0};
+            int rc = bs4k_scan_run(sat_cursor, span, &bs4k_added, b4k_err, sizeof(b4k_err));
+            if (rc >= 0) {
+                any_ok = true;
+                total_added += bs4k_added;
+            } else if (!err_msg[0] && b4k_err[0]) {
+                augma_strlcpy(err_msg, b4k_err, sizeof(err_msg));
+            }
+        }
+    }
+
+    free(gr_acc);
+    free(sat_acc);
+
+    pthread_mutex_lock(&g_scan_mu);
+    cancelled = g_scan_cancel;
+    g_scan_gr_active = false;
+    g_scan_sat_active = false;
+    g_scan_phase = AUGMA_SCAN_PHASE_STARTING;
+    augma_strlcpy(g_scan_cur_ch, "mirakc を起動中...", sizeof(g_scan_cur_ch));
+    g_scan_eta_s = 0;
+    pthread_mutex_unlock(&g_scan_mu);
+
+    if (run_systemctl("start", "mirakc") != 0) {
+        if (!err_msg[0]) augma_strlcpy(err_msg, "mirakc を起動できませんでした", sizeof(err_msg));
+        any_ok = false;
     }
 
     pthread_mutex_lock(&g_scan_mu);
@@ -1277,8 +1775,22 @@ static void *gr_scan_thread(void *arg) {
     g_scan_done = true;
     g_scan_pct = 100;
     g_scan_eta_s = 0;
-    g_scan_added = added;
-    g_scan_locked = n_locked;
+    if (cancelled) {
+        g_scan_phase = AUGMA_SCAN_PHASE_IDLE;
+        g_scan_added = total_added;
+        augma_strlcpy(g_scan_cur_ch, "キャンセルしました", sizeof(g_scan_cur_ch));
+    } else if (!any_ok && err_msg[0]) {
+        g_scan_phase = AUGMA_SCAN_PHASE_ERROR;
+        g_scan_added = -1;
+        augma_strlcpy(g_scan_error_msg, err_msg, sizeof(g_scan_error_msg));
+        augma_strlcpy(g_scan_cur_ch, err_msg, sizeof(g_scan_cur_ch));
+    } else {
+        g_scan_phase = AUGMA_SCAN_PHASE_DONE;
+        g_scan_added = total_added;
+        if (err_msg[0]) augma_strlcpy(g_scan_error_msg, err_msg, sizeof(g_scan_error_msg));
+        else g_scan_error_msg[0] = '\0';
+        augma_strlcpy(g_scan_cur_ch, "mirakc 同期待機中...", sizeof(g_scan_cur_ch));
+    }
     pthread_mutex_unlock(&g_scan_mu);
     return NULL;
 }
@@ -1304,64 +1816,7 @@ size_t augma_tuner_list_entries(const char *tv_endpoint,
                                 size_t max_out) {
     if (!out || max_out == 0) return 0;
     if (!is_local_endpoint(tv_endpoint)) return 0;
-
-    size_t count = 0;
-    /* Built-in XCode6 SAT tuner */
-    AugmaTunerEntry *sat = &out[count++];
-    memset(sat, 0, sizeof(*sat));
-    augma_strlcpy(sat->name, "XCode6-SAT-0", sizeof(sat->name));
-    augma_strlcpy(sat->model, "DVB Tuner", sizeof(sat->model));
-    {
-        int sfd = open("/dev/dvb/adapter0/frontend0", O_RDONLY | O_NONBLOCK);
-        if (sfd >= 0) {
-            struct dvb_frontend_info sfi;
-            memset(&sfi, 0, sizeof(sfi));
-            if (ioctl(sfd, FE_GET_INFO, &sfi) == 0 && sfi.name[0]) {
-                augma_strlcpy(sat->model, sfi.name, sizeof(sat->model));
-            }
-            close(sfd);
-            sat->online = true;
-        }
-    }
-    augma_strlcpy(sat->device, "/dev/dvb/adapter0", sizeof(sat->device));
-    augma_strlcpy(sat->types, "BS, CS, BS4K", sizeof(sat->types));
-    sat->adapter_idx = 0;
-    sat->enabled = true;
-    sat->pinned = true;
-
-    DiscoveredTuner hw[MAX_DISCOVERED_TUNERS];
-    size_t n_hw = scan_hardware_tuners(hw, MAX_DISCOVERED_TUNERS);
-    size_t cfg_len = 0;
-    char *cfg = read_whole_file(MIRAKC_TUNERS_PATH, &cfg_len);
-
-    for (size_t i = 0; i < n_hw && count < max_out; i++) {
-        AugmaTunerEntry *e = &out[count++];
-        memset(e, 0, sizeof(*e));
-        augma_strlcpy(e->name, hw[i].name, sizeof(e->name));
-        augma_strlcpy(e->model, hw[i].model, sizeof(e->model));
-        augma_strlcpy(e->device, hw[i].device, sizeof(e->device));
-        augma_strlcpy(e->types, hw[i].types, sizeof(e->types));
-        e->adapter_idx = hw[i].adapter_idx;
-        e->online = true;
-        e->enabled = true;
-        e->pinned = is_tuner_pinned_udev(e->name);
-        if (cfg) {
-            const char *pos = NULL, *end_sec = NULL;
-            if (find_tuner_section(cfg, cfg_len, e->name, &pos, &end_sec)) {
-                const char *dis = strstr(pos, "disabled: true");
-                if (dis && dis < end_sec) e->enabled = false;
-            }
-        }
-    }
-    if (cfg) {
-        const char *pos = NULL, *end_sec = NULL;
-        if (find_tuner_section(cfg, cfg_len, sat->name, &pos, &end_sec)) {
-            const char *dis = strstr(pos, "disabled: true");
-            if (dis && dis < end_sec) sat->enabled = false;
-        }
-        free(cfg);
-    }
-    return count;
+    return list_local_tuners(out, max_out);
 }
 
 bool augma_tuner_toggle_enabled(const char *tv_endpoint, const char *name) {
@@ -1466,20 +1921,116 @@ void augma_tuner_format_summary(const char *tv_endpoint, char *out, size_t out_c
         augma_strlcpy(out, tv_endpoint ? tv_endpoint : "Remote", out_cap);
         return;
     }
-    augma_strlcpy(out, "XCode6-SAT-0 [BS/CS/BS4K]", out_cap);
-    DiscoveredTuner found[MAX_DISCOVERED_TUNERS];
-    size_t n = scan_hardware_tuners(found, MAX_DISCOVERED_TUNERS);
+    AugmaTunerEntry entries[MAX_DISCOVERED_TUNERS + 1];
+    size_t n = list_local_tuners(entries, MAX_DISCOVERED_TUNERS + 1);
+    size_t pos = 0;
     for (size_t i = 0; i < n; i++) {
-        size_t cur = strlen(out);
-        if (cur + 8 >= out_cap) break;
-        snprintf(out + cur, out_cap - cur, "  •  %s [%s]", found[i].name, found[i].types);
+        if (!entries[i].online || !entries[i].enabled) continue;
+        const char *friendly = entries[i].model[0] ? entries[i].model : entries[i].name;
+        int w = snprintf(out + pos, out_cap - pos, "%s%s [%s]",
+                         pos > 0 ? "  •  " : "",
+                         friendly, entries[i].types);
+        if (w < 0 || (size_t)w >= out_cap - pos) break;
+        pos += (size_t)w;
     }
+    if (pos == 0) augma_strlcpy(out, "有効なチューナーなし", out_cap);
+}
+
+static bool token_list_contains(const char *csv, const char *band) {
+    if (!csv || !csv[0] || strcmp(csv, "ALL") == 0) return true;
+    return types_has_band(csv, band);
+}
+
+bool augma_tuner_scan_bands_async(const char *tv_endpoint,
+                                  const char *bands,
+                                  int gr_adapter_override) {
+    if (!is_local_endpoint(tv_endpoint)) return false;
+    if (access(MIRAKC_CHANNELS_PATH, R_OK | W_OK) != 0) {
+        pthread_mutex_lock(&g_scan_mu);
+        g_scan_phase = AUGMA_SCAN_PHASE_ERROR;
+        augma_strlcpy(g_scan_error_msg, "channels.yml に書き込み権限がありません", sizeof(g_scan_error_msg));
+        pthread_mutex_unlock(&g_scan_mu);
+        return false;
+    }
+
+    int gr_ad = -1, sat_ad = -1;
+    bool has_bs4k = false;
+    find_scan_adapters(gr_adapter_override, &gr_ad, &sat_ad, &has_bs4k);
+
+    bool want_gr = token_list_contains(bands, "GR") && gr_ad >= 0;
+    bool want_bs = token_list_contains(bands, "BS") && sat_ad >= 0;
+    bool want_cs = token_list_contains(bands, "CS") && sat_ad >= 0;
+    bool want_bs4k = token_list_contains(bands, "BS4K") && has_bs4k;
+
+    if (!want_gr && !want_bs && !want_cs && !want_bs4k) {
+        pthread_mutex_lock(&g_scan_mu);
+        g_scan_phase = AUGMA_SCAN_PHASE_ERROR;
+        if (bands && strcmp(bands, "GR") == 0) {
+            augma_strlcpy(g_scan_error_msg, "有効な地上波 (GR) チューナーがありません", sizeof(g_scan_error_msg));
+        } else {
+            augma_strlcpy(g_scan_error_msg, "指定した放送波に対応する有効なチューナーがありません", sizeof(g_scan_error_msg));
+        }
+        pthread_mutex_unlock(&g_scan_mu);
+        return false;
+    }
+
+    pthread_mutex_lock(&g_scan_mu);
+    if (g_scan_running) {
+        pthread_mutex_unlock(&g_scan_mu);
+        return true;
+    }
+    g_scan_running = true;
+    g_scan_satellite = (want_bs || want_cs || want_bs4k);
+    g_scan_cancel = false;
+    g_scan_done = false;
+    g_scan_phase = AUGMA_SCAN_PHASE_STOPPING;
+    g_scan_want_gr = want_gr;
+    g_scan_want_bs = want_bs;
+    g_scan_want_cs = want_cs;
+    g_scan_want_bs4k = want_bs4k;
+    g_scan_gr_adapter = gr_ad;
+    g_scan_sat_adapter = sat_ad;
+    g_scan_gr_active = false;
+    g_scan_sat_active = false;
+    g_scan_gr_pct = 0;
+    g_scan_sat_pct = 0;
+    g_scan_gr_eta_s = 0;
+    g_scan_sat_eta_s = 0;
+    g_scan_gr_ch[0] = '\0';
+    g_scan_sat_ch[0] = '\0';
+    g_scan_added = 0;
+    g_scan_locked = 0;
+    g_scan_pct = 0;
+    g_scan_eta_s = 15;
+    augma_strlcpy(g_scan_cur_ch, "mirakc を停止中...", sizeof(g_scan_cur_ch));
+    g_scan_found_list[0] = '\0';
+    g_scan_error_msg[0] = '\0';
+    g_scan_entry_count = 0;
+    g_scan_child_pid = -1;
+    pthread_mutex_unlock(&g_scan_mu);
+
+    pthread_t th;
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    int rc = pthread_create(&th, &attr, unified_scan_thread, NULL);
+    pthread_attr_destroy(&attr);
+    if (rc != 0) {
+        pthread_mutex_lock(&g_scan_mu);
+        g_scan_running = false;
+        g_scan_phase = AUGMA_SCAN_PHASE_ERROR;
+        augma_strlcpy(g_scan_error_msg, "スキャンスレッドを起動できませんでした", sizeof(g_scan_error_msg));
+        pthread_mutex_unlock(&g_scan_mu);
+        return false;
+    }
+    return true;
 }
 
 bool augma_tuner_scan_gr_async(const char *tv_endpoint,
                                bool only_if_missing,
                                bool replace_existing,
                                int adapter_override) {
+    (void)replace_existing;
     if (!is_local_endpoint(tv_endpoint)) return false;
     if (access(MIRAKC_CHANNELS_PATH, R_OK | W_OK) != 0) return false;
     if (only_if_missing) {
@@ -1490,52 +2041,41 @@ bool augma_tuner_scan_gr_async(const char *tv_endpoint,
         free(cfg);
         if (has_gr) return false;
     }
+    return augma_tuner_scan_bands_async(tv_endpoint, "GR", adapter_override);
+}
 
-    pthread_mutex_lock(&g_scan_mu);
-    if (g_scan_running) {
-        pthread_mutex_unlock(&g_scan_mu);
-        return true;
-    }
-    g_scan_running = true;
-    g_scan_satellite = false;
-    g_scan_cancel = false;
-    g_scan_done = false;
-    g_scan_replace = replace_existing;
-    g_scan_adapter = adapter_override;
-    g_scan_added = 0;
-    g_scan_locked = 0;
-    g_scan_pct = 0;
-    g_scan_eta_s = 14;
-    g_scan_cur_ch[0] = '\0';
-    g_scan_found_list[0] = '\0';
-    g_scan_entry_count = 0;
-    pthread_mutex_unlock(&g_scan_mu);
-
-    pthread_t th;
-    pthread_attr_t attr;
-    pthread_attr_init(&attr);
-    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
-    int rc = pthread_create(&th, &attr, gr_scan_thread, NULL);
-    pthread_attr_destroy(&attr);
-    if (rc != 0) {
-        pthread_mutex_lock(&g_scan_mu);
-        g_scan_running = false;
-        pthread_mutex_unlock(&g_scan_mu);
-        return false;
-    }
-    return true;
+bool augma_tuner_scan_sat_async(const char *tv_endpoint, const char *band) {
+    if (!band || (strcmp(band, "BS") && strcmp(band, "CS") && strcmp(band, "BS4K"))) return false;
+    return augma_tuner_scan_bands_async(tv_endpoint, band, -1);
 }
 
 void augma_tuner_scan_cancel(void) {
+    pid_t child = -1;
+    bool sat = false;
     pthread_mutex_lock(&g_scan_mu);
     if (g_scan_running) {
         g_scan_cancel = true;
-        if (g_scan_satellite) {
-            FILE *f = fopen("/run/augma-mirakc-scan.cancel", "w");
-            if (f) fclose(f);
-        }
+        child = g_scan_child_pid;
+        sat = g_scan_satellite;
     }
     pthread_mutex_unlock(&g_scan_mu);
+    if (sat) {
+        FILE *f = fopen("/run/augma-mirakc-scan.cancel", "w");
+        if (f) fclose(f);
+    }
+    if (child > 0) {
+        kill(-child, SIGTERM);
+    }
+}
+
+AugmaScanPhase augma_tuner_scan_phase(char *out_error, size_t err_sz) {
+    pthread_mutex_lock(&g_scan_mu);
+    AugmaScanPhase p = g_scan_phase;
+    if (out_error && err_sz > 0) {
+        augma_strlcpy(out_error, g_scan_error_msg, err_sz);
+    }
+    pthread_mutex_unlock(&g_scan_mu);
+    return p;
 }
 
 void augma_tuner_scan_status(bool *out_running,
@@ -1666,28 +2206,40 @@ void augma_tuner_format_summary(const char *tv_endpoint, char *out, size_t out_c
     size_t pos = 0;
     out[0] = '\0';
     for (size_t i = 0; i < g_mock_tuner_count; i++) {
-        if (!g_mock_tuners[i].enabled) continue;
+        if (!g_mock_tuners[i].online || !g_mock_tuners[i].enabled) continue;
+        const char *friendly = g_mock_tuners[i].model[0] ? g_mock_tuners[i].model : g_mock_tuners[i].name;
         int w = snprintf(out + pos, out_cap - pos, "%s%s [%s]",
                          pos > 0 ? "  •  " : "",
-                         g_mock_tuners[i].name,
+                         friendly,
                          g_mock_tuners[i].types);
         if (w < 0 || (size_t)w >= out_cap - pos) break;
         pos += (size_t)w;
     }
-    if (pos == 0) augma_strlcpy(out, "MockTuner (Disabled)", out_cap);
+    if (pos == 0) augma_strlcpy(out, "有効なチューナーなし", out_cap);
+}
+bool augma_tuner_scan_bands_async(const char *tv_endpoint,
+                                  const char *bands,
+                                  int gr_adapter_override) {
+    (void)tv_endpoint;
+    (void)bands;
+    (void)gr_adapter_override;
+    g_mock_scanning = true;
+    g_mock_scan_done_pending = false;
+    g_mock_scan_start_ms = augma_monotonic_ms();
+    return true;
 }
 bool augma_tuner_scan_gr_async(const char *tv_endpoint,
                                bool only_if_missing,
                                bool replace_existing,
                                int adapter_override) {
-    (void)tv_endpoint;
     (void)only_if_missing;
     (void)replace_existing;
-    (void)adapter_override;
-    g_mock_scanning = true;
-    g_mock_scan_done_pending = false;
-    g_mock_scan_start_ms = augma_monotonic_ms();
-    return true;
+    return augma_tuner_scan_bands_async(tv_endpoint, "GR", adapter_override);
+}
+AugmaScanPhase augma_tuner_scan_phase(char *out_error, size_t err_sz) {
+    mock_scan_advance();
+    if (out_error && err_sz > 0) out_error[0] = '\0';
+    return g_mock_scanning ? AUGMA_SCAN_PHASE_SCANNING : AUGMA_SCAN_PHASE_DONE;
 }
 void augma_tuner_scan_cancel(void) {
     g_mock_scanning = false;

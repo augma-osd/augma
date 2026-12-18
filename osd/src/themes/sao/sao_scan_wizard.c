@@ -19,14 +19,17 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     const AugmaRect r = SAO_SCAN_WIZARD_RECT; /* { 240, 156, 1440, 768 } */
     const size_t step = v->scan_wizard.tab;  /* 0: tuner, 1: scan, 2: hdmi, 3: welcome */
 
-    AugmaColor hdr_col = (step == 1 && v->scan_wizard.scanning)
-        ? pal->accent_fill
-        : ((step == 3 || (step == 1 && v->scan_wizard.completed)) ? pal->status_ok : pal->header_bg);
-    AugmaColor border_col = (step == 1 && v->scan_wizard.scanning)
-        ? pal->focus_stroke
-        : ((step == 3 || (step == 1 && v->scan_wizard.completed)) ? pal->status_ok : pal->panel_border);
+    const bool wiz_busy = (step == 1 && (v->scan_wizard.scanning || v->scan_wizard.syncing));
+    const bool wiz_err  = (step == 1 && v->scan_wizard.has_error);
+    const bool wiz_done = (step == 3 || (step == 1 && v->scan_wizard.completed && !v->scan_wizard.syncing));
+    AugmaColor hdr_col = wiz_err ? pal->status_err
+        : (wiz_busy ? pal->accent_fill
+        : (wiz_done ? pal->status_ok : pal->header_bg));
+    AugmaColor border_col = wiz_err ? pal->status_err
+        : (wiz_busy ? pal->focus_stroke
+        : (wiz_done ? pal->status_ok : pal->panel_border));
 
-    const bool light_hdr = !(step == 1 && (v->scan_wizard.scanning || v->scan_wizard.completed)) && (step != 3);
+    const bool light_hdr = !wiz_busy && !wiz_err && !wiz_done;
     sao_draw_card(cr, r, SAO_RAD_MAIN, 82.0, pal, &hdr_col, &border_col);
 
     /* Header */
@@ -47,10 +50,14 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         snprintf(badge, sizeof(badge), "%zu TUNERS", v->scan_wizard.n_tuners);
     } else if (step == 1 && v->scan_wizard.scanning) {
         snprintf(badge, sizeof(badge), "%d%%", (int)v->scan_wizard.progress_pct);
+    } else if (step == 1 && v->scan_wizard.syncing) {
+        snprintf(badge, sizeof(badge), "SYNC");
+    } else if (step == 1 && v->scan_wizard.has_error) {
+        snprintf(badge, sizeof(badge), "ERROR");
     } else if (step == 1 && v->scan_wizard.completed) {
         snprintf(badge, sizeof(badge), "DONE +%d", (int)v->scan_wizard.added_count);
     } else if (step == 1) {
-        snprintf(badge, sizeof(badge), "%s", v->scan_wizard.band[0] ? v->scan_wizard.band : "GR");
+        snprintf(badge, sizeof(badge), "%s", v->scan_wizard.band[0] ? v->scan_wizard.band : "NONE");
     } else if (step == 2) {
         snprintf(badge, sizeof(badge), "HDMI");
     } else {
@@ -120,23 +127,39 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                     AUGMA_ALIGN_RIGHT, AUGMA_VALIGN_MIDDLE, 1, true, count_txt);
 
     char line2[192];
+    const char *band_disp = v->scan_wizard.band_summary[0]
+        ? v->scan_wizard.band_summary
+        : (v->scan_wizard.band[0] ? v->scan_wizard.band : "未選択");
     if (step == 0) {
         snprintf(line2, sizeof(line2),
                  "チューナー: %s",
                  v->scan_wizard.tuner_summary[0] ? v->scan_wizard.tuner_summary : "ローカルチューナー");
     } else if (step == 1 && v->scan_wizard.scanning) {
         snprintf(line2, sizeof(line2), "スキャン中 (%s): %s  •  検出 %d ch  •  残り約 %ds",
-                 v->scan_wizard.band[0] ? v->scan_wizard.band : "GR",
+                 band_disp,
                  v->scan_wizard.current_ch[0] ? v->scan_wizard.current_ch : "準備中...",
                  (int)v->scan_wizard.locked_count,
                  (int)(v->scan_wizard.eta_s > 0 ? v->scan_wizard.eta_s : 0));
-    } else if (step == 1 && v->scan_wizard.completed) {
-        snprintf(line2, sizeof(line2), "スキャン完了: 検出 %d ch / 新規追加 %d ch (config.yml 自動適用済)",
+    } else if (step == 1 && v->scan_wizard.syncing) {
+        snprintf(line2, sizeof(line2), "mirakc 同期中: %s  •  検出 %d ch / 新規 +%d ch",
+                 v->scan_wizard.current_ch[0] ? v->scan_wizard.current_ch : "サービス反映待機中...",
                  (int)v->scan_wizard.locked_count,
                  (int)v->scan_wizard.added_count);
+    } else if (step == 1 && v->scan_wizard.has_error) {
+        snprintf(line2, sizeof(line2), "スキャンエラー (%s): %s",
+                 band_disp,
+                 v->scan_wizard.error_msg[0] ? v->scan_wizard.error_msg : "失敗しました");
+    } else if (step == 1 && v->scan_wizard.completed) {
+        snprintf(line2, sizeof(line2), "スキャン完了: 検出 %d ch / 新規追加 %d ch (mirakc 同期済 • %zu 件)",
+                 (int)v->scan_wizard.locked_count,
+                 (int)v->scan_wizard.added_count,
+                 v->scan_wizard.total_items);
+    } else if (step == 1 && !v->scan_wizard.can_scan) {
+        snprintf(line2, sizeof(line2),
+                 "スキャン可能な有効チューナーがありません — STEP 1 でチューナーを有効にしてください");
     } else if (step == 1) {
-        snprintf(line2, sizeof(line2), "放送波 %s のチャンネル一覧 (%zu 件) — GR/BS/CS/BS4K・ALL 対応",
-                 v->scan_wizard.band[0] ? v->scan_wizard.band : "GR",
+        snprintf(line2, sizeof(line2), "対象放送波: %s (%zu 件) — 「スキャン」で自動検出・mirakc 同期",
+                 band_disp,
                  v->scan_wizard.total_items);
     } else if (step == 2) {
         snprintf(line2, sizeof(line2),
@@ -241,10 +264,14 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     } else if (step == 1) {
         /* Step 2: 2-Column Channel Scan List */
         if (v->scan_wizard.n_items == 0) {
-            const char *empty_msg = v->scan_wizard.scanning
-                ? "受信可能なチャンネルを検索中..."
-                : "チャンネルがありません — 「スキャン開始」で自動検出します";
-            augma_text_draw(&t->tc, cr, t->f_row, pal->ink_muted,
+            const char *empty_msg;
+            if (v->scan_wizard.scanning) empty_msg = "受信可能なチャンネルを検索中...";
+            else if (v->scan_wizard.syncing) empty_msg = "mirakc とサービス情報を同期中...";
+            else if (v->scan_wizard.has_error && v->scan_wizard.error_msg[0]) empty_msg = v->scan_wizard.error_msg;
+            else if (!v->scan_wizard.can_scan) empty_msg = "有効なチューナーがありません (STEP 1 で有効化してください)";
+            else empty_msg = "チャンネルがありません — 「スキャン」で自動検出します";
+            augma_text_draw(&t->tc, cr, t->f_row,
+                            v->scan_wizard.has_error ? pal->status_err : pal->ink_muted,
                             list_box, AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, empty_msg);
         } else {
             int32_t col_w = (list_box.w - 40) / 2;
@@ -256,6 +283,7 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                                   col_w, 52 };
                 bool ch_sel = (!v->scan_wizard.nav_focused &&
                                !v->scan_wizard.scanning &&
+                               !v->scan_wizard.syncing &&
                                (v->scan_wizard.scroll_offset + i == v->scan_wizard.ch_cursor));
                 draw_wizard_row_card(cr, row, ch_sel, pal, 10.0);
 
@@ -380,6 +408,14 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
             augma_strlcpy(btn_labels[0], "中止", sizeof(btn_labels[0]));
             augma_strlcpy(btn_badges[0], "STOP", sizeof(btn_badges[0]));
             btn_bstyles[0] = AUGMA_BADGE_WARN;
+        } else if (v->scan_wizard.syncing) {
+            augma_strlcpy(btn_labels[0], "mirakc同期中", sizeof(btn_labels[0]));
+            augma_strlcpy(btn_badges[0], "SYNC", sizeof(btn_badges[0]));
+            btn_bstyles[0] = AUGMA_BADGE_ACCENT;
+        } else if (v->scan_wizard.has_error) {
+            augma_strlcpy(btn_labels[0], "再試行", sizeof(btn_labels[0]));
+            augma_strlcpy(btn_badges[0], "RETRY", sizeof(btn_badges[0]));
+            btn_bstyles[0] = AUGMA_BADGE_WARN;
         } else if (v->scan_wizard.completed) {
             augma_strlcpy(btn_labels[0], "再実行", sizeof(btn_labels[0]));
             augma_strlcpy(btn_badges[0], "RESCAN", sizeof(btn_badges[0]));
@@ -387,12 +423,15 @@ void sao_paint_scan_wizard(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         } else {
             augma_strlcpy(btn_labels[0], "スキャン", sizeof(btn_labels[0]));
             augma_strlcpy(btn_badges[0], "START", sizeof(btn_badges[0]));
-            btn_bstyles[0] = AUGMA_BADGE_OK;
+            btn_bstyles[0] = v->scan_wizard.can_scan ? AUGMA_BADGE_OK : AUGMA_BADGE_NEUTRAL;
         }
 
-        snprintf(btn_labels[1], sizeof(btn_labels[1]), "放送波: %s",
-                 v->scan_wizard.band[0] ? v->scan_wizard.band : "GR");
-        augma_strlcpy(btn_badges[1], "BAND", sizeof(btn_badges[1]));
+        augma_strlcpy(btn_labels[1], band_disp, sizeof(btn_labels[1]));
+        if (v->scan_wizard.completed && v->scan_wizard.has_next_band && v->scan_wizard.next_band[0]) {
+            snprintf(btn_badges[1], sizeof(btn_badges[1]), "次:%s", v->scan_wizard.next_band);
+        } else {
+            augma_strlcpy(btn_badges[1], "BAND", sizeof(btn_badges[1]));
+        }
         btn_bstyles[1] = AUGMA_BADGE_ACCENT;
 
         augma_strlcpy(btn_labels[2], "戻る", sizeof(btn_labels[2]));

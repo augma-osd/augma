@@ -71,12 +71,17 @@ void     augma_ui_show_conflict(AugmaUi *ui, uint64_t target_service,
                                 int64_t now_ms);
 void     augma_ui_show_scan_wizard(AugmaUi *ui, const char *tuner_summary,
                                    const char *band, int64_t now_ms);
+void     augma_ui_enter_scan_wizard_tab(AugmaUi *ui, const AugmaModel *m, size_t tab);
 void     augma_ui_update_scan_wizard(AugmaUi *ui, bool scanning, bool completed,
                                      int32_t pct, int32_t eta_s,
                                      int32_t locked_count, int32_t added_count,
                                      const char *current_ch,
                                      const AugmaScanChannelEntry *items,
                                      size_t n_items);
+void     augma_ui_set_scan_wizard_sync(AugmaUi *ui, bool syncing,
+                                       const char *status_text,
+                                       int32_t pct, int32_t eta_s);
+void     augma_ui_set_scan_wizard_error(AugmaUi *ui, const char *error_msg);
 void     augma_ui_set_scan_wizard_tuners(AugmaUi *ui,
                                          const AugmaTunerEntry *tuners,
                                          size_t n_tuners);
