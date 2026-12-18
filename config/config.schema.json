@@ -8,7 +8,7 @@
     "profile_overrides": { "type": "object" },
     "keymap": { "type": ["string", "null"] },
     "theme": { "type": "string", "default": "sao" },
-    "locale": { "type": "string", "enum": ["ja", "en"], "default": "ja" },
+    "locale": { "type": "string", "enum": ["ja", "en", "zh-Hans", "zh-Hant"], "default": "ja" },
     "fonts": {
       "type": "object",
       "properties": {
