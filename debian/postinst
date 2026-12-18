@@ -2,6 +2,7 @@
 set -e
 
 mkdir -p /var/lib/augma /etc/augma
+localedef -i ja_JP -f UTF-8 ja_JP.UTF-8
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload >/dev/null 2>&1 || true
 fi

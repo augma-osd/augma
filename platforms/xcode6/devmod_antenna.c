@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/device/device.h"
 #include "core/errors.h"
 #include "util/json_util.h"
@@ -45,9 +46,9 @@ static void update_short(Antenna *a) {
     a->short_state = value;
     if (value == 1) {
         AugmaError err;
-        augma_error_info(&err, "ANTENNA_SHORT", "⚠ アンテナ線がショートしています",
-                         "アンテナ電源に異常が検出されました。",
-                         "アンテナ線と接続先を確認してください。");
+        augma_error_info(&err, "ANTENNA_SHORT", _("device.antenna.short_detected"),
+                         _("device.antenna.power_fault"),
+                         _("device.antenna.check_connection"));
         a->host->emit(a->host, AUGMA_EV_DEVICE_WARNING, &err);
     }
     a->host->emit(a->host, AUGMA_EV_STATUS_CHANGED, NULL);
@@ -76,12 +77,12 @@ static bool antenna_get(void *self, const char *id, AugmaSettingValue *out) {
         for (int i = 0; i < 3; i++) {
             if (a->mode >= 0 && atoi(a->options[i].id) == a->mode) out->i = i;
         }
-        if (out->i < 0) augma_strlcpy(out->text, "未確認", sizeof(out->text));
+        if (out->i < 0) augma_strlcpy(out->text, _("device.antenna.unconfirmed"), sizeof(out->text));
         return true;
     }
     if (strcmp(id, "xcode6.antenna.short") == 0) {
-        augma_strlcpy(out->text, a->short_state < 0 ? "未確認" :
-                      a->short_state ? "⚠ 短絡" : "正常", sizeof(out->text));
+        augma_strlcpy(out->text, a->short_state < 0 ? _("device.antenna.unconfirmed") :
+                      a->short_state ? _("device.antenna.short_circuit") : _("device.antenna.normal"), sizeof(out->text));
         out->style = a->short_state > 0 ? AUGMA_BADGE_ERR : AUGMA_BADGE_NEUTRAL;
         return true;
     }
@@ -91,7 +92,7 @@ static void antenna_set(void *self, const char *id, const AugmaSettingValue *v,
                         AugmaSettingResultCb cb, void *ud) {
     Antenna *a = self;
     if (strcmp(id, "xcode6.antenna.power") != 0 || v->i < 0 || v->i >= 3) {
-        if (cb) cb(ud, id, false, NULL, "変更できませんでした");
+        if (cb) cb(ud, id, false, NULL, _("device.antenna.change_failed"));
         return;
     }
     int fd = open(a->mode_path, O_WRONLY | O_CLOEXEC);
@@ -109,7 +110,7 @@ static void antenna_set(void *self, const char *id, const AugmaSettingValue *v,
         if (cb) cb(ud, id, false, &err, NULL);
         return;
     }
-    if (cb) cb(ud, id, true, NULL, "アンテナ電源の変更を要求しました");
+    if (cb) cb(ud, id, true, NULL, _("device.antenna.change_requested"));
 }
 
 static AugmaDeviceModule *antenna_create(AugmaHost *host, struct json_object *cfg, AugmaError *err) {
@@ -135,12 +136,12 @@ static AugmaDeviceModule *antenna_create(AugmaHost *host, struct json_object *cf
         augma_strlcpy(a->options[i].id, augma_json_get_str(option, "id", ""), sizeof(a->options[i].id));
         augma_strlcpy(a->options[i].label, augma_json_get_str(option, "label", ""), sizeof(a->options[i].label));
     }
-    a->descs[0] = (AugmaSettingDesc){ .id = "xcode6.antenna.power", .label = "BS/CS アンテナ電源 (15V)",
-        .hint = "衛星アンテナへの給電設定",
+    a->descs[0] = (AugmaSettingDesc){ .id = "xcode6.antenna.power", .label = NI_("device.antenna.short_detected01"),
+        .hint = NI_("device.antenna.short_detected02"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_ENUM, .flags = AUGMA_SETTING_F_VOLATILE,
         .order = 40, .options = a->options, .n_options = 3 };
-    a->descs[1] = (AugmaSettingDesc){ .id = "xcode6.antenna.short", .label = "アンテナ短絡保護",
-        .hint = "給電ラインの異常検出",
+    a->descs[1] = (AugmaSettingDesc){ .id = "xcode6.antenna.short", .label = NI_("device.antenna.short_detected03"),
+        .hint = NI_("device.antenna.short_detected04"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_INFO, .flags = AUGMA_SETTING_F_VOLATILE,
         .order = 41 };
     a->provider = (AugmaSettingsProvider){ .name = "xcode6-antenna", .self = a,

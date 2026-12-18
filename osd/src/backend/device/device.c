@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/device/device.h"
 #include "core/log.h"
 #include "core/registry.h"
@@ -48,12 +49,12 @@ static void add_fallback(AugmaDevice *d, const char *mod_name, const char *reaso
     size_t i = d->n_fb++;
     snprintf(d->fb_descs[i].id, sizeof(d->fb_descs[i].id), "device.unavailable.%zu", i);
     snprintf(d->fb_descs[i].label, sizeof(d->fb_descs[i].label), "%s", mod_name);
-    augma_strlcpy(d->fb_descs[i].hint, "デバイスモジュール利用不可", sizeof(d->fb_descs[i].hint));
+    augma_strlcpy(d->fb_descs[i].hint, _("device.module.unavailable"), sizeof(d->fb_descs[i].hint));
     d->fb_descs[i].category = AUGMA_CAT_SYSTEM;
     d->fb_descs[i].type = AUGMA_SET_INFO;
     d->fb_descs[i].order = 90 + (int32_t)i;
-    snprintf(d->fb_texts[i], sizeof(d->fb_texts[i]), "利用不可 (%s)",
-             (reason && reason[0]) ? reason : "not found");
+    snprintf(d->fb_texts[i], sizeof(d->fb_texts[i]), _("device.module.unavailable_detail"),
+             (reason && reason[0]) ? reason : _("device.module.not_found"));
 }
 
 AugmaDevice *augma_device_create(AugmaHost *h, struct json_object *modules_array, AugmaError *err) {

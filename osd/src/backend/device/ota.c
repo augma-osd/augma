@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/device/device.h"
 #include "core/errors.h"
 #include "util/json_util.h"
@@ -52,17 +53,17 @@ static void ota_record(OtaDev *o, const char *line) {
     char version[96];
     if (strcmp(line, "OTA_READY") == 0) {
         o->update_ready = true;
-        augma_strlcpy(o->update_status, ota_text(o, "更新をインストールしました。再起動をお待ちください", "Update installed. Waiting for restart."), sizeof(o->update_status));
+        augma_strlcpy(o->update_status, ota_text(o, _("device.ota.install_wait_restart"), "Update installed. Waiting for restart."), sizeof(o->update_status));
     } else if (sscanf(line, "OTA_DOWNLOAD %d", &pct) == 1) {
-        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, "ダウンロード中 %d%%", "Downloading %d%%"), pct);
+        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, _("device.ota.downloading"), "Downloading %d%%"), pct);
     } else if (sscanf(line, "OTA_WRITE %d", &pct) == 1) {
-        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, "書き込み中 %d%%", "Installing %d%%"), pct);
+        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, _("device.ota.writing"), "Installing %d%%"), pct);
     } else if (strcmp(line, "OTA_VERIFY_MANIFEST") == 0) {
-        augma_strlcpy(o->update_status, ota_text(o, "署名を検証しています", "Verifying signature"), sizeof(o->update_status));
+        augma_strlcpy(o->update_status, ota_text(o, _("device.ota.verifying_signature"), "Verifying signature"), sizeof(o->update_status));
     } else if (strcmp(line, "OTA_VERIFY_IMAGE") == 0) {
-        augma_strlcpy(o->update_status, ota_text(o, "更新データを検証しています", "Verifying update"), sizeof(o->update_status));
+        augma_strlcpy(o->update_status, ota_text(o, _("device.ota.verifying_data"), "Verifying update"), sizeof(o->update_status));
     } else if (sscanf(line, "OTA_LATEST %95s", version) == 1) {
-        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, "すでに最新です (%s)", "Already up to date (%s)"), version);
+        snprintf(o->update_status, sizeof(o->update_status), ota_text(o, _("device.ota.up_to_date"), "Already up to date (%s)"), version);
     } else if (strncmp(line, "ERR_OTA_", 8) == 0) {
         AugmaError e;
         augma_strlcpy(o->update_error, line, sizeof(o->update_error));
@@ -95,7 +96,7 @@ static void ota_control_done(void *data) {
         AugmaError e;
         if (!j->ok) augma_error_set(&e, "ERR_OTA_CONTROL", NULL);
         j->cb(j->ud, id, j->ok, j->ok ? NULL : &e,
-              j->ok ? (j->background ? ota_text(o, "バックグラウンドで更新中", "Updating in background") : ota_text(o, "設定を保存しました", "Setting saved")) : e.why);
+              j->ok ? (j->background ? ota_text(o, _("device.ota.background_updating"), "Updating in background") : ota_text(o, _("device.ota.settings_saved"), "Setting saved")) : e.why);
     }
     free(j);
 }
@@ -162,7 +163,7 @@ static bool ota_start_update(OtaDev *o, AugmaSettingResultCb cb, void *ud) {
     o->update_state = AUGMA_ACTION_PENDING;
     o->update_ready = false;
     o->update_error[0] = '\0';
-    augma_strlcpy(o->update_status, ota_text(o, "更新を確認しています...", "Checking for updates..."), sizeof(o->update_status));
+    augma_strlcpy(o->update_status, ota_text(o, _("device.ota.checking"), "Checking for updates..."), sizeof(o->update_status));
     o->update_watch = augma_loop_add_fd(o->host->loop, pfd[0], AUGMA_IO_IN, ota_update_fd, o);
     return true;
 }
@@ -222,12 +223,12 @@ static void refresh_ota(OtaDev *o) {
     if (run_ota_cmd(o, o->status_cmd, buf, sizeof(buf)) && buf[0]) {
         char slot[16], state[16], version[48];
         if (sscanf(buf, "OTA_STATUS %15s %15s %47s", slot, state, version) == 3) {
-            const char *suffix = strcmp(state, "trial") == 0 ? ota_text(o, " (未確定)", " (trial)") :
-                strcmp(state, "ready") == 0 ? ota_text(o, " (再起動待ち)", " (restart pending)") : "";
+            const char *suffix = strcmp(state, "trial") == 0 ? ota_text(o, _("device.ota.install_wait_restart0"), " (trial)") :
+                strcmp(state, "ready") == 0 ? ota_text(o, _("device.ota.install_wait_restart1"), " (restart pending)") : "";
             snprintf(o->current_status, sizeof(o->current_status), "Slot %s%s • %s", slot, suffix, version);
         }
     } else {
-        augma_strlcpy(o->current_status, "バージョン情報未取得", sizeof(o->current_status));
+        augma_strlcpy(o->current_status, _("device.ota.install_wait_restart2"), sizeof(o->current_status));
     }
 }
 
@@ -250,12 +251,12 @@ static bool ota_get(void *self, const char *id, AugmaSettingValue *out) {
         return true;
     }
     if (strcmp(id, "ota.check") == 0) {
-        augma_strlcpy(out->text, "確認 / CHECK", sizeof(out->text));
+        augma_strlcpy(out->text, _("device.ota.install_wait_restart3"), sizeof(out->text));
         return true;
     }
     if (strcmp(id, "ota.apply") == 0) {
         out->action_state = o->update_state == AUGMA_ACTION_PENDING ? AUGMA_ACTION_PENDING : AUGMA_ACTION_IDLE;
-        augma_strlcpy(out->text, "更新 / UPDATE", sizeof(out->text));
+        augma_strlcpy(out->text, _("device.ota.install_wait_restart4"), sizeof(out->text));
         return true;
     }
     if (strcmp(id, "ota.progress") == 0) {
@@ -269,7 +270,7 @@ static bool ota_get(void *self, const char *id, AugmaSettingValue *out) {
         return true;
     }
     if (strcmp(id, "ota.factory_reset") == 0) {
-        augma_strlcpy(out->text, o->host->root_overlayfs ? "初期化 / RESET" : "利用不可", sizeof(out->text));
+        augma_strlcpy(out->text, o->host->root_overlayfs ? _("device.ota.install_wait_restart5") : _("device.ota.install_wait_restart6"), sizeof(out->text));
         return true;
     }
     return false;
@@ -284,7 +285,7 @@ static void ota_set(void *self, const char *id, const AugmaSettingValue *v,
         augma_worker_submit(o->host->worker, ota_control_run, ota_control_done, j);
         return;
     }
-    if (cb) cb(ud, id, false, NULL, "この項目は変更できません");
+    if (cb) cb(ud, id, false, NULL, _("device.ota.install_wait_restart7"));
 }
 
 static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void *ud) {
@@ -310,9 +311,9 @@ static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void
         if (o->host && o->host->emit) o->host->emit(o->host, AUGMA_EV_STATUS_CHANGED, NULL);
         char current[48], remote[48], display[160];
         if (sscanf(msg, "OTA_AVAILABLE %47s %47s", current, remote) == 2)
-            snprintf(display, sizeof(display), ota_text(o, "更新あり: %s → %s", "Update available: %s → %s"), current, remote);
+            snprintf(display, sizeof(display), ota_text(o, _("device.ota.install_wait_restart8"), "Update available: %s → %s"), current, remote);
         else
-            snprintf(display, sizeof(display), "%s", ota_text(o, "お使いのシステムは最新です", "Your system is up to date"));
+            snprintf(display, sizeof(display), "%s", ota_text(o, _("device.ota.install_wait_restart9"), "Your system is up to date"));
         if (cb) cb(ud, id, true, NULL, display);
         return;
     }
@@ -321,8 +322,8 @@ static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void
         if (!ota_start_update(o, cb, ud)) {
             AugmaError e;
             augma_error_info(&e, "ERR_OTA_APPLY",
-                             "システム更新に失敗しました",
-                             "更新を開始できませんでした", "しばらくしてからもう一度お試しください");
+                             _("device.ota.downloading0"),
+                             _("device.ota.downloading1"), _("device.ota.downloading2"));
             o->update_state = AUGMA_ACTION_FAILED;
             augma_strlcpy(o->update_status, e.why, sizeof(o->update_status));
             if (cb) cb(ud, id, false, &e, e.why);
@@ -337,15 +338,15 @@ static void ota_invoke(void *self, const char *id, AugmaSettingResultCb cb, void
         if (!f) {
             AugmaError e;
             augma_error_info(&e, "ERR_FACTORY_RESET",
-                             "初期化に失敗しました",
-                             "初期化フラグを書き込めませんでした", "");
+                             _("device.ota.downloading3"),
+                             _("device.ota.downloading4"), "");
             if (cb) cb(ud, id, false, &e, e.why);
             return;
         }
         fputs("1\n", f);
         fclose(f);
         sync();
-        if (cb) cb(ud, id, true, NULL, "初期化を開始します。まもなく再起動します...");
+        if (cb) cb(ud, id, true, NULL, _("device.ota.downloading5"));
         pid_t pid = fork();
         if (pid == 0) {
             execl("/bin/systemctl", "systemctl", "reboot", (char *)NULL);
@@ -382,8 +383,8 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
 
     o->descs[0] = (AugmaSettingDesc){
         .id = "ota.current",
-        .label = "ファームウェア情報",
-        .hint = "現在のバージョンと起動スロット",
+        .label = NI_("device.ota.install_wait_restart01"),
+        .hint = NI_("device.ota.install_wait_restart02"),
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE,
@@ -391,16 +392,16 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
     };
     o->descs[1] = (AugmaSettingDesc){
         .id = "ota.check",
-        .label = "更新を確認",
-        .hint = "新しいバージョンがあるか確認",
+        .label = NI_("device.ota.install_wait_restart03"),
+        .hint = NI_("device.ota.install_wait_restart04"),
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_ACTION,
         .order = 21,
     };
     o->descs[2] = (AugmaSettingDesc){
         .id = "ota.apply",
-        .label = "システムを更新",
-        .hint = "待機スロットに更新をインストール",
+        .label = NI_("device.ota.install_wait_restart05"),
+        .hint = NI_("device.ota.install_wait_restart06"),
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_DANGER,
@@ -408,22 +409,22 @@ static AugmaDeviceModule *ota_create(AugmaHost *h, struct json_object *cfg, Augm
     };
     o->descs[3] = (AugmaSettingDesc){
         .id = "ota.auto_check",
-        .label = "更新を自動確認",
-        .hint = "毎日更新を確認します",
+        .label = NI_("device.ota.install_wait_restart07"),
+        .hint = NI_("device.ota.install_wait_restart08"),
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_TOGGLE,
         .order = 23,
     };
     o->descs[4] = (AugmaSettingDesc){
         .id = "ota.factory_reset",
-        .label = "出荷時設定にリセット",
+        .label = NI_("device.ota.install_wait_restart09"),
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_DANGER | (h->root_overlayfs ? 0 : AUGMA_SETTING_F_READONLY),
         .order = 90,
     };
     snprintf(o->descs[4].hint, sizeof(o->descs[4].hint), "%s",
-             h->root_overlayfs ? "設定やチャンネルを初期化して再起動" : "OverlayFS 起動時のみ利用できます");
+             h->root_overlayfs ? _("device.ota.downloading6") : _("device.ota.downloading7"));
 
     o->provider = (AugmaSettingsProvider){
         .name = "ota",

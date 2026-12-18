@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/device/device.h"
 #include "core/log.h"
 #include "util/json_util.h"
@@ -74,9 +75,9 @@ static void pcsc_probe_run(void *arg) {
     if (rv != SCARD_S_SUCCESS) {
         j->daemon_ok = false;
         j->card_present = false;
-        snprintf(j->service_text, sizeof(j->service_text), "pcscd 接続エラー (0x%08lX)", (unsigned long)rv);
-        augma_strlcpy(j->reader_text, "未検出", sizeof(j->reader_text));
-        augma_strlcpy(j->card_text, "未確認", sizeof(j->card_text));
+        snprintf(j->service_text, sizeof(j->service_text), _("device.pcsc.service_error"), (unsigned long)rv);
+        augma_strlcpy(j->reader_text, _("device.pcsc.reader_undetected"), sizeof(j->reader_text));
+        augma_strlcpy(j->card_text, _("device.pcsc.unconfirmed"), sizeof(j->card_text));
         return;
     }
 
@@ -86,8 +87,8 @@ static void pcsc_probe_run(void *arg) {
     DWORD len = 0;
     rv = SCardListReaders(ctx, NULL, NULL, &len);
     if (rv != SCARD_S_SUCCESS || len <= 1) {
-        augma_strlcpy(j->reader_text, "リーダー未検出", sizeof(j->reader_text));
-        augma_strlcpy(j->card_text, "カードなし", sizeof(j->card_text));
+        augma_strlcpy(j->reader_text, _("device.pcsc.reader_missing"), sizeof(j->reader_text));
+        augma_strlcpy(j->card_text, _("device.pcsc.card_missing"), sizeof(j->card_text));
         SCardReleaseContext(ctx);
         return;
     }
@@ -122,18 +123,18 @@ static void pcsc_probe_run(void *arg) {
         for (DWORD i = 0; i < st.cbAtr && i < 12 && pos + 3 < sizeof(atr); i++) {
             pos += (size_t)snprintf(atr + pos, sizeof(atr) - pos, "%02X", st.rgbAtr[i]);
         }
-        snprintf(j->card_text, sizeof(j->card_text), "カード挿入済 • ATR %s", atr[0] ? atr : "--");
+        snprintf(j->card_text, sizeof(j->card_text), _("device.pcsc.card_inserted"), atr[0] ? atr : "--");
         if (j->dev->acas_reader && strstr(chosen, "ACAS")) {
             if (!j->cb && strcmp(chosen, j->dev->reader_text) == 0 &&
                 j->dev->acas_number[0]) {
                 augma_strlcpy(j->acas_number, j->dev->acas_number, sizeof(j->acas_number));
             } else if (!read_acas_number(ctx, chosen, j->acas_number)) {
-                augma_strlcpy(j->acas_number, "取得できません", sizeof(j->acas_number));
+                augma_strlcpy(j->acas_number, _("device.pcsc.acas_unavailable"), sizeof(j->acas_number));
             }
         }
     } else {
         j->card_present = false;
-        augma_strlcpy(j->card_text, "カード未挿入", sizeof(j->card_text));
+        augma_strlcpy(j->card_text, _("device.pcsc.card_not_inserted"), sizeof(j->card_text));
     }
 
     free(readers);
@@ -154,7 +155,7 @@ static void pcsc_probe_done(void *arg) {
         if (d->host && d->host->emit) d->host->emit(d->host, AUGMA_EV_STATUS_CHANGED, NULL);
         if (j->cb) {
             j->cb(j->ud, j->setting_id, d->card_present, NULL,
-                  d->card_present ? "スマートカードを検出しました" : "カードが検出されませんでした");
+                  d->card_present ? _("device.pcsc.card_detected") : _("device.pcsc.service_error0"));
         }
     }
     free(j);
@@ -197,11 +198,11 @@ static bool ps_get(void *self, const char *id, AugmaSettingValue *out) {
         return true;
     }
     if (strcmp(id, "pcsc.acas_number") == 0) {
-        augma_strlcpy(out->text, d->acas_number[0] ? d->acas_number : "未確認", sizeof(out->text));
+        augma_strlcpy(out->text, d->acas_number[0] ? d->acas_number : _("device.pcsc.unconfirmed"), sizeof(out->text));
         return true;
     }
     if (strcmp(id, "pcsc.reprobe") == 0) {
-        augma_strlcpy(out->text, "カード再検出 / RE-PROBE", sizeof(out->text));
+        augma_strlcpy(out->text, _("device.pcsc.service_error1"), sizeof(out->text));
         return true;
     }
     return false;
@@ -226,33 +227,33 @@ static AugmaDeviceModule *pcsc_create(AugmaHost *h, struct json_object *cfg, Aug
     d->host = h;
     augma_strlcpy(d->reader_match, augma_json_get_str(cfg, "reader_match", ""), sizeof(d->reader_match));
     d->acas_reader = strstr(d->reader_match, "ACAS") != NULL;
-    augma_strlcpy(d->service_text, "確認中…", sizeof(d->service_text));
-    augma_strlcpy(d->reader_text, "確認中…", sizeof(d->reader_text));
-    augma_strlcpy(d->card_text, "確認中…", sizeof(d->card_text));
+    augma_strlcpy(d->service_text, _("device.pcsc.service_error2"), sizeof(d->service_text));
+    augma_strlcpy(d->reader_text, _("device.pcsc.service_error2"), sizeof(d->reader_text));
+    augma_strlcpy(d->card_text, _("device.pcsc.service_error2"), sizeof(d->card_text));
 
     d->descs[0] = (AugmaSettingDesc){
-        .id = "pcsc.service", .label = "カードサービス状態",
-        .hint = "スマートカード制御サービス (pcscd)",
+        .id = "pcsc.service", .label = NI_("device.pcsc.service_error01"),
+        .hint = NI_("device.pcsc.service_error02"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_INFO, .order = 100,
     };
     d->descs[1] = (AugmaSettingDesc){
-        .id = "pcsc.reader", .label = "カードリーダー",
-        .hint = "検出されたスマートカードリーダー",
+        .id = "pcsc.reader", .label = NI_("device.pcsc.service_error03"),
+        .hint = NI_("device.pcsc.service_error04"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_INFO, .order = 110,
     };
     d->descs[2] = (AugmaSettingDesc){
-        .id = "pcsc.card", .label = "ACAS / B-CAS カード",
-        .hint = "決定キーでカード番号 QR コードを表示",
+        .id = "pcsc.card", .label = NI_("device.pcsc.service_error05"),
+        .hint = NI_("device.pcsc.service_error06"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE, .order = 120,
     };
     d->descs[3] = (AugmaSettingDesc){
-        .id = "pcsc.reprobe", .label = "カード再検出",
-        .hint = "リーダーのカード状態を即時再確認",
+        .id = "pcsc.reprobe", .label = NI_("device.pcsc.service_error07"),
+        .hint = NI_("device.pcsc.service_error08"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_ACTION, .order = 130,
     };
     d->descs[4] = (AugmaSettingDesc){
-        .id = "pcsc.acas_number", .label = "ACAS 番号",
+        .id = "pcsc.acas_number", .label = NI_("device.pcsc.service_error09"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_HIDDEN, .order = 125,
     };

@@ -115,7 +115,7 @@ static bool status(void *self, AugmaSettingCategory cat, AugmaSettingStatus *out
         out->style = AUGMA_BADGE_ERR;
         out->progress_pct = -1;
         snprintf(out->code, sizeof(out->code), "ERR_PLUGIN_EXIT");
-        snprintf(out->text, sizeof(out->text), _("%sが停止しました。接続を確認し、設定を入れ直してください"), m->plugins[i].desc.label);
+        snprintf(out->text, sizeof(out->text), _("plugin.exit.stopped"), m->plugins[i].desc.label);
         return true;
     }
     return false;
@@ -135,7 +135,7 @@ static void set(void *self, const char *id, const AugmaSettingValue *v,
             if (!p->enabled && p == m->session_plugin) augma_process_plugins_close(m);
             if (p->enabled) plugin_start(m, p); else plugin_stop(p);
         }
-        if (cb) cb(ud, id, ok, NULL, ok ? "設定を保存しました" : "設定を保存できませんでした");
+        if (cb) cb(ud, id, ok, NULL, ok ? _("plugin.settings.saved") : _("plugin.settings.save_failed"));
         return;
     }
 }
@@ -190,7 +190,16 @@ AugmaProcessPlugins *augma_process_plugins_new(AugmaLoop *loop, const char *stat
             }
         }
         snprintf(p->desc.id, sizeof(p->desc.id), "plugin.%s", json_object_get_string(id));
-        snprintf(p->desc.label, sizeof(p->desc.label), "%s", json_object_get_string(label));
+        struct json_object *domain, *label_key;
+        const char *label_text = json_object_get_string(label);
+        if (json_object_object_get_ex(obj, "text_domain", &domain) &&
+            json_object_object_get_ex(obj, "label_key", &label_key)) {
+            const char *name = json_object_get_string(domain);
+            bindtextdomain(name, AUGMA_LOCALEDIR);
+            bind_textdomain_codeset(name, "UTF-8");
+            label_text = dgettext(name, json_object_get_string(label_key));
+        }
+        snprintf(p->desc.label, sizeof(p->desc.label), "%s", label_text);
         snprintf(p->executable, sizeof(p->executable), "%s", json_object_get_string(exec));
         p->desc.category = AUGMA_CAT_PLUGIN;
         p->desc.type = AUGMA_SET_TOGGLE;

@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao.h"
 #include "themes/sao/sao_style.h"
 #include <math.h>
@@ -121,7 +122,7 @@ static void paint_quick_tools(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     if (sao_clip_hits(t, header))
         augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
                         header, AUGMA_ALIGN_LEFT,
-                        AUGMA_VALIGN_MIDDLE, 1, false, "ツール / TOOLS");
+                        AUGMA_VALIGN_MIDDLE, 1, false, _("sao.theme.tools"));
     for (size_t i = 0; i < v->tools.n_rows; i++) {
         int y = 274 + (int)i * 88;
         if (!sao_clip_hits(t, (AugmaRect){1426, y - 2, 428, 80})) continue;
@@ -145,7 +146,7 @@ static void paint_quick_tools(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     if (sao_clip_hits(t, footer))
         augma_text_draw(&t->tc, cr, t->f_badge, pal->ink_secondary,
                         footer, AUGMA_ALIGN_LEFT,
-                        AUGMA_VALIGN_MIDDLE, 1, false, "▲▼ 選択　◀▶ / 決定 変更　戻る");
+                        AUGMA_VALIGN_MIDDLE, 1, false, _("sao.theme.navigation_hint"));
 }
 
 static void sao_prewarm(AugmaTheme *theme, const AugmaView *view, const AugmaView *settings_view,
@@ -176,11 +177,11 @@ static void sao_prewarm(AugmaTheme *theme, const AugmaView *view, const AugmaVie
             if (!entry || !entry->desc) continue;
             augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
                             (AugmaRect){0, 0, label_width, 38}, AUGMA_ALIGN_LEFT,
-                            AUGMA_VALIGN_MIDDLE, 1, false, entry->desc->label);
+                            AUGMA_VALIGN_MIDDLE, 1, false, _(entry->desc->label));
             if (entry->desc->hint[0])
                 augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                                 (AugmaRect){0, 52, label_width - 8, 32}, AUGMA_ALIGN_LEFT,
-                                AUGMA_VALIGN_MIDDLE, 1, false, entry->desc->hint);
+                                AUGMA_VALIGN_MIDDLE, 1, false, _(entry->desc->hint));
         }
     }
     cairo_destroy(cr);
@@ -526,7 +527,7 @@ static void paint_content(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         sao_draw_card(cr, SAO_STALLED_RECT, SAO_RAD_MAIN, 0.0, pal, NULL, &pal->status_err);
         augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
                         SAO_STALLED_RECT, AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE,
-                        1, false, "映像が途切れています");
+                        1, false, _("sao.theme.video_stalled"));
     }
 }
 

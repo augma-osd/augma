@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao_style.h"
 #include <ctype.h>
 #include <math.h>
@@ -204,11 +205,11 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     augma_text_draw(&t->tc, cr, t->f_panel_hdr, hdr_ink,
                     (AugmaRect){ r.x + 92, r.y + 14, r.w - 340, 60 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false,
-                    "システム更新");
+                    _("sao.ota.system_update"));
 
     /* Header right status pill */
-    const char *hdr_badge = is_failed ? "ERROR"
-                          : (is_done ? (is_latest ? "UP TO DATE" : "DONE") : "UPDATING");
+    const char *hdr_badge = is_failed ? _("sao.ota.error_badge")
+                          : (is_done ? (is_latest ? _("sao.ota.up_to_date_badge") : _("sao.ota.done_badge")) : _("sao.ota.updating_badge"));
     draw_header_pill(t, cr, r.x + r.w - 36.0, r.y + 44.0,
                      hdr_badge, colored_hdr, AUGMA_BADGE_OK, pal);
 
@@ -233,8 +234,8 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     cairo_restore(cr);
 
     /* State badge + optional right-side detail (percentage or error code) */
-    const char *state_label = is_failed ? "エラー"
-                            : (is_done ? (is_latest ? "最新" : "完了") : "更新中");
+    const char *state_label = is_failed ? _("sao.ota.error")
+                            : (is_done ? (is_latest ? _("sao.ota.latest") : _("sao.ota.complete")) : _("sao.ota.updating"));
     AugmaBadgeStyle state_bstyle = is_failed ? AUGMA_BADGE_ERR
                                  : (is_done ? AUGMA_BADGE_OK : AUGMA_BADGE_ACCENT);
     sao_draw_badge(t, cr, slot.x + 42.0, slot.y + 24.0, 36.0,
@@ -256,8 +257,8 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
 
     /* Primary status message from OTA backend */
     const char *msg = v->ota.message[0] ? v->ota.message
-                    : (is_failed ? "更新できませんでした"
-                       : (is_done ? "お使いのシステムは最新です" : "更新を確認しています..."));
+                    : (is_failed ? _("sao.ota.update_failed")
+                       : (is_done ? _("sao.ota.system_latest") : _("sao.ota.checking_updates")));
     augma_text_draw(&t->tc, cr, t->f_title, pal->ink_primary,
                     (AugmaRect){ slot.x + 42, slot.y + 72, slot.w - 76, 92 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 2, false, msg);
@@ -328,11 +329,11 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     cairo_restore(cr);
 
     const char *guidance = is_failed
-        ? "ネットワーク接続をご確認のうえ、もう一度お試しください。"
+        ? _("sao.ota.network_retry")
         : (is_done
-           ? (is_latest ? "このまま引き続きご利用いただけます。"
-                        : "更新が完了しました。設定画面に戻ることができます。")
-           : "バックグラウンド更新中は映像に影響する場合があります。");
+           ? (is_latest ? _("sao.ota.continue_using")
+                        : _("sao.ota.update_complete"))
+           : _("sao.ota.background_warning"));
     augma_text_draw(&t->tc, cr, t->f_row, pal->ink_primary,
                     (AugmaRect){ notice.x + 52, notice.y + 8, notice.w - 74, notice.h - 16 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 2, false, guidance);
@@ -340,7 +341,7 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     /* Footer divider & remote key guidance */
     sao_draw_divider(cr, r.x + 40, r.x + r.w - 40, r.y + 492.0, pal);
 
-    const char *l_back = v->remote.labels.back[0] ? v->remote.labels.back : "戻る";
+    const char *l_back = v->remote.labels.back[0] ? v->remote.labels.back : _("sao.ota.back");
     if (is_busy) {
         AugmaRect button = { r.x + 40, r.y + 508, 510, 52 };
         cairo_save(cr);
@@ -353,7 +354,7 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         cairo_restore(cr);
         augma_text_draw(&t->tc, cr, t->f_row_bold, pal->focus_stroke,
                         button, AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false,
-                        "[決定] バックグラウンドで続ける");
+                        _("sao.ota.continue_background"));
     } else {
         double kw = sao_measure_badge(t, l_back);
         if (kw < 76.0) kw = 76.0;
@@ -375,11 +376,11 @@ void sao_paint_ota(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         augma_text_draw(&t->tc, cr, t->f_row, pal->ink_secondary,
                         (AugmaRect){ (int32_t)(kx + kw + 16.0), r.y + 512, 520, 48 },
                         AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false,
-                        "設定に戻る");
+                        _("sao.ota.return_settings"));
     }
 
     augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                     (AugmaRect){ r.x + r.w - 300, r.y + 512, 260, 48 },
                     AUGMA_ALIGN_RIGHT, AUGMA_VALIGN_MIDDLE, 1, true,
-                    "AUGMA // OTA");
+                    _("sao.ota.augma_ota_badge"));
 }

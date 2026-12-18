@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "core/config.h"
 #include "augma-build-config.h"
 #include "core/log.h"
@@ -84,24 +85,24 @@ void augma_remote_init_defaults(AugmaRemoteProfile *r) {
     if (!r) return;
     memset(r, 0, sizeof(*r));
     augma_strlcpy(r->id, "default", sizeof(r->id));
-    augma_strlcpy(r->name, "標準リモコン", sizeof(r->name));
+    augma_strlcpy(r->name, _("config.remote.default_name"), sizeof(r->name));
     r->numpad = AUGMA_NUMPAD_JP12;
-    augma_strlcpy(r->labels.ok, "決定", sizeof(r->labels.ok));
-    augma_strlcpy(r->labels.back, "戻る", sizeof(r->labels.back));
-    augma_strlcpy(r->labels.exit, "終了", sizeof(r->labels.exit));
-    augma_strlcpy(r->labels.menu, "ホーム", sizeof(r->labels.menu));
-    augma_strlcpy(r->labels.tools, "ツール", sizeof(r->labels.tools));
-    augma_strlcpy(r->labels.epg, "番組表", sizeof(r->labels.epg));
-    augma_strlcpy(r->labels.info, "番組情報", sizeof(r->labels.info));
-    augma_strlcpy(r->labels.display, "画面表示", sizeof(r->labels.display));
-    augma_strlcpy(r->labels.ch_step, "選局", sizeof(r->labels.ch_step));
-    augma_strlcpy(r->labels.data, "d データ", sizeof(r->labels.data));
-    augma_strlcpy(r->labels.direct_input, "3桁入力", sizeof(r->labels.direct_input));
-    augma_strlcpy(r->labels.subtitle, "字幕", sizeof(r->labels.subtitle));
-    augma_strlcpy(r->labels.audio_track, "音声切換", sizeof(r->labels.audio_track));
-    augma_strlcpy(r->labels.output_reset, "出力リセット", sizeof(r->labels.output_reset));
-    augma_strlcpy(r->labels.band, "放送波", sizeof(r->labels.band));
-    augma_strlcpy(r->labels.colors, "青赤緑黄", sizeof(r->labels.colors));
+    augma_strlcpy(r->labels.ok, _("config.remote.ok"), sizeof(r->labels.ok));
+    augma_strlcpy(r->labels.back, _("config.remote.back"), sizeof(r->labels.back));
+    augma_strlcpy(r->labels.exit, _("config.remote.exit"), sizeof(r->labels.exit));
+    augma_strlcpy(r->labels.menu, _("config.remote.home"), sizeof(r->labels.menu));
+    augma_strlcpy(r->labels.tools, _("config.remote.tools"), sizeof(r->labels.tools));
+    augma_strlcpy(r->labels.epg, _("config.remote.epg"), sizeof(r->labels.epg));
+    augma_strlcpy(r->labels.info, _("config.remote.info"), sizeof(r->labels.info));
+    augma_strlcpy(r->labels.display, _("config.remote.display"), sizeof(r->labels.display));
+    augma_strlcpy(r->labels.ch_step, _("config.remote.channel_step"), sizeof(r->labels.ch_step));
+    augma_strlcpy(r->labels.data, _("config.remote.data"), sizeof(r->labels.data));
+    augma_strlcpy(r->labels.direct_input, _("config.remote.direct_input"), sizeof(r->labels.direct_input));
+    augma_strlcpy(r->labels.subtitle, _("config.remote.subtitle"), sizeof(r->labels.subtitle));
+    augma_strlcpy(r->labels.audio_track, _("config.remote.audio_track"), sizeof(r->labels.audio_track));
+    augma_strlcpy(r->labels.output_reset, _("config.remote.output_reset"), sizeof(r->labels.output_reset));
+    augma_strlcpy(r->labels.band, _("config.remote.band"), sizeof(r->labels.band));
+    augma_strlcpy(r->labels.colors, _("config.remote.colors"), sizeof(r->labels.colors));
 }
 
 static uint32_t parse_remote_cap_name(const char *s) {
@@ -238,15 +239,15 @@ void augma_remote_format_summary(const AugmaRemoteProfile *r, char *out, size_t 
     const char *parts[8];
     size_t np = 0;
 
-    if (r->numpad == AUGMA_NUMPAD_JP12) parts[np++] = "12キー";
-    else if (r->numpad == AUGMA_NUMPAD_DIGITS10) parts[np++] = "10キー";
-    else parts[np++] = "十字キー";
+    if (r->numpad == AUGMA_NUMPAD_JP12) parts[np++] = _("config.remote.numpad_12");
+    else if (r->numpad == AUGMA_NUMPAD_DIGITS10) parts[np++] = _("config.remote.numpad_10");
+    else parts[np++] = _("config.remote.numpad_dpad");
 
-    if (r->caps & AUGMA_RCAP_COLOR_KEYS)   parts[np++] = "4色";
+    if (r->caps & AUGMA_RCAP_COLOR_KEYS)   parts[np++] = _("config.remote.color_keys");
     if (r->caps & AUGMA_RCAP_DATA)         parts[np++] = "d";
-    if (r->caps & AUGMA_RCAP_SUBTITLE)     parts[np++] = "字幕";
-    if (r->caps & AUGMA_RCAP_AUDIO_TRACK)  parts[np++] = "音声切換";
-    if (r->caps & AUGMA_RCAP_OUTPUT_RESET) parts[np++] = "出力リセット";
+    if (r->caps & AUGMA_RCAP_SUBTITLE)     parts[np++] = _("config.remote.subtitle");
+    if (r->caps & AUGMA_RCAP_AUDIO_TRACK)  parts[np++] = _("config.remote.audio_track");
+    if (r->caps & AUGMA_RCAP_OUTPUT_RESET) parts[np++] = _("config.remote.output_reset");
 
     size_t pos = 0;
     for (size_t i = 0; i < np && pos + 4 < sizeof(caps_buf); i++) {
@@ -254,7 +255,7 @@ void augma_remote_format_summary(const AugmaRemoteProfile *r, char *out, size_t 
                                 i ? " / " : "", parts[i]);
     }
 
-    const char *name = r->name[0] ? r->name : (r->id[0] ? r->id : "標準リモコン");
+    const char *name = r->name[0] ? r->name : (r->id[0] ? r->id : _("config.remote.default_name"));
     if (caps_buf[0]) {
         snprintf(out, n, "%s (%s)", name, caps_buf);
     } else {

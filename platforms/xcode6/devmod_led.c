@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/device/device.h"
 #include "util/json_util.h"
 #include <stdio.h>
@@ -48,7 +49,7 @@ static void led_set(void *self, const char *id, const AugmaSettingValue *v,
         led->selected[i] = v->i;
         if (i == led->standby && !led_apply(led)) {
             led->selected[i] = previous;
-            if (cb) cb(ud, id, false, NULL, "電源ランプを変更できませんでした");
+            if (cb) cb(ud, id, false, NULL, _("device.led.power_indicator_change_failed"));
             return;
         }
         struct json_object *obj = json_object_new_object();
@@ -56,10 +57,10 @@ static void led_set(void *self, const char *id, const AugmaSettingValue *v,
         json_object_object_add(obj, "standby", json_object_new_string(led->options[led->selected[1]].id));
         bool ok = augma_json_save_file(led->state_path, obj);
         json_object_put(obj);
-        if (cb) cb(ud, id, ok, NULL, ok ? "設定を更新しました" : "保存できませんでした");
+        if (cb) cb(ud, id, ok, NULL, ok ? _("device.led.settings_updated") : _("device.led.save_failed"));
         return;
     }
-    if (cb) cb(ud, id, false, NULL, "変更できませんでした");
+    if (cb) cb(ud, id, false, NULL, _("device.led.change_failed"));
 }
 static void led_standby(AugmaDeviceModule *module, bool on) {
     LedModule *led = (LedModule *)module;

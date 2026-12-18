@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao_style.h"
 #include <math.h>
 #include <stdio.h>
@@ -165,7 +166,7 @@ void sao_paint_alert(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     char what_buf[128];
     snprintf(what_buf, sizeof(what_buf), "%s %s",
              v->alert.is_error ? "◆" : "◇",
-             v->alert.err.what[0] ? v->alert.err.what : "システム通知");
+             v->alert.err.what[0] ? v->alert.err.what : _("sao.alert.system_notice"));
     augma_text_draw(&t->tc, cr, t->f_row_bold, SAO_WHITE,
                     (AugmaRect){ r.x + 22, r.y + 5, (int32_t)(r.w - cw - 48.0), 44 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, what_buf);

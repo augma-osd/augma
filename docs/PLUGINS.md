@@ -5,9 +5,10 @@
 Augma passes its configured UI language as `AUGMA_LOCALE` to both
 `live-overlay-v1` and `interactive-v1` processes, including systemd-scoped
 processes. The value is a language tag such as `ja` or `zh-CN`. Each plugin
-owns its translations and gettext domain; plugin labels in manifests remain
-Japanese. Broadcast applications, program metadata and viewer comments are not
-UI translations.
+owns its translations and gettext domain. A manifest can specify `text_domain`
+and `label_key` for the host to localize its label using that plugin's installed
+catalog. The required `label` remains the Japanese display text.
+Broadcast applications, program metadata and viewer comments are not UI translations.
 
 `augma-plugin-jikkyo` is an optional independent process that renders Niconico
 and NX-Jikkyo comments over live video, below the OSD. Switching service,

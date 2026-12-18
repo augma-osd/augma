@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao_style.h"
 #include <stdio.h>
 #include <string.h>
@@ -28,7 +29,7 @@ void sao_paint_about(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                     AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, "A  U  G  M  A");
 
     char ver_badge[64];
-    snprintf(ver_badge, sizeof(ver_badge), "インターナル・ビーター v%s",
+    snprintf(ver_badge, sizeof(ver_badge), _("sao.about.internal_beater_badge"),
              v->about.version[0] ? v->about.version : "0.1.0");
     double vbw = sao_measure_badge(t, ver_badge);
     sao_draw_badge(t, cr, hero.x + (hero.w - vbw) * 0.5, hero.y + 282.0, 38.0,
@@ -114,17 +115,17 @@ void sao_paint_about(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     }
 
     /* Footer */
-    const char *l_back = v->remote.labels.back[0] ? v->remote.labels.back : "戻る";
+    const char *l_back = v->remote.labels.back[0] ? v->remote.labels.back : _("sao.about.back");
     const char *l_exit = (v->remote.caps & AUGMA_RCAP_EXIT)
-        ? (v->remote.labels.exit[0] ? v->remote.labels.exit : "終了")
+        ? (v->remote.labels.exit[0] ? v->remote.labels.exit : _("sao.about.exit"))
         : l_back;
     char footer[192];
     if (v->screen == SCREEN_SETTINGS) {
         snprintf(footer, sizeof(footer),
-                 "[▲/▼] カテゴリ    [%s] 画面消去", l_exit);
+                 _("sao.about.settings_clear"), l_exit);
     } else {
         snprintf(footer, sizeof(footer),
-                 "[%s] 設定へ戻る    [%s] 画面消去", l_back, l_exit);
+                 _("sao.about.settings_return"), l_back, l_exit);
     }
     augma_text_draw(&t->tc, cr, t->f_small, pal->ink_secondary,
                     (AugmaRect){ rx, ry + 772, rw, 46 },

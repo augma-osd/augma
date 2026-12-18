@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "core/settings.h"
 #include <stdlib.h>
 #include <string.h>
@@ -113,43 +114,43 @@ void augma_settings_category_meta(AugmaSettingCategory cat, const char *locale,
     bool en = (locale && strncmp(locale, "en", 2) == 0);
     switch (cat) {
     case AUGMA_CAT_DISPLAY:
-        augma_strlcpy(title, "VIDEO & AUDIO", 32);
-        augma_strlcpy(subtitle, en ? "HDMI, HDR & Audio" : "映像・HDMI・音声出力", 48);
+        augma_strlcpy(title, _("settings.category.display_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.display_subtitle_en") : _("settings.category.display_subtitle"), 48);
         break;
     case AUGMA_CAT_AUDIO:
-        augma_strlcpy(title, "AUDIO / OUTPUT", 32);
-        augma_strlcpy(subtitle, en ? "Audio Sink & ALSA" : "音声出力・ALSA", 48);
+        augma_strlcpy(title, _("settings.category.audio_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.audio_subtitle_en") : _("settings.category.audio_subtitle"), 48);
         break;
     case AUGMA_CAT_NETWORK:
-        augma_strlcpy(title, "NETWORK", 32);
-        augma_strlcpy(subtitle, en ? "IP, DHCP & DNS" : "IP・DHCP・DNS 設定", 48);
+        augma_strlcpy(title, _("settings.category.network_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.network_subtitle_en") : _("settings.category.network_subtitle"), 48);
         break;
     case AUGMA_CAT_TUNER:
-        augma_strlcpy(title, "SETUP & CHANNELS", 32);
-        augma_strlcpy(subtitle, en ? "Wizard, Tuners & Overlay" : "初期設定・チューナー・表示", 48);
+        augma_strlcpy(title, _("settings.category.tuner_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.tuner_subtitle_en") : _("settings.category.tuner_subtitle"), 48);
         break;
     case AUGMA_CAT_SOURCES:
-        augma_strlcpy(title, "MIRAKURUN SOURCES", 32);
-        augma_strlcpy(subtitle, en ? "Mirakurun / mirakc Servers" : "Mirakurun・受信サーバー管理", 48);
+        augma_strlcpy(title, _("settings.category.sources_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.sources_subtitle_en") : _("settings.category.sources_subtitle"), 48);
         break;
     case AUGMA_CAT_SMARTCARD:
-        augma_strlcpy(title, "ACAS / CARD", 32);
-        augma_strlcpy(subtitle, en ? "Reader & ACAS Card" : "カードリーダー・ACAS 番号", 48);
+        augma_strlcpy(title, _("settings.category.smartcard_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.smartcard_subtitle_en") : _("settings.category.smartcard_subtitle"), 48);
         break;
     case AUGMA_CAT_SYSTEM:
-        augma_strlcpy(title, "THEME & GENERAL", 32);
-        augma_strlcpy(subtitle, en ? "Theme, Power & General" : "テーマ・電源・一般設定", 48);
+        augma_strlcpy(title, _("settings.category.system_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.system_subtitle_en") : _("settings.category.system_subtitle"), 48);
         break;
     case AUGMA_CAT_PLUGIN:
-        augma_strlcpy(title, "CAPTIONS & DATA", 32);
-        augma_strlcpy(subtitle, en ? "Captions & Overlays" : "字幕・データ放送", 48);
+        augma_strlcpy(title, _("settings.category.plugin_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.plugin_subtitle_en") : _("settings.category.plugin_subtitle"), 48);
         break;
     case AUGMA_CAT_ABOUT:
-        augma_strlcpy(title, "SYSTEM & ABOUT", 32);
-        augma_strlcpy(subtitle, en ? "System, OTA & About" : "システム・更新・本機情報", 48);
+        augma_strlcpy(title, _("settings.category.about_title"), 32);
+        augma_strlcpy(subtitle, en ? _("settings.category.about_subtitle_en") : _("settings.category.about_subtitle"), 48);
         break;
     default:
-        augma_strlcpy(title, "OTHER", 32);
+        augma_strlcpy(title, _("settings.category.other_title"), 32);
         augma_strlcpy(subtitle, "", 48);
         break;
     }

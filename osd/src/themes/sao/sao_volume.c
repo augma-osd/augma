@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao_style.h"
 #include <math.h>
 #include <stdio.h>
@@ -86,8 +87,8 @@ void sao_paint_volume(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     int32_t cw = r.w - 136;
 
     /* Label row: Japanese title + subtle English micro-tag */
-    const char *jp_lbl = muted ? "消音" : "音量";
-    const char *en_lbl = muted ? "MUTED" : "VOLUME";
+    const char *jp_lbl = muted ? _("sao.volume.muted") : _("sao.volume.volume");
+    const char *en_lbl = muted ? _("sao.volume.muted_badge") : _("sao.volume.volume_badge");
     AugmaColor title_col = muted ? pal->status_err : pal->ink_primary;
     AugmaColor sub_col   = muted ? pal->status_err : pal->ink_muted;
 
@@ -101,7 +102,7 @@ void sao_paint_volume(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     /* Right-aligned numeric readout */
     char val_buf[16];
     if (muted) {
-        snprintf(val_buf, sizeof(val_buf), "MUTE");
+        snprintf(val_buf, sizeof(val_buf), "%s", _("sao.volume.mute"));
     } else {
         snprintf(val_buf, sizeof(val_buf), "%d%%", (int)level);
     }

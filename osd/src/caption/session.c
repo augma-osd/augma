@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "caption/session.h"
 #include "caption/b24.h"
 #include "caption/b62.h"
@@ -52,7 +53,7 @@ static void on_track(void *ud, uint64_t id, const char *language, int removed) {
         }
     } else if (i == s->n_tracks && i < 8) {
         s->track_ids[i] = id;
-        snprintf(s->track_languages[i], sizeof(s->track_languages[i]), "%s", language && *language ? language : "字幕");
+        snprintf(s->track_languages[i], sizeof(s->track_languages[i]), "%s", language && *language ? language : _("caption.unspecified"));
         s->n_tracks++;
     }
 }

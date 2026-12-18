@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "core/app.h"
 #include "core/tuner_hotplug.h"
 #include "plugin/process.h"
@@ -58,6 +59,7 @@ struct AugmaApp {
     AugmaCaptionSession *caption;
     uint64_t caption_session_id;
     AugmaSettingsProvider caption_settings;
+    AugmaSettingDesc caption_enabled_desc;
     AugmaSettingDesc caption_language_desc;
     AugmaSettingOption caption_options[8];
 #endif
@@ -146,7 +148,7 @@ static bool on_factory_reset(void *ud, char *error, size_t error_size) {
 
     if (app->cfg.startup_mode_nvram &&
         !app->system_ops->set_startup_standby(NULL, app->cfg.state_dir, true)) {
-        snprintf(error, error_size, "起動モードを初期化できませんでした");
+        snprintf(error, error_size, _("app.startup.mode.init_failed"));
         return false;
     }
 
@@ -158,7 +160,7 @@ static bool on_factory_reset(void *ud, char *error, size_t error_size) {
     int stop_status;
     if (stop < 0 || waitpid(stop, &stop_status, 0) < 0 ||
         !WIFEXITED(stop_status) || WEXITSTATUS(stop_status) != 0) {
-        snprintf(error, error_size, "mirakc を停止できませんでした");
+        snprintf(error, error_size, _("app.mirakc.stop_failed"));
         return false;
     }
 
@@ -171,7 +173,7 @@ static bool on_factory_reset(void *ud, char *error, size_t error_size) {
     int restore_status;
     if (restore < 0 || waitpid(restore, &restore_status, 0) < 0 ||
         !WIFEXITED(restore_status) || WEXITSTATUS(restore_status) != 0) {
-        snprintf(error, error_size, "出荷時設定を復元できませんでした（restore-factory）");
+        snprintf(error, error_size, _("app.factory_restore.failed"));
         return false;
     }
 
@@ -194,7 +196,7 @@ static bool on_factory_reset(void *ud, char *error, size_t error_size) {
     }
     int status;
     if (pid < 0 || waitpid(pid, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        snprintf(error, error_size, "設定は消去されましたが、再起動できませんでした");
+        snprintf(error, error_size, _("app.config.cleared_restart_failed"));
         return false;
     }
     augma_loop_quit(app->loop);
@@ -248,38 +250,38 @@ static void reschedule_ui_timer(AugmaApp *app);
 static void schedule_tv_retry(AugmaApp *app);
 
 static void format_startup_retry_hint(const AugmaApp *app, char *out, size_t n) {
-    const char *ok = (app && app->cfg.remote.labels.ok[0]) ? app->cfg.remote.labels.ok : "決定";
-    const char *back = (app && app->cfg.remote.labels.back[0]) ? app->cfg.remote.labels.back : "戻る";
-    snprintf(out, n, "[%s] 再試行　[%s] キャンセルして選局", ok, back);
+    const char *ok = (app && app->cfg.remote.labels.ok[0]) ? app->cfg.remote.labels.ok : _("app.remote.ok");
+    const char *back = (app && app->cfg.remote.labels.back[0]) ? app->cfg.remote.labels.back : _("app.remote.back");
+    snprintf(out, n, _("app.retry.cancel_tune"), ok, back);
 }
 
 static void format_no_signal_hint(const AugmaApp *app, char *out, size_t n) {
-    const char *ok = (app && app->cfg.remote.labels.ok[0]) ? app->cfg.remote.labels.ok : "決定";
-    const char *ch = (app && app->cfg.remote.labels.ch_step[0]) ? app->cfg.remote.labels.ch_step : "選局";
+    const char *ok = (app && app->cfg.remote.labels.ok[0]) ? app->cfg.remote.labels.ok : _("app.remote.ok");
+    const char *ch = (app && app->cfg.remote.labels.ch_step[0]) ? app->cfg.remote.labels.ch_step : _("app.remote.channel");
     if (app && strncmp(app->cfg.locale, "en", 2) == 0) {
         snprintf(out, n, "[%s] Retry  [%s] Change channel", ok, ch);
     } else {
-        snprintf(out, n, "[%s] 再試行　[%s] チャンネル変更", ok, ch);
+        snprintf(out, n, _("app.retry.change_channel"), ok, ch);
     }
 }
 
 static void format_stream_eof_hint(const AugmaApp *app, char *out, size_t n) {
-    const char *ok = (app && app->cfg.remote.labels.ok[0]) ? app->cfg.remote.labels.ok : "決定";
-    const char *ch = (app && app->cfg.remote.labels.ch_step[0]) ? app->cfg.remote.labels.ch_step : "選局";
+    const char *ok = (app && app->cfg.remote.labels.ok[0]) ? app->cfg.remote.labels.ok : _("app.remote.ok");
+    const char *ch = (app && app->cfg.remote.labels.ch_step[0]) ? app->cfg.remote.labels.ch_step : _("app.remote.channel");
     if (app && strncmp(app->cfg.locale, "en", 2) == 0) {
         snprintf(out, n, "[%s] Reconnect  [%s] Change channel", ok, ch);
     } else {
-        snprintf(out, n, "[%s] 再接続　[%s] チャンネル変更", ok, ch);
+        snprintf(out, n, _("app.reconnect.change_channel"), ok, ch);
     }
 }
 
 static void format_scrambled_hint(const AugmaApp *app, char *out, size_t n) {
-    const char *menu = (app && app->cfg.remote.labels.menu[0])    ? app->cfg.remote.labels.menu    : "ホーム";
-    const char *ch   = (app && app->cfg.remote.labels.ch_step[0]) ? app->cfg.remote.labels.ch_step : "選局";
+    const char *menu = (app && app->cfg.remote.labels.menu[0])    ? app->cfg.remote.labels.menu    : _("app.remote.home");
+    const char *ch   = (app && app->cfg.remote.labels.ch_step[0]) ? app->cfg.remote.labels.ch_step : _("app.remote.channel");
     if (app && strncmp(app->cfg.locale, "en", 2) == 0) {
         snprintf(out, n, "[%s] Switch channel  [%s] Check smartcard", ch, menu);
     } else {
-        snprintf(out, n, "[%s] 別のチャンネルへ切替　[%s] カード確認", ch, menu);
+        snprintf(out, n, _("app.change_channel.check_card"), ch, menu);
     }
 }
 
@@ -294,13 +296,13 @@ static bool is_cas_card_offline(const AugmaApp *app) {
 }
 
 static void format_preempted_hint(const AugmaApp *app, char *out, size_t n) {
-    const char *ok   = (app && app->cfg.remote.labels.ok[0])      ? app->cfg.remote.labels.ok      : "決定";
-    const char *ch   = (app && app->cfg.remote.labels.ch_step[0]) ? app->cfg.remote.labels.ch_step : "選局";
-    const char *menu = (app && app->cfg.remote.labels.menu[0])    ? app->cfg.remote.labels.menu    : "ホーム";
+    const char *ok   = (app && app->cfg.remote.labels.ok[0])      ? app->cfg.remote.labels.ok      : _("app.remote.ok");
+    const char *ch   = (app && app->cfg.remote.labels.ch_step[0]) ? app->cfg.remote.labels.ch_step : _("app.remote.channel");
+    const char *menu = (app && app->cfg.remote.labels.menu[0])    ? app->cfg.remote.labels.menu    : _("app.remote.home");
     if (app && strncmp(app->cfg.locale, "en", 2) == 0) {
         snprintf(out, n, "[%s] Check reconnect  [%s] Switch channel  [%s] Priority", ok, ch, menu);
     } else {
-        snprintf(out, n, "[%s] 再接続を確認　[%s] 別チャンネル　[%s] 優先度設定", ok, ch, menu);
+        snprintf(out, n, _("app.reconnect.priority"), ok, ch, menu);
     }
 }
 
@@ -399,8 +401,8 @@ static bool open_databroadcast(AugmaApp *app) {
     AugmaStreamFormat fmt = augma_player_router_stream_format(app->router);
     if (!svc || fmt == AUGMA_FMT_UNKNOWN || app->model.live_state != LIVE_PLAYING) {
         AugmaError info;
-        augma_error_info(&info, "DATA", "データ放送",
-                         "再生中のチャンネルを確認してから、もう一度お試しください", "");
+        augma_error_info(&info, "DATA", _("app.data_broadcast.title"),
+                         _("app.data_broadcast.check_channel_retry"), "");
         augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
         mark_dirty(app);
@@ -433,10 +435,10 @@ static bool open_databroadcast(AugmaApp *app) {
     if (!augma_process_plugins_open(app->plugins, "data", &open_msg, &err)) {
         if ((app->cfg.remote.caps & AUGMA_RCAP_DATA) && app->cfg.remote.labels.data[0]) {
             snprintf(err.next, sizeof(err.next),
-                     "サービス状態を確認してから［%s］で再試行してください",
+                     _("app.service.retry_with_key"),
                      app->cfg.remote.labels.data);
         } else {
-            augma_strlcpy(err.next, "サービス状態を確認してから再試行してください", sizeof(err.next));
+            augma_strlcpy(err.next, _("app.service.retry"), sizeof(err.next));
         }
         augma_ui_show_alert(app->ui, &err, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
@@ -498,19 +500,24 @@ static void reschedule_ui_timer(AugmaApp *app) {
 
 #ifdef AUGMA_HAVE_CAPTION
 static const AugmaSettingDesc caption_desc = {
-    .id = "caption.enabled", .label = "字幕表示", .category = AUGMA_CAT_PLUGIN,
+    .id = "caption.enabled", .label = NI_("app.caption.enabled.label"), .category = AUGMA_CAT_PLUGIN,
     .type = AUGMA_SET_TOGGLE, .order = 10,
 };
 static size_t caption_count(void *self) { (void)self; return 2; }
 static const AugmaSettingDesc *caption_describe(void *self, size_t i) {
     AugmaApp *app = self;
-    if (i == 0) return &caption_desc;
+    if (i == 0) {
+        app->caption_enabled_desc = caption_desc;
+        augma_strlcpy(app->caption_enabled_desc.label, _(caption_desc.label), sizeof(app->caption_enabled_desc.label));
+        return &app->caption_enabled_desc;
+    }
     if (i != 1) return NULL;
     int selected;
     size_t n = app->caption ? augma_caption_session_tracks(app->caption, app->caption_options, 8, &selected) : 0;
-    app->caption_language_desc = (AugmaSettingDesc){ .id = "caption.language", .label = "字幕言語",
+    app->caption_language_desc = (AugmaSettingDesc){ .id = "caption.language", .label = NI_("app.caption.language.label"),
         .category = AUGMA_CAT_PLUGIN, .type = AUGMA_SET_ENUM, .order = 20,
         .options = app->caption_options, .n_options = n, .flags = n ? 0 : AUGMA_SETTING_F_HIDDEN };
+    augma_strlcpy(app->caption_language_desc.label, _("app.caption.language.label"), sizeof(app->caption_language_desc.label));
     return &app->caption_language_desc;
 }
 static bool caption_get(void *self, const char *id, AugmaSettingValue *v) {
@@ -534,14 +541,14 @@ static void caption_set(void *self, const char *id, const AugmaSettingValue *v,
             ok = augma_state_save(app->cfg.state_dir, &app->state);
         }
         mark_dirty(app);
-        if (cb) cb(ud, id, ok, NULL, ok ? "字幕言語を変更しました" : "字幕言語を変更できませんでした");
+        if (cb) cb(ud, id, ok, NULL, ok ? _("app.caption.language.changed") : _("app.caption.language.change_failed"));
         return;
     }
     app->state.caption_enabled = v->i != 0;
     if (app->caption) augma_caption_session_enable(app->caption, app->state.caption_enabled);
     bool saved = augma_state_save(app->cfg.state_dir, &app->state);
     mark_dirty(app);
-    if (cb) cb(ud, id, saved, NULL, saved ? "字幕設定を保存しました" : "字幕設定を保存できませんでした");
+    if (cb) cb(ud, id, saved, NULL, saved ? _("app.caption.settings.saved") : _("app.caption.settings.save_failed"));
 }
 #endif
 
@@ -662,7 +669,7 @@ static void finish_mirakc_sync(AugmaApp *app) {
     if (!app) return;
     app->mirakc_sync_pending = false;
     app->mirakc_sync_saw_up = false;
-    augma_ui_set_scan_wizard_sync(app->ui, false, "mirakc 同期完了", 100, 0);
+    augma_ui_set_scan_wizard_sync(app->ui, false, _("app.scan.sync.complete"), 100, 0);
     if (app->scan_result_pending_notify && !augma_ui_is_scan_wizard_open(app->ui)) {
         app->scan_result_pending_notify = false;
         AugmaError info;
@@ -670,14 +677,14 @@ static void finish_mirakc_sync(AugmaApp *app) {
         size_t total_svcs = augma_model_service_count(&app->model);
         if (app->scan_last_added > 0) {
             snprintf(msg, sizeof(msg),
-                     "チャンネルを %d 件追加しました (検出 %d ch • 全 %zu サービス同期済)",
+                     _("app.scan.sync.added"),
                      app->scan_last_added, app->scan_last_locked, total_svcs);
         } else {
             snprintf(msg, sizeof(msg),
-                     "スキャン・同期完了 (検出 %d ch / 新規追加なし • 全 %zu サービス)",
+                     _("app.scan.sync.complete_empty"),
                      app->scan_last_locked, total_svcs);
         }
-        augma_error_info(&info, "SCAN_DONE", "チャンネルスキャン完了", msg, "");
+        augma_error_info(&info, "SCAN_DONE", _("app.scan.complete"), msg, "");
         augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
     }
@@ -735,9 +742,9 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
     case AUGMA_EV_AUDIO_MONO:
         if (payload) {
             unsigned int mode = *(const unsigned int *)payload;
-            const char *text = mode == 1 ? "主音声" : mode == 2 ? "副音声" : "主＋副音声";
+            const char *text = mode == 1 ? _("app.audio.main") : mode == 2 ? _("app.audio.sub") : _("app.audio.main_sub");
             AugmaError info;
-            augma_error_info(&info, "AUDIO_MONO", "音声切換", text, "");
+            augma_error_info(&info, "AUDIO_MONO", _("app.audio.switch"), text, "");
             augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
             reschedule_ui_timer(app);
             mark_dirty(app);
@@ -748,11 +755,11 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
             const AugmaAudioTrackStatus *track = payload;
             char detail[80];
             if (track->count > 1)
-                snprintf(detail, sizeof(detail), "音声 %u / %u", track->index, track->count);
+                snprintf(detail, sizeof(detail), _("app.audio.track_position"), track->index, track->count);
             else
-                snprintf(detail, sizeof(detail), "%s", track->count ? "音声切替なし" : "音声情報を取得中");
+                snprintf(detail, sizeof(detail), "%s", track->count ? _("app.audio.no_switch") : _("app.audio.info_loading"));
             AugmaError info;
-            augma_error_info(&info, "AUDIO_TRACK", "音声切換", detail, "");
+            augma_error_info(&info, "AUDIO_TRACK", _("app.audio.switch"), detail, "");
             augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
             reschedule_ui_timer(app);
             mark_dirty(app);
@@ -776,7 +783,7 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
             if (app->tv->ops->scan_info &&
                 app->tv->ops->scan_info(app->tv, scan_ch, sizeof(scan_ch), &scan_pct, &scan_eta_s)) {
                 augma_ui_set_scan_wizard_sync(app->ui, true,
-                                              scan_ch[0] ? scan_ch : "mirakc サービス同期中...",
+                                              scan_ch[0] ? scan_ch : _("app.mirakc.services.syncing"),
                                               scan_pct, scan_eta_s);
             } else {
                 finish_mirakc_sync(app);
@@ -786,7 +793,7 @@ static void on_host_emit(AugmaHost *h, AugmaEventType ev, const void *payload) {
         break;
     case AUGMA_EV_OTA_AVAILABLE: {
         AugmaError info;
-        augma_error_info(&info, "OTA_AVAILABLE", "システム更新", "新しい更新があります", "");
+        augma_error_info(&info, "OTA_AVAILABLE", _("app.system_update.title"), _("app.system_update.available"), "");
         augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
         mark_dirty(app);
@@ -995,14 +1002,14 @@ static void on_eof_preempt_done(void *ud, const AugmaTunePreflight *pf, const Au
     AugmaError out;
     if (pf && pf->conflict && pf->n_holders > 0) {
         const AugmaTunerHolder *h = &pf->holders[0];
-        const char *who = h->agents[0] ? h->agents : "外部クライアント";
+        const char *who = h->agents[0] ? h->agents : _("app.external_client");
         const char *what_svc = h->service_text[0] ? h->service_text : h->tuner_name;
         if (strncmp(app->cfg.locale, "en", 2) == 0) {
             augma_error_set(&out, AUGMA_ERR_TUNER_PREEMPTED,
                             "%s (priority %d, %s)", who, (int)h->max_priority, what_svc);
         } else {
             augma_error_set(&out, AUGMA_ERR_TUNER_PREEMPTED,
-                            "%s（優先度 %d・%s）", who, (int)h->max_priority, what_svc);
+                            _("app.external_client.priority"), who, (int)h->max_priority, what_svc);
         }
         format_preempted_hint(app, out.next, sizeof(out.next));
     } else {
@@ -1103,7 +1110,7 @@ static void on_setting_done(void *ud, const char *id, bool ok,
         app->ota_background = false;
         if (ok && ota_ready) {
             AugmaError info;
-            augma_error_info(&info, "OTA_READY", "システム更新", "インストール済み・再起動待ち", "");
+            augma_error_info(&info, "OTA_READY", _("app.system_update.title"), _("app.system_update.installed_restart_pending"), "");
             augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
             reschedule_ui_timer(app);
         }
@@ -1128,14 +1135,14 @@ static void on_setting_done(void *ud, const char *id, bool ok,
         app->model.inline_status.style = AUGMA_BADGE_OK;
         app->model.inline_status.code[0] = '\0';
         snprintf(app->model.inline_status.text, sizeof(app->model.inline_status.text),
-                 "✓ %s", (message && message[0]) ? message : "設定を適用しました");
+                 "✓ %s", (message && message[0]) ? message : _("app.settings.applied"));
         if (e && e->desc && e->desc->hotkey == ACT_OUTPUT_RESET) {
             AugmaError info;
             char next_hint[128];
-            const char *l_menu = app->cfg.remote.labels.menu[0] ? app->cfg.remote.labels.menu : "ホーム";
-            snprintf(next_hint, sizeof(next_hint), "[%s] > PICTURE / HDMI で再調整できます", l_menu);
-            augma_error_info(&info, "HDMI_RESET", "HDMI 出力リセット",
-                             (message && message[0]) ? message : "HDMI出力を 1080p SDR にリセットしました",
+            const char *l_menu = app->cfg.remote.labels.menu[0] ? app->cfg.remote.labels.menu : _("app.remote.home");
+            snprintf(next_hint, sizeof(next_hint), _("app.hdmi.adjust_hint"), l_menu);
+            augma_error_info(&info, "HDMI_RESET", _("app.hdmi.reset.title"),
+                             (message && message[0]) ? message : _("app.hdmi.reset.done"),
                              next_hint);
             augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
             reschedule_ui_timer(app);
@@ -1147,14 +1154,14 @@ static void on_setting_done(void *ud, const char *id, bool ok,
                       sizeof(app->model.inline_status.code));
         snprintf(app->model.inline_status.text, sizeof(app->model.inline_status.text),
                  "✕ %.120s", (err && err->why[0]) ? err->why
-                           : (message && message[0]) ? message : "設定の適用に失敗しました");
+                           : (message && message[0]) ? message : _("app.settings.apply_failed"));
         if (err) {
             augma_ui_show_alert(app->ui, err, true, (int64_t)augma_monotonic_ms());
             reschedule_ui_timer(app);
         } else if (augma_ui_screen(app->ui) == SCREEN_QUICK_TOOLS) {
             AugmaError failure;
-            augma_error_info(&failure, AUGMA_ERR_DEVICE_APPLY, "設定を変更できませんでした",
-                             message ? message : "設定を適用できませんでした", "もう一度お試しください");
+            augma_error_info(&failure, AUGMA_ERR_DEVICE_APPLY, _("app.settings.change_failed"),
+                             message ? message : _("app.settings.apply_failed_detail"), _("app.retry.prompt"));
             augma_ui_show_alert(app->ui, &failure, true, (int64_t)augma_monotonic_ms());
             reschedule_ui_timer(app);
         }
@@ -1233,10 +1240,10 @@ static void open_scan_wizard(AugmaApp *app, const char *band, bool auto_start) {
                                 found_list, sizeof(found_list));
         size_t n_ent = augma_tuner_scan_get_items(entries, 64);
         augma_ui_update_scan_wizard(app->ui, true, false, pct, eta_s, locked, 0,
-                                    cur_ch[0] ? cur_ch : "準備中...", entries, n_ent);
+                                    cur_ch[0] ? cur_ch : _("app.scan.preparing"), entries, n_ent);
         augma_ui_enter_scan_wizard_tab(app->ui, &app->model, 1);
     } else if (app->mirakc_sync_pending) {
-        augma_ui_set_scan_wizard_sync(app->ui, true, "mirakc とチャンネル同期中...", 100, 0);
+        augma_ui_set_scan_wizard_sync(app->ui, true, _("app.scan.syncing"), 100, 0);
         augma_ui_enter_scan_wizard_tab(app->ui, &app->model, 1);
     }
     mark_dirty(app);
@@ -1251,16 +1258,16 @@ static void intent_scan_wizard_start(void *ud, const char *band, int adapter_idx
     const char *target = (band && band[0]) ? band : "ALL";
     if (augma_tuner_scan_bands_async(app->cfg.tv_endpoint, target, adapter_idx)) {
         augma_ui_update_scan_wizard(app->ui, true, false, 0, 15, 0, 0,
-                                    "mirakc を停止中...", NULL, 0);
+                                    _("app.mirakc.stopping"), NULL, 0);
         mark_dirty(app);
     } else {
         char reason[160] = {0};
         augma_tuner_scan_phase(reason, sizeof(reason));
-        const char *msg = reason[0] ? reason : "利用可能な有効チューナーがありません";
+        const char *msg = reason[0] ? reason : _("app.tuner.none_available");
         augma_ui_set_scan_wizard_error(app->ui, msg);
         AugmaError err;
-        augma_error_info(&err, "NO_TUNER", "チューナー未検出", msg,
-                         "STEP 1 でチューナー接続・有効状態を確認してください");
+        augma_error_info(&err, "NO_TUNER", _("app.tuner.not_detected"), msg,
+                         _("app.tuner.check_step1"));
         augma_ui_show_alert(app->ui, &err, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
         mark_dirty(app);
@@ -1335,7 +1342,7 @@ static void intent_scan_wizard_stop(void *ud) {
     if (!app) return;
     augma_tuner_scan_cancel();
     augma_ui_update_scan_wizard(app->ui, true, false, 0, 0, 0, 0,
-                                "中止中 (mirakc 復旧中)...", NULL, 0);
+                                _("app.scan.cancel_recovering"), NULL, 0);
     mark_dirty(app);
 }
 
@@ -1348,8 +1355,8 @@ static void intent_scan_wizard_close(void *ud) {
         }
         app->scan_result_pending_notify = true;
         AugmaError info;
-        augma_error_info(&info, "SCAN_BG", "スキャン / mirakc 同期を継続中",
-                         "バックグラウンドで実行しています。完了後に番組リストを同期します。", "");
+        augma_error_info(&info, "SCAN_BG", _("app.scan.background_sync"),
+                         _("app.scan.background_sync_detail"), "");
         augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
     } else if (app->cfg.autoplay && app->model.current_service != 0 && !app->standby_active) {
@@ -1363,8 +1370,8 @@ static void intent_scan_wizard_start_tv(void *ud) {
     app->scan_start_pending = true;
     if (is_scan_running_now() || app->mirakc_sync_pending) {
         AugmaError info;
-        augma_error_info(&info, "SCAN_SYNC_WAIT", "mirakc とチャンネル同期中",
-                         "同期が完了次第、自動で視聴を開始します。", "");
+        augma_error_info(&info, "SCAN_SYNC_WAIT", _("app.scan.sync_waiting"),
+                         _("app.scan.sync_autoplay"), "");
         augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
     }
@@ -1456,7 +1463,7 @@ static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
     if (app->mirakc_sync_pending) {
         if (!ok) {
             if (now < app->mirakc_sync_deadline_ms) {
-                augma_ui_set_scan_wizard_sync(app->ui, true, "mirakc の再起動を待機中...", 100, 0);
+                augma_ui_set_scan_wizard_sync(app->ui, true, _("app.mirakc.restart_wait"), 100, 0);
                 if (app->retry_timer_id > 0) augma_loop_cancel_timer(app->loop, app->retry_timer_id);
                 app->retry_timer_id = augma_loop_add_timer(app->loop, 1000, false, on_retry_timer, app);
                 mark_dirty(app);
@@ -1478,7 +1485,7 @@ static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
                 app->tv->ops->scan_info(app->tv, scan_ch, sizeof(scan_ch), &scan_pct, &scan_eta_s) &&
                 now < app->mirakc_sync_deadline_ms) {
                 augma_ui_set_scan_wizard_sync(app->ui, true,
-                                              scan_ch[0] ? scan_ch : "mirakc サービス同期中...",
+                                              scan_ch[0] ? scan_ch : _("app.mirakc.services.syncing"),
                                               scan_pct, scan_eta_s);
                 mark_dirty(app);
                 return;
@@ -1533,17 +1540,17 @@ static void on_tv_refresh_done(void *ud, bool ok, const AugmaError *err) {
         if (app->tv && app->tv->ops->scan_info &&
             app->tv->ops->scan_info(app->tv, scan_ch, sizeof(scan_ch), &scan_pct, &scan_eta_s)) {
             char body[160], next_msg[160];
-            snprintf(body, sizeof(body), "現在スキャン中: %s (%d%%)", scan_ch, scan_pct);
+            snprintf(body, sizeof(body), _("app.scan.progress"), scan_ch, scan_pct);
             if (scan_eta_s > 0) {
                 snprintf(next_msg, sizeof(next_msg),
-                         "残り約 %d分%02d秒 — 完了後に自動で視聴を開始します",
+                         _("app.scan.remaining_autoplay"),
                          scan_eta_s / 60, scan_eta_s % 60);
             } else {
                 snprintf(next_msg, sizeof(next_msg),
-                         "EPG・チャンネル取得完了までお待ちください");
+                         _("app.scan.epg_wait"));
             }
             augma_error_info(&app->startup_error, "SETUP_SCAN",
-                             "初期セットアップ中（チャンネルスキャン）", body, next_msg);
+                             _("app.setup.scan_in_progress"), body, next_msg);
             if (!augma_ui_is_menu_open(app->ui) && !augma_ui_is_scan_wizard_open(app->ui)) {
                 augma_ui_show_alert(app->ui, &app->startup_error, false, (int64_t)augma_monotonic_ms());
                 mark_dirty(app);
@@ -1678,7 +1685,7 @@ static void intent_audio_next(void *ud) {
     AugmaApp *app = ud;
     if (!augma_player_router_audio_next(app->router)) {
         AugmaError info;
-        augma_error_info(&info, "AUDIO_UNAVAILABLE", "音声切換", "このプレーヤーでは切り替えられません", "");
+        augma_error_info(&info, "AUDIO_UNAVAILABLE", _("app.audio.switch"), _("app.audio.unavailable"), "");
         augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
         mark_dirty(app);
@@ -1972,16 +1979,16 @@ static void on_poll_timer(void *ud) {
                                         found_list, sizeof(found_list));
                 augma_ui_update_scan_wizard(app->ui, false, false,
                                             100, 0, locked_chs, added_chs,
-                                            "mirakc とチャンネル同期中...", entries, n_ent);
-                augma_ui_set_scan_wizard_sync(app->ui, true, "mirakc とチャンネル同期中...", 100, 0);
+                                            _("app.scan.syncing"), entries, n_ent);
+                augma_ui_set_scan_wizard_sync(app->ui, true, _("app.scan.syncing"), 100, 0);
                 if (!augma_ui_is_scan_wizard_open(app->ui)) {
                     app->scan_result_pending_notify = true;
                     AugmaError info;
                     char msg[224];
                     snprintf(msg, sizeof(msg),
-                             "スキャン完了 (検出 %d ch / 新規 +%d ch) — mirakc と同期中...",
+                             _("app.scan.complete_syncing"),
                              locked_chs, added_chs);
-                    augma_error_info(&info, "SCAN_SYNC", "チャンネルスキャン", msg, "");
+                    augma_error_info(&info, "SCAN_SYNC", _("app.scan.title"), msg, "");
                     augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
                     reschedule_ui_timer(app);
                 }
@@ -1999,8 +2006,8 @@ static void on_poll_timer(void *ud) {
                 AugmaError info;
                 char msg[224];
                 snprintf(msg, sizeof(msg),
-                         "検出したチューナーを追加しました: %s", added_names);
-                augma_error_info(&info, "TUNER_ADDED", "チューナー追加", msg, "");
+                         _("app.tuner.added"), added_names);
+                augma_error_info(&info, "TUNER_ADDED", _("app.tuner.add.title"), msg, "");
                 augma_ui_show_alert(app->ui, &info, false,
                                     (int64_t)augma_monotonic_ms());
                 reschedule_ui_timer(app);
@@ -2059,12 +2066,12 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
         }
     }
 
-    char message_locale[sizeof(app->cfg.locale)];
-    snprintf(message_locale, sizeof(message_locale), "%s", app->cfg.locale);
+    char message_locale[sizeof(app->cfg.locale) + 4];
+    snprintf(message_locale, sizeof(message_locale), "%s:ja", app->cfg.locale);
     for (char *p = message_locale; *p; p++) if (*p == '-') *p = '_';
     setenv("LANGUAGE", message_locale, 1);
-    setlocale(LC_MESSAGES, "C.UTF-8");
-    bindtextdomain("augma", AUGMA_LOCALEDIR);
+    setlocale(LC_MESSAGES, "ja_JP.UTF-8");
+    bindtextdomain("augma", inline_worker ? AUGMA_BUILD_LOCALEDIR : AUGMA_LOCALEDIR);
     bind_textdomain_codeset("augma", "UTF-8");
     augma_error_set_locale(app->cfg.locale);
     app->loop = augma_loop_new();
@@ -2378,7 +2385,7 @@ void augma_app_handle_action(AugmaApp *app, AugmaAction a, bool is_repeat) {
         if (app->caption) augma_caption_session_enable(app->caption, app->state.caption_enabled);
         augma_state_save(app->cfg.state_dir, &app->state);
         AugmaError info;
-        augma_error_info(&info, "CAPTION", "字幕", app->state.caption_enabled ? "オン" : "オフ", "");
+        augma_error_info(&info, "CAPTION", _("app.caption.title"), app->state.caption_enabled ? _("app.toggle.on") : _("app.toggle.off"), "");
         augma_ui_show_alert(app->ui, &info, false, (int64_t)augma_monotonic_ms());
         reschedule_ui_timer(app);
         mark_dirty(app);

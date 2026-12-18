@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "broadcast_clock_service.h"
 #include "broadcast_clock.h"
 #include "core/config.h"
@@ -106,13 +107,13 @@ void augma_clock_service_release(void *ud) {
 
 static const char *status_text_for(AugmaClockSyncStatus st) {
     switch (st) {
-    case AUGMA_CLOCK_SYNCED:            return "放送時刻に同期しました";
-    case AUGMA_CLOCK_ALREADY_SYNCED:    return "放送時刻と同期済み";
-    case AUGMA_CLOCK_NTP_ACTIVE:        return "ネットワーク時刻同期が有効です";
-    case AUGMA_CLOCK_UNAVAILABLE:       return "時刻同期を確認できません: timedated を確認";
-    case AUGMA_CLOCK_PERMISSION_DENIED: return "時刻を設定できません: 権限を確認";
+    case AUGMA_CLOCK_SYNCED:            return _("clock.sync.completed");
+    case AUGMA_CLOCK_ALREADY_SYNCED:    return _("clock.sync.already_synced");
+    case AUGMA_CLOCK_NTP_ACTIVE:        return _("clock.sync.network_active");
+    case AUGMA_CLOCK_UNAVAILABLE:       return _("clock.sync.unavailable");
+    case AUGMA_CLOCK_PERMISSION_DENIED: return _("clock.sync.permission_denied");
     case AUGMA_CLOCK_UNSUPPORTED:
-    default:                            return "時刻同期に systemd が必要です";
+    default:                            return _("clock.sync.systemd_required");
     }
 }
 
@@ -160,7 +161,7 @@ static bool get(void *p, const char *id, AugmaSettingValue *v) {
 static void set(void *p, const char *id, const AugmaSettingValue *v, AugmaSettingResultCb cb, void *ud) {
     AugmaClockService *s = p;
     if (strcmp(id, "clock.enabled")) {
-        if (cb) cb(ud, id, false, NULL, "変更できません");
+        if (cb) cb(ud, id, false, NULL, _("clock.settings.change_failed"));
         return;
     }
     struct json_object *o = json_object_new_object();
@@ -172,10 +173,10 @@ static void set(void *p, const char *id, const AugmaSettingValue *v, AugmaSettin
         s->enabled = v->i != 0;
         s->pending = false;
         s->last_ms = 0;
-        augma_strlcpy(s->status, s->enabled ? "放送時刻を待機中" : "放送時刻同期はオフ", sizeof(s->status));
+    augma_strlcpy(s->status, s->enabled ? _("clock.sync.waiting") : _("clock.sync.disabled"), sizeof(s->status));
         pthread_mutex_unlock(&s->mutex);
     }
-    if (cb) cb(ud, id, ok, NULL, ok ? "設定を保存しました" : "設定を保存できません");
+    if (cb) cb(ud, id, ok, NULL, ok ? _("clock.settings.saved") : _("clock.settings.save_failed"));
 }
 
 AugmaClockService *augma_clock_service_new(const char *state_dir, const AugmaSystemOps *sys) {
@@ -192,7 +193,7 @@ AugmaClockService *augma_clock_service_new(const char *state_dir, const AugmaSys
         s->enabled = augma_json_get_bool(o, "enabled", false);
         json_object_put(o);
     }
-    augma_strlcpy(s->status, s->enabled ? "放送時刻を待機中" : "放送時刻同期はオフ", sizeof(s->status));
+    augma_strlcpy(s->status, s->enabled ? _("clock.sync.waiting") : _("clock.sync.disabled"), sizeof(s->status));
     augma_broadcast_clock_init(&s->ts);
 #ifdef AUGMA_HAVE_ARIBTLV
     aribtlv_callbacks callbacks = { .struct_size = sizeof(callbacks), .on_transport_ntp_clock = ntp };
@@ -202,8 +203,8 @@ AugmaClockService *augma_clock_service_new(const char *state_dir, const AugmaSys
     s->tlv = aribtlv_demuxer_create(&config, &callbacks, s);
 #endif
     s->tap = (AugmaStreamTap){ .ud = s, .on_bytes = on_bytes, .retain = retain, .release = augma_clock_service_release };
-    s->desc[0] = (AugmaSettingDesc){ .id = "clock.enabled", .label = "放送時刻で同期", .category = AUGMA_CAT_SYSTEM, .type = AUGMA_SET_TOGGLE, .order = 70 };
-    s->desc[1] = (AugmaSettingDesc){ .id = "clock.status", .label = "時刻同期状態", .category = AUGMA_CAT_SYSTEM, .type = AUGMA_SET_INFO, .flags = AUGMA_SETTING_F_VOLATILE, .order = 71 };
+    s->desc[0] = (AugmaSettingDesc){ .id = "clock.enabled", .label = NI_("clock.sync.enabled_label"), .category = AUGMA_CAT_SYSTEM, .type = AUGMA_SET_TOGGLE, .order = 70 };
+    s->desc[1] = (AugmaSettingDesc){ .id = "clock.status", .label = NI_("clock.sync.status_label"), .category = AUGMA_CAT_SYSTEM, .type = AUGMA_SET_INFO, .flags = AUGMA_SETTING_F_VOLATILE, .order = 71 };
     s->provider = (AugmaSettingsProvider){ .name = "broadcast-clock", .self = s, .count = count, .describe = describe, .get = get, .set = set };
     if (pthread_create(&s->thread, NULL, run, s) != 0) {
         pthread_cond_destroy(&s->cond);

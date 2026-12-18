@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/normal/normal_style.h"
 #include <stdio.h>
 #include <string.h>
@@ -10,9 +11,9 @@ void norm_paint_scan_wizard(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     /* Header + Tabs */
     augma_text_draw(&t->tc, cr, t->f_header, pal->ink_primary,
                     (AugmaRect){ r.x + 28, r.y + 16, 360, 44 },
-                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "セットアップ / スキャン");
+                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.setup_scan"));
 
-    const char *tabs[4] = { "チューナー", "スキャン", "HDMI", "ようこそ" };
+    const char *tabs[4] = { _("normal.about.tuner"), _("normal.scan"), "HDMI", _("normal.welcome") };
     double tx = r.x + r.w - 28.0;
     for (size_t idx = 4; idx > 0; idx--) {
         size_t i = idx - 1;
@@ -55,7 +56,7 @@ void norm_paint_scan_wizard(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
                             AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, true, v->scan_wizard.tuners[i].device);
 
             const char *st = v->scan_wizard.tuners[i].online
-                ? (v->scan_wizard.tuners[i].enabled ? "有効" : "無効") : "オフライン";
+                ? (v->scan_wizard.tuners[i].enabled ? _("normal.enabled") : _("normal.disabled")) : _("normal.offline");
             AugmaBadgeStyle bs = v->scan_wizard.tuners[i].online
                 ? (v->scan_wizard.tuners[i].enabled ? AUGMA_BADGE_OK : AUGMA_BADGE_NEUTRAL)
                 : AUGMA_BADGE_ERR;
@@ -69,24 +70,24 @@ void norm_paint_scan_wizard(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
             : (v->scan_wizard.band[0] ? v->scan_wizard.band : "ALL");
         char status_line[192];
         if (v->scan_wizard.scanning) {
-            snprintf(status_line, sizeof(status_line), "%s · %s (検出 %d ch • 残り約 %ds)",
+            snprintf(status_line, sizeof(status_line), _("normal.scan.progress"),
                      band_disp,
-                     v->scan_wizard.current_ch[0] ? v->scan_wizard.current_ch : "準備中...",
+                     v->scan_wizard.current_ch[0] ? v->scan_wizard.current_ch : _("normal.preparing"),
                      v->scan_wizard.locked_count,
                      v->scan_wizard.eta_s > 0 ? v->scan_wizard.eta_s : 0);
         } else if (v->scan_wizard.syncing) {
-            snprintf(status_line, sizeof(status_line), "mirakc 同期中 · %s (検出 %d / 新規 +%d)",
-                     v->scan_wizard.current_ch[0] ? v->scan_wizard.current_ch : "待機中",
+            snprintf(status_line, sizeof(status_line), _("normal.scan.syncing"),
+                     v->scan_wizard.current_ch[0] ? v->scan_wizard.current_ch : _("normal.waiting"),
                      v->scan_wizard.locked_count, v->scan_wizard.added_count);
         } else if (v->scan_wizard.has_error) {
-            snprintf(status_line, sizeof(status_line), "エラー (%s): %s",
+            snprintf(status_line, sizeof(status_line), _("normal.error.detail"),
                      band_disp,
-                     v->scan_wizard.error_msg[0] ? v->scan_wizard.error_msg : "スキャン失敗");
+                     v->scan_wizard.error_msg[0] ? v->scan_wizard.error_msg : _("normal.scan.failed"));
         } else if (v->scan_wizard.completed) {
-            snprintf(status_line, sizeof(status_line), "%s · 完了 (検出 %d / 追加 %d • mirakc 同期済)",
+            snprintf(status_line, sizeof(status_line), _("normal.scan.complete"),
                      band_disp, v->scan_wizard.locked_count, v->scan_wizard.added_count);
         } else {
-            snprintf(status_line, sizeof(status_line), "%s · %zu チャンネル",
+            snprintf(status_line, sizeof(status_line), _("normal.scan.channel_count"),
                      band_disp, v->scan_wizard.total_items);
         }
         augma_text_draw(&t->tc, cr, t->f_row_bold,
@@ -95,7 +96,7 @@ void norm_paint_scan_wizard(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
                         AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, status_line);
 
         char pct[16];
-        if (v->scan_wizard.syncing) augma_strlcpy(pct, "SYNC", sizeof(pct));
+        if (v->scan_wizard.syncing) augma_strlcpy(pct, _("normal.scan.sync_badge"), sizeof(pct));
         else snprintf(pct, sizeof(pct), "%d%%", v->scan_wizard.progress_pct);
         augma_text_draw(&t->tc, cr, t->f_row_bold, pal->accent,
                         (AugmaRect){ body.x + body.w - 100, body.y, 100, 36 },
@@ -158,29 +159,29 @@ void norm_paint_scan_wizard(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     char btns[4][48];
     size_t n_btns = (v->scan_wizard.tab == 1) ? 4 : ((v->scan_wizard.tab == 0) ? 2 : 3);
     if (v->scan_wizard.tab == 0) {
-        augma_strlcpy(btns[0], "次へ：スキャン", sizeof(btns[0]));
-        augma_strlcpy(btns[1], "閉じる", sizeof(btns[1]));
+        augma_strlcpy(btns[0], _("normal.next.scan"), sizeof(btns[0]));
+        augma_strlcpy(btns[1], _("normal.close"), sizeof(btns[1]));
     } else if (v->scan_wizard.tab == 1) {
-        if (v->scan_wizard.scanning) augma_strlcpy(btns[0], "中止", sizeof(btns[0]));
-        else if (v->scan_wizard.syncing) augma_strlcpy(btns[0], "mirakc同期中", sizeof(btns[0]));
-        else if (v->scan_wizard.has_error) augma_strlcpy(btns[0], "再試行", sizeof(btns[0]));
-        else if (v->scan_wizard.completed) augma_strlcpy(btns[0], "再実行", sizeof(btns[0]));
-        else augma_strlcpy(btns[0], "スキャン", sizeof(btns[0]));
+        if (v->scan_wizard.scanning) augma_strlcpy(btns[0], _("normal.abort"), sizeof(btns[0]));
+        else if (v->scan_wizard.syncing) augma_strlcpy(btns[0], _("normal.mirakc.syncing"), sizeof(btns[0]));
+        else if (v->scan_wizard.has_error) augma_strlcpy(btns[0], _("normal.retry"), sizeof(btns[0]));
+        else if (v->scan_wizard.completed) augma_strlcpy(btns[0], _("normal.rerun"), sizeof(btns[0]));
+        else augma_strlcpy(btns[0], _("normal.scan"), sizeof(btns[0]));
 
         const char *bd = v->scan_wizard.band_summary[0]
             ? v->scan_wizard.band_summary
-            : (v->scan_wizard.band[0] ? v->scan_wizard.band : "なし");
+            : (v->scan_wizard.band[0] ? v->scan_wizard.band : _("normal.none"));
         augma_strlcpy(btns[1], bd, sizeof(btns[1]));
-        augma_strlcpy(btns[2], "戻る", sizeof(btns[2]));
-        augma_strlcpy(btns[3], "次へ：HDMI", sizeof(btns[3]));
+        augma_strlcpy(btns[2], _("normal.back"), sizeof(btns[2]));
+        augma_strlcpy(btns[3], _("normal.next.hdmi"), sizeof(btns[3]));
     } else if (v->scan_wizard.tab == 2) {
-        augma_strlcpy(btns[0], "戻る：スキャン", sizeof(btns[0]));
-        augma_strlcpy(btns[1], "次へ：完了", sizeof(btns[1]));
-        augma_strlcpy(btns[2], "閉じる", sizeof(btns[2]));
+        augma_strlcpy(btns[0], _("normal.back.scan"), sizeof(btns[0]));
+        augma_strlcpy(btns[1], _("normal.next.done"), sizeof(btns[1]));
+        augma_strlcpy(btns[2], _("normal.close"), sizeof(btns[2]));
     } else {
-        augma_strlcpy(btns[0], "HDMI設定へ戻る", sizeof(btns[0]));
-        augma_strlcpy(btns[1], "チューナー管理へ", sizeof(btns[1]));
-        augma_strlcpy(btns[2], "視聴を開始する", sizeof(btns[2]));
+        augma_strlcpy(btns[0], _("normal.back.hdmi"), sizeof(btns[0]));
+        augma_strlcpy(btns[1], _("normal.tuner.manage"), sizeof(btns[1]));
+        augma_strlcpy(btns[2], _("normal.start_viewing"), sizeof(btns[2]));
     }
     int32_t btn_gap = 14;
     int32_t btn_w = 190;

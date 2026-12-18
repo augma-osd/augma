@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "core/ui.h"
 #include "augma-build-config.h"
 #include "core/errors.h"
@@ -863,9 +864,9 @@ void augma_ui_start_standby(AugmaUi *ui, int64_t now_ms) {
 void augma_ui_confirm_setting(AugmaUi *ui, bool pending, int64_t now_ms) {
     if (pending) {
         AugmaError e;
-        augma_error_info(&e, "HDMI_CONFIRM", "映像を確認してください",
-                         "映像が表示されている場合は設定を保持できます。",
-                         "[決定] 保持　[戻る] 元に戻す");
+        augma_error_info(&e, "HDMI_CONFIRM", _("ui.hdmi.confirm_title"),
+                         _("ui.hdmi.confirm_body"),
+                         _("ui.hdmi.confirm_actions"));
         augma_ui_show_alert(ui, &e, true, now_ms);
         ui->setting_confirmation = true;
         ui->alert_deadline_ms = -1;
@@ -919,7 +920,7 @@ void augma_ui_show_scan_wizard(AugmaUi *ui, const char *tuner_summary,
                                const char *band, int64_t now_ms) {
     if (!ui) return;
     augma_strlcpy(ui->scan_wiz_tuner_summary,
-                  (tuner_summary && tuner_summary[0]) ? tuner_summary : "ローカルチューナー",
+                  (tuner_summary && tuner_summary[0]) ? tuner_summary : _("ui.tuner.local"),
                   sizeof(ui->scan_wiz_tuner_summary));
     if (band && band[0]) {
         augma_strlcpy(ui->scan_wiz_band, band, sizeof(ui->scan_wiz_band));
@@ -1045,7 +1046,7 @@ void augma_ui_set_scan_wizard_error(AugmaUi *ui, const char *error_msg) {
     ui->scan_wiz_completed = false;
     ui->scan_wiz_has_error = true;
     augma_strlcpy(ui->scan_wiz_error_msg,
-                  (error_msg && error_msg[0]) ? error_msg : "チャンネルスキャンに失敗しました",
+                  (error_msg && error_msg[0]) ? error_msg : _("ui.scan.failed"),
                   sizeof(ui->scan_wiz_error_msg));
     if (ui->scan_wiz_tab == 1) {
         ui->scan_wiz_nav_focused = true;
@@ -1385,7 +1386,7 @@ static void handle_settings_action(AugmaUi *ui, const AugmaModel *m, AugmaAction
             } else if (ui->debug_right_taps >= 2) {
                 int rem = 5 - ui->debug_right_taps;
                 snprintf(ui->debug_hint, sizeof(ui->debug_hint),
-                         "開発者向けオプションまであと %d 回", rem);
+                         _("ui.developer.unlock_remaining"), rem);
                 ui->debug_hint_deadline_ms = now_ms + 2500;
                 ui->serial++;
             }
@@ -1421,7 +1422,7 @@ static void handle_settings_action(AugmaUi *ui, const AugmaModel *m, AugmaAction
         }
         if (strcmp(d->id, "core.project_url") == 0) {
             ui->qr_active = true;
-            augma_strlcpy(ui->qr_title, "AUGMA PROJECT", sizeof(ui->qr_title));
+            augma_strlcpy(ui->qr_title, _("ui.qr.augma_project"), sizeof(ui->qr_title));
             augma_strlcpy(ui->qr_text, "https://augma.huggy.moe/", sizeof(ui->qr_text));
             ui->serial++;
             break;
@@ -1440,7 +1441,7 @@ static void handle_settings_action(AugmaUi *ui, const AugmaModel *m, AugmaAction
             }
             if (qv.text[0]) {
                 ui->qr_active = true;
-                augma_strlcpy(ui->qr_title, "ACAS / SMARTCARD ID", sizeof(ui->qr_title));
+                augma_strlcpy(ui->qr_title, _("ui.qr.acas_smartcard"), sizeof(ui->qr_title));
                 augma_strlcpy(ui->qr_text, qv.text, sizeof(ui->qr_text));
                 ui->serial++;
             }
@@ -1454,9 +1455,9 @@ static void handle_settings_action(AugmaUi *ui, const AugmaModel *m, AugmaAction
                 if (strcmp(d->id, "procinfo.tty") == 0) {
                     AugmaError e;
                     augma_error_info(&e, "TTY_CONFIRM",
-                                     "HDMI TTY モードに切り替えますか？",
-                                     "操作には USB キーボードが必要です。Augma に戻るには Ctrl + Alt + F1 を押してください。",
-                                     "[決定] 切り替える　[戻る] キャンセル");
+                                     _("ui.tty.confirm_title"),
+                                     _("ui.tty.confirm_body"),
+                                     _("ui.tty.confirm_actions"));
                     augma_ui_show_alert(ui, &e, true, now_ms);
                     ui->alert_deadline_ms = -1;
                     ui->toggle_confirm = true;
@@ -1508,9 +1509,9 @@ static void handle_settings_action(AugmaUi *ui, const AugmaModel *m, AugmaAction
             if ((d->flags & AUGMA_SETTING_F_CONFIRM) && v.i != 0) {
                 AugmaError e;
                 augma_error_info(&e, "ADB_CONFIRM",
-                                 "ADB デバッグを有効にしますか？",
-                                 "開発者向け機能です。不正な操作によりシステム破損や設定消失の恐れがあります（再起動で無効に戻ります）。",
-                                 "[決定] 有効にする　[戻る] キャンセル");
+                                 _("ui.adb.confirm_title"),
+                                 _("ui.adb.confirm_body"),
+                                 _("ui.adb.confirm_actions"));
                 augma_ui_show_alert(ui, &e, true, now_ms);
                 ui->alert_deadline_ms = -1;
                 ui->toggle_confirm = true;
@@ -1568,11 +1569,11 @@ static void handle_about_action(AugmaUi *ui, const AugmaModel *m, AugmaAction a,
                     augma_error_info(&info, "11.07",
                                      "◆ SYSTEM ANNOUNCEMENT [11.07]",
                                      "AINCRAD ARCHIVE UNLOCKED — CONGRATULATIONS // LINK START!",
-                                     "OS AR RANK #0001 [CROWN] 有効化");
+                                     _("ui.telemetry.crown_enabled"));
                 } else {
                     augma_error_info(&info, "11.07",
                                      "◆ SYSTEM ANNOUNCEMENT",
-                                     "ORDINAL SCALE STANDARD MODE 復帰",
+                                     _("ui.telemetry.standard_mode"),
                                      "OS AR RANK #0009 [ACTIVE]");
                 }
                 augma_ui_show_alert(ui, &info, false, now_ms);
@@ -1606,9 +1607,9 @@ static void handle_conflict_action(AugmaUi *ui, const AugmaModel *m, AugmaAction
         if (sel == 0) {
             if (!ui->conflict_pf.force_allowed) {
                 AugmaError info;
-                augma_error_info(&info, "REC_PROTECT", "録画保護中",
-                                 "高優先度で録画中のため強制切替はできません",
-                                 "「現在の受信チャンネルへ移動」または「キャンセル」を選択してください");
+                augma_error_info(&info, "REC_PROTECT", _("ui.recording.protected"),
+                                 _("ui.recording.protected_body"),
+                                 _("ui.recording.protected_actions"));
                 augma_ui_show_alert(ui, &info, false, now_ms);
                 return;
             }
@@ -1779,32 +1780,32 @@ static size_t scan_wiz_populate_actions(const AugmaUi *ui, const AugmaModel *m, 
         augma_strlcpy(title_buf, t->model[0] ? t->model : t->name, sizeof(title_buf));
         if (out) {
             augma_strlcpy(out->scan_wizard.actions[0].label,
-                          t->enabled ? "無効にする" : "有効にする", sizeof(out->scan_wizard.actions[0].label));
+                          t->enabled ? _("ui.tuner.disable") : _("ui.tuner.enable"), sizeof(out->scan_wizard.actions[0].label));
             augma_strlcpy(out->scan_wizard.actions[0].badge,
-                          t->enabled ? "DISABLE" : "ENABLE", sizeof(out->scan_wizard.actions[0].badge));
+                          t->enabled ? _("ui.badge.disable") : _("ui.badge.enable"), sizeof(out->scan_wizard.actions[0].badge));
             out->scan_wizard.actions[0].danger = t->enabled;
 
             if (t->adapter_idx == 0) {
-                augma_strlcpy(out->scan_wizard.actions[1].label, "内蔵固定 (変更不可)",
+                augma_strlcpy(out->scan_wizard.actions[1].label, _("ui.tuner.builtin_pinned"),
                               sizeof(out->scan_wizard.actions[1].label));
-                augma_strlcpy(out->scan_wizard.actions[1].badge, "LOCKED",
+                augma_strlcpy(out->scan_wizard.actions[1].badge, _("ui.badge.locked"),
                               sizeof(out->scan_wizard.actions[1].badge));
                 out->scan_wizard.actions[1].active = true;
                 out->scan_wizard.actions[1].disabled = true;
             } else {
                 augma_strlcpy(out->scan_wizard.actions[1].label,
-                              t->pinned ? "udev固定を解除" : "udev固定する",
+                              t->pinned ? _("ui.tuner.udev_unpin") : _("ui.tuner.udev_pin"),
                               sizeof(out->scan_wizard.actions[1].label));
                 augma_strlcpy(out->scan_wizard.actions[1].badge,
-                              t->pinned ? "UNPIN" : "PIN",
+                              t->pinned ? _("ui.badge.unpin") : _("ui.badge.pin"),
                               sizeof(out->scan_wizard.actions[1].badge));
                 out->scan_wizard.actions[1].active = t->pinned;
                 out->scan_wizard.actions[1].danger = t->pinned;
             }
 
-            augma_strlcpy(out->scan_wizard.actions[2].label, "閉じる",
+            augma_strlcpy(out->scan_wizard.actions[2].label, _("ui.action.close"),
                           sizeof(out->scan_wizard.actions[2].label));
-            augma_strlcpy(out->scan_wizard.actions[2].badge, "CLOSE",
+            augma_strlcpy(out->scan_wizard.actions[2].badge, _("ui.badge.close"),
                           sizeof(out->scan_wizard.actions[2].badge));
         }
         n = 3;
@@ -1813,37 +1814,37 @@ static size_t scan_wiz_populate_actions(const AugmaUi *ui, const AugmaModel *m, 
             size_t idx = ui->scan_wiz_ch_cursor < ui->scan_wiz_n_items ? ui->scan_wiz_ch_cursor : 0;
             augma_strlcpy(title_buf, ui->scan_wiz_items[idx].name, sizeof(title_buf));
             if (out) {
-                augma_strlcpy(out->scan_wizard.actions[0].label, "この放送波を再スキャン",
+                augma_strlcpy(out->scan_wizard.actions[0].label, _("ui.scan.rescan_band"),
                               sizeof(out->scan_wizard.actions[0].label));
-                augma_strlcpy(out->scan_wizard.actions[0].badge, "RESCAN",
+                augma_strlcpy(out->scan_wizard.actions[0].badge, _("ui.badge.rescan"),
                               sizeof(out->scan_wizard.actions[0].badge));
-                augma_strlcpy(out->scan_wizard.actions[1].label, "閉じる",
+                augma_strlcpy(out->scan_wizard.actions[1].label, _("ui.action.close"),
                               sizeof(out->scan_wizard.actions[1].label));
-                augma_strlcpy(out->scan_wizard.actions[1].badge, "CLOSE",
+                augma_strlcpy(out->scan_wizard.actions[1].badge, _("ui.badge.close"),
                               sizeof(out->scan_wizard.actions[1].badge));
             }
             n = 2;
         } else if (m) {
             const AugmaService *s = scan_wiz_tab1_service_at(ui, m, ui->scan_wiz_ch_cursor);
             bool is_hid = s ? augma_model_service_hidden(m, s->id) : false;
-            augma_strlcpy(title_buf, s ? s->name : "チャンネル操作", sizeof(title_buf));
+            augma_strlcpy(title_buf, s ? s->name : _("ui.channel.actions"), sizeof(title_buf));
             if (out) {
                 augma_strlcpy(out->scan_wizard.actions[0].label,
-                              is_hid ? "番組表・選局に表示する" : "チャンネルを非表示にする",
+                              is_hid ? _("ui.channel.show_in_guide") : _("ui.channel.hide"),
                               sizeof(out->scan_wizard.actions[0].label));
                 augma_strlcpy(out->scan_wizard.actions[0].badge,
-                              is_hid ? "SHOW" : "HIDE",
+                              is_hid ? _("ui.badge.show") : _("ui.badge.hide"),
                               sizeof(out->scan_wizard.actions[0].badge));
                 out->scan_wizard.actions[0].danger = !is_hid;
 
-                augma_strlcpy(out->scan_wizard.actions[1].label, "この放送波を再スキャン",
+                augma_strlcpy(out->scan_wizard.actions[1].label, _("ui.scan.rescan_band"),
                               sizeof(out->scan_wizard.actions[1].label));
-                augma_strlcpy(out->scan_wizard.actions[1].badge, "RESCAN",
+                augma_strlcpy(out->scan_wizard.actions[1].badge, _("ui.badge.rescan"),
                               sizeof(out->scan_wizard.actions[1].badge));
 
-                augma_strlcpy(out->scan_wizard.actions[2].label, "閉じる",
+                augma_strlcpy(out->scan_wizard.actions[2].label, _("ui.action.close"),
                               sizeof(out->scan_wizard.actions[2].label));
-                augma_strlcpy(out->scan_wizard.actions[2].badge, "CLOSE",
+                augma_strlcpy(out->scan_wizard.actions[2].badge, _("ui.badge.close"),
                               sizeof(out->scan_wizard.actions[2].badge));
             }
             n = 3;
@@ -1852,27 +1853,27 @@ static size_t scan_wiz_populate_actions(const AugmaUi *ui, const AugmaModel *m, 
         const AugmaSettingEntry *e = augma_settings_item_at(
             m->settings, AUGMA_CAT_DISPLAY, ui->scan_wiz_hdmi_cursor);
         if (e && e->desc) {
-            augma_strlcpy(title_buf, e->desc->label, sizeof(title_buf));
+            augma_strlcpy(title_buf, _(e->desc->label), sizeof(title_buf));
             AugmaSettingValue cur_v = {0};
             bool has_val = (e->provider && e->provider->get &&
                             e->provider->get(e->provider->self, e->desc->id, &cur_v));
             if (e->desc->type == AUGMA_SET_TOGGLE) {
                 if (out) {
-                    augma_strlcpy(out->scan_wizard.actions[0].label, "有効 (ON)",
+                    augma_strlcpy(out->scan_wizard.actions[0].label, _("ui.status.enabled_on"),
                                   sizeof(out->scan_wizard.actions[0].label));
-                    augma_strlcpy(out->scan_wizard.actions[0].badge, "ON",
+                    augma_strlcpy(out->scan_wizard.actions[0].badge, _("ui.status.on"),
                                   sizeof(out->scan_wizard.actions[0].badge));
                     out->scan_wizard.actions[0].active = has_val && (cur_v.i != 0);
 
-                    augma_strlcpy(out->scan_wizard.actions[1].label, "無効 (OFF)",
+                    augma_strlcpy(out->scan_wizard.actions[1].label, _("ui.status.disabled_off"),
                                   sizeof(out->scan_wizard.actions[1].label));
-                    augma_strlcpy(out->scan_wizard.actions[1].badge, "OFF",
+                    augma_strlcpy(out->scan_wizard.actions[1].badge, _("ui.status.off"),
                                   sizeof(out->scan_wizard.actions[1].badge));
                     out->scan_wizard.actions[1].active = has_val && (cur_v.i == 0);
 
-                    augma_strlcpy(out->scan_wizard.actions[2].label, "キャンセル",
+                    augma_strlcpy(out->scan_wizard.actions[2].label, _("ui.action.cancel"),
                                   sizeof(out->scan_wizard.actions[2].label));
-                    augma_strlcpy(out->scan_wizard.actions[2].badge, "CLOSE",
+                    augma_strlcpy(out->scan_wizard.actions[2].badge, _("ui.badge.close"),
                                   sizeof(out->scan_wizard.actions[2].badge));
                 }
                 n = 3;
@@ -1886,33 +1887,33 @@ static size_t scan_wiz_populate_actions(const AugmaUi *ui, const AugmaModel *m, 
                                       e->desc->options[i].label,
                                       sizeof(out->scan_wizard.actions[i].label));
                         augma_strlcpy(out->scan_wizard.actions[i].badge,
-                                      is_cur ? "ACTIVE" : "SELECT",
+                                      is_cur ? _("ui.badge.active") : _("ui.badge.select"),
                                       sizeof(out->scan_wizard.actions[i].badge));
                         out->scan_wizard.actions[i].active = is_cur;
                     }
-                    augma_strlcpy(out->scan_wizard.actions[oc].label, "キャンセル",
+                    augma_strlcpy(out->scan_wizard.actions[oc].label, _("ui.action.cancel"),
                                   sizeof(out->scan_wizard.actions[oc].label));
-                    augma_strlcpy(out->scan_wizard.actions[oc].badge, "CLOSE",
+                    augma_strlcpy(out->scan_wizard.actions[oc].badge, _("ui.badge.close"),
                                   sizeof(out->scan_wizard.actions[oc].badge));
                 }
                 n = oc + 1;
             } else if (e->desc->type == AUGMA_SET_ACTION) {
                 if (out) {
-                    augma_strlcpy(out->scan_wizard.actions[0].label, "実行する",
+                    augma_strlcpy(out->scan_wizard.actions[0].label, _("ui.action.execute"),
                                   sizeof(out->scan_wizard.actions[0].label));
-                    augma_strlcpy(out->scan_wizard.actions[0].badge, "RUN",
+                    augma_strlcpy(out->scan_wizard.actions[0].badge, _("ui.badge.run"),
                                   sizeof(out->scan_wizard.actions[0].badge));
-                    augma_strlcpy(out->scan_wizard.actions[1].label, "キャンセル",
+                    augma_strlcpy(out->scan_wizard.actions[1].label, _("ui.action.cancel"),
                                   sizeof(out->scan_wizard.actions[1].label));
-                    augma_strlcpy(out->scan_wizard.actions[1].badge, "CLOSE",
+                    augma_strlcpy(out->scan_wizard.actions[1].badge, _("ui.badge.close"),
                                   sizeof(out->scan_wizard.actions[1].badge));
                 }
                 n = 2;
             } else {
                 if (out) {
-                    augma_strlcpy(out->scan_wizard.actions[0].label, "閉じる",
+                    augma_strlcpy(out->scan_wizard.actions[0].label, _("ui.action.close"),
                                   sizeof(out->scan_wizard.actions[0].label));
-                    augma_strlcpy(out->scan_wizard.actions[0].badge, "CLOSE",
+                    augma_strlcpy(out->scan_wizard.actions[0].badge, _("ui.badge.close"),
                                   sizeof(out->scan_wizard.actions[0].badge));
                 }
                 n = 1;
@@ -1933,7 +1934,7 @@ static void scan_wiz_start_selected(AugmaUi *ui, const AugmaModel *m) {
     char indiv_csv[48] = {0};
     size_t nb = scan_wiz_available_bands(ui, m, bands, 6, NULL, 0, indiv_csv, sizeof(indiv_csv));
     if (nb == 0 || !ui->scan_wiz_band[0]) {
-        augma_ui_set_scan_wizard_error(ui, "利用可能な有効チューナーがありません");
+        augma_ui_set_scan_wizard_error(ui, _("ui.scan.no_enabled_tuner"));
         return;
     }
     const char *target = (strcmp(ui->scan_wiz_band, "ALL") == 0 && indiv_csv[0])
@@ -2783,21 +2784,21 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
             AugmaViewSettingRow *row = &out->tools.rows[i];
             const char *id = ids[scroll + i];
             if (!strcmp(id, "sleep")) {
-                augma_strlcpy(row->label, "スリープタイマー", sizeof(row->label));
+                augma_strlcpy(row->label, _("ui.sleep.timer"), sizeof(row->label));
                 if (ui->sleep_deadline_ms > mono_ms && mono_ms >= 0)
-                    snprintf(row->value_text, sizeof(row->value_text), "%lld 分", (long long)((ui->sleep_deadline_ms - mono_ms + 59999) / 60000));
-                else augma_strlcpy(row->value_text, "OFF", sizeof(row->value_text));
+                    snprintf(row->value_text, sizeof(row->value_text), _("ui.sleep.minutes"), (long long)((ui->sleep_deadline_ms - mono_ms + 59999) / 60000));
+                else augma_strlcpy(row->value_text, _("ui.status.off"), sizeof(row->value_text));
             } else {
                 const AugmaSettingEntry *e = augma_settings_find(m->settings, id);
                 AugmaSettingValue v = {0};
-                augma_strlcpy(row->label, e->desc->label, sizeof(row->label));
+                augma_strlcpy(row->label, _(e->desc->label), sizeof(row->label));
                 if (e->provider->get(e->provider->self, id, &v)) {
                     if (e->desc->type == AUGMA_SET_TOGGLE)
-                        augma_strlcpy(row->value_text, v.i ? "ON" : "OFF", sizeof(row->value_text));
+                        augma_strlcpy(row->value_text, v.i ? _("ui.status.on") : _("ui.status.off"), sizeof(row->value_text));
                     else if (e->desc->type == AUGMA_SET_ENUM && v.i >= 0 && (size_t)v.i < e->desc->n_options)
                         augma_strlcpy(row->value_text, e->desc->options[v.i].label, sizeof(row->value_text));
                     else if (e->desc->type == AUGMA_SET_ACTION)
-                        augma_strlcpy(row->value_text, "切替", sizeof(row->value_text));
+                        augma_strlcpy(row->value_text, _("ui.action.switch"), sizeof(row->value_text));
                     else augma_strlcpy(row->value_text, v.text, sizeof(row->value_text));
                 }
             }
@@ -2930,8 +2931,8 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                 if (!e || !e->desc) continue;
                 AugmaViewSettingRow *row = &out->settings.rows[n_rows++];
                 memset(row, 0, sizeof(*row));
-                augma_strlcpy(row->label, e->desc->label, sizeof(row->label));
-                augma_strlcpy(row->hint, e->desc->hint, sizeof(row->hint));
+                augma_strlcpy(row->label, _(e->desc->label), sizeof(row->label));
+                augma_strlcpy(row->hint, e->desc->hint[0] ? _(e->desc->hint) : "", sizeof(row->hint));
                 row->type = e->desc->type;
                 row->flags = e->desc->flags;
                 row->editing = ui->set_value_editing && i == cursor;
@@ -2953,7 +2954,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                     v.i >= 0 && (size_t)v.i < e->desc->n_options) {
                     augma_strlcpy(row->value_text, e->desc->options[v.i].label, sizeof(row->value_text));
                 } else if (e->desc->type == AUGMA_SET_TOGGLE) {
-                    augma_strlcpy(row->value_text, v.i ? "ON" : "OFF", sizeof(row->value_text));
+                    augma_strlcpy(row->value_text, v.i ? _("ui.status.on") : _("ui.status.off"), sizeof(row->value_text));
                 } else if (e->desc->type == AUGMA_SET_RANGE) {
                     snprintf(row->value_text, sizeof(row->value_text), "%d%s",
                              v.i, e->desc->unit);
@@ -2961,12 +2962,12 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                     if (strcmp(ui->set_armed_id, e->desc->id) == 0 &&
                         row->action_state != AUGMA_ACTION_PENDING) {
                         row->action_state = AUGMA_ACTION_ARMED;
-                        augma_strlcpy(row->value_text, "もう一度 決定 で実行", sizeof(row->value_text));
+                        augma_strlcpy(row->value_text, _("ui.action.confirm_execute"), sizeof(row->value_text));
                         row->style = AUGMA_BADGE_WARN;
                     } else if (v.text[0]) {
                         augma_strlcpy(row->value_text, v.text, sizeof(row->value_text));
                     } else {
-                        augma_strlcpy(row->value_text, "実行 / EXECUTE", sizeof(row->value_text));
+                        augma_strlcpy(row->value_text, _("ui.action.execute_english"), sizeof(row->value_text));
                     }
                 } else {
                     augma_strlcpy(row->value_text, v.text, sizeof(row->value_text));
@@ -2991,22 +2992,22 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
             }
         }
 
-        const char *l_ok = (m && m->remote.labels.ok[0]) ? m->remote.labels.ok : "決定";
-        const char *l_back = (m && m->remote.labels.back[0]) ? m->remote.labels.back : "戻る";
+        const char *l_ok = (m && m->remote.labels.ok[0]) ? m->remote.labels.ok : _("ui.remote.ok");
+        const char *l_back = (m && m->remote.labels.back[0]) ? m->remote.labels.back : _("ui.remote.back");
         const char *l_exit = (m && (m->remote.caps & AUGMA_RCAP_EXIT) && m->remote.labels.exit[0])
                              ? m->remote.labels.exit : l_back;
         if (ui->set_rail_focused) {
             snprintf(out->settings.footer_hint, sizeof(out->settings.footer_hint),
-                "[▲▼] カテゴリ  [▶/%s] 開く  [%s] 閉じる", l_ok, l_exit);
+                _("ui.settings.category_navigation"), l_ok, l_exit);
         } else if (ui->set_value_editing) {
             snprintf(out->settings.footer_hint, sizeof(out->settings.footer_hint),
-                "[◀▶] 選択  [%s] 適用  [%s] キャンセル", l_ok, l_back);
+                _("ui.settings.apply_navigation"), l_ok, l_back);
         } else if (ui->set_sources_open || ui->set_local_editor) {
             snprintf(out->settings.footer_hint, sizeof(out->settings.footer_hint),
-                "[▲▼] 選択  [%s] 変更・実行  [◀/%s] 戻る", l_ok, l_back);
+                _("ui.settings.item_navigation"), l_ok, l_back);
         } else {
             snprintf(out->settings.footer_hint, sizeof(out->settings.footer_hint),
-                "[▲▼] 選択  [%s] 変更・実行  [◀/%s] カテゴリ", l_ok, l_back);
+                _("ui.settings.item_category_navigation"), l_ok, l_back);
         }
     }
 
@@ -3031,7 +3032,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
         } else {
             out->zap.matched = false;
             out->zap.logo = NULL;
-            augma_strlcpy(out->zap.match_text, "未登録", sizeof(out->zap.match_text));
+            augma_strlcpy(out->zap.match_text, _("ui.channel.unregistered"), sizeof(out->zap.match_text));
         }
     }
 
@@ -3110,7 +3111,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                 pos += (size_t)w;
             }
             if (pos == 0) {
-                augma_strlcpy(out->scan_wizard.tuner_summary, "有効なチューナーなし",
+                augma_strlcpy(out->scan_wizard.tuner_summary, _("ui.scan.no_tuner"),
                               sizeof(out->scan_wizard.tuner_summary));
             }
         } else {
@@ -3120,11 +3121,11 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
         augma_strlcpy(out->scan_wizard.band, ui->scan_wiz_band,
                       sizeof(out->scan_wizard.band));
         if (n_bands == 0 || !ui->scan_wiz_band[0]) {
-            augma_strlcpy(out->scan_wizard.band_summary, "チューナーなし",
+            augma_strlcpy(out->scan_wizard.band_summary, _("ui.scan.no_tuner_summary"),
                           sizeof(out->scan_wizard.band_summary));
         } else if (strcmp(ui->scan_wiz_band, "ALL") == 0) {
             snprintf(out->scan_wizard.band_summary, sizeof(out->scan_wizard.band_summary),
-                     "全波 (%s)", indiv_summary[0] ? indiv_summary : "ALL");
+                     _("ui.scan.all_bands"), indiv_summary[0] ? indiv_summary : "ALL");
         } else {
             augma_strlcpy(out->scan_wizard.band_summary, ui->scan_wiz_band,
                           sizeof(out->scan_wizard.band_summary));
@@ -3207,7 +3208,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                                   sizeof(out->scan_wizard.items[k].freq_label));
                     augma_strlcpy(out->scan_wizard.items[k].name, s->name,
                                   sizeof(out->scan_wizard.items[k].name));
-                    augma_strlcpy(out->scan_wizard.items[k].status, is_hid ? "非表示" : s->type,
+                    augma_strlcpy(out->scan_wizard.items[k].status, is_hid ? _("ui.channel.hidden") : s->type,
                                   sizeof(out->scan_wizard.items[k].status));
                     out->scan_wizard.items[k].is_new = false;
                 }
@@ -3226,9 +3227,9 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                 size_t k = out->scan_wizard.n_hdmi_items++;
                 augma_strlcpy(out->scan_wizard.hdmi_items[k].id, se->desc->id,
                               sizeof(out->scan_wizard.hdmi_items[k].id));
-                augma_strlcpy(out->scan_wizard.hdmi_items[k].label, se->desc->label,
+                augma_strlcpy(out->scan_wizard.hdmi_items[k].label, _(se->desc->label),
                               sizeof(out->scan_wizard.hdmi_items[k].label));
-                augma_strlcpy(out->scan_wizard.hdmi_items[k].hint, se->desc->hint,
+                augma_strlcpy(out->scan_wizard.hdmi_items[k].hint, se->desc->hint[0] ? _(se->desc->hint) : "",
                               sizeof(out->scan_wizard.hdmi_items[k].hint));
                 out->scan_wizard.hdmi_items[k].editable =
                     (se->desc->type == AUGMA_SET_TOGGLE || se->desc->type == AUGMA_SET_ENUM ||
@@ -3237,7 +3238,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                 if (se->provider && se->provider->get &&
                     se->provider->get(se->provider->self, se->desc->id, &sv)) {
                     if (se->desc->type == AUGMA_SET_TOGGLE) {
-                        augma_strlcpy(out->scan_wizard.hdmi_items[k].value, sv.i ? "有効 (ON)" : "無効 (OFF)",
+                        augma_strlcpy(out->scan_wizard.hdmi_items[k].value, sv.i ? _("ui.status.enabled_on") : _("ui.status.disabled_off"),
                                       sizeof(out->scan_wizard.hdmi_items[k].value));
                     } else if (se->desc->type == AUGMA_SET_ENUM && se->desc->options &&
                                sv.i >= 0 && (size_t)sv.i < se->desc->n_options) {
@@ -3251,7 +3252,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                         augma_strlcpy(out->scan_wizard.hdmi_items[k].value, sv.text,
                                       sizeof(out->scan_wizard.hdmi_items[k].value));
                     } else {
-                        augma_strlcpy(out->scan_wizard.hdmi_items[k].value, "実行 / RUN",
+                        augma_strlcpy(out->scan_wizard.hdmi_items[k].value, _("ui.action.run"),
                                       sizeof(out->scan_wizard.hdmi_items[k].value));
                     }
                 }
@@ -3270,7 +3271,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
             if (ui->scan_wiz_tuners[i].pinned) pin_cnt++;
         }
         snprintf(out->scan_wizard.welcome_tuner, sizeof(out->scan_wizard.welcome_tuner),
-                 "%zu 台検出（有効 %zu 台 / udev 固定 %zu 台）",
+                 _("ui.scan.tuner_count"),
                  ui->scan_wiz_n_tuners, en_cnt, pin_cnt);
         size_t c_gr = 0, c_bs = 0, c_cs = 0, c_4k = 0;
         if (m) {
@@ -3291,7 +3292,7 @@ void augma_ui_build_view(const AugmaUi *ui, const AugmaModel *m, int64_t wall_ms
                      "%s: %s", out->scan_wizard.hdmi_items[0].label,
                      out->scan_wizard.hdmi_items[0].value);
         } else {
-            augma_strlcpy(out->scan_wizard.welcome_hdmi, "HDMI 自動設定 (1080p / HDR)",
+            augma_strlcpy(out->scan_wizard.welcome_hdmi, _("ui.hdmi.auto_config"),
                           sizeof(out->scan_wizard.welcome_hdmi));
         }
     }

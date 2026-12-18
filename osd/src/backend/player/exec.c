@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #ifdef __linux__
 #define _GNU_SOURCE
 #include <sched.h>
@@ -225,7 +226,7 @@ static void on_video_timeout(void *ud) {
     AugmaError err;
     if (p->st.bytes_in > 0) {
         augma_error_set(&err, AUGMA_ERR_STREAM_OPEN,
-                        "映像を検出できません (未契約・信号低下・放送休止の可能性)");
+                        _("player.video.not_detected"));
     } else {
         augma_error_set(&err, AUGMA_ERR_NO_SIGNAL, "no stream data");
     }

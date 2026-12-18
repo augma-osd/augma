@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/normal/normal_style.h"
 #include <stdio.h>
 #include <string.h>
@@ -12,7 +13,7 @@ void norm_paint_drawer(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
         /* Compact Header + Inline Network Tabs */
         augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
                         (AugmaRect){ r.x + 18, r.y + 12, 130, 38 },
-                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "チャンネル");
+                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.channel"));
 
         double tx = r.x + r.w - 16.0;
         for (size_t idx = v->drawer.n_tabs; idx > 0; idx--) {
@@ -39,7 +40,7 @@ void norm_paint_drawer(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
 
         /* Channel Rows (up to 9 rows, flat dividers) */
         if (v->drawer.list == VIEW_EMPTY || v->drawer.n_rows == 0) {
-            const char *msg = (v->drawer.list == VIEW_LOADING) ? "読み込み中..." : "チャンネルがありません";
+            const char *msg = (v->drawer.list == VIEW_LOADING) ? _("normal.loading") : _("normal.no_channels");
             augma_text_draw(&t->tc, cr, t->f_row, pal->ink_muted,
                             (AugmaRect){ r.x + 20, r.y + 80, r.w - 40, 120 },
                             AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 2, false, msg);
@@ -79,7 +80,7 @@ void norm_paint_drawer(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
 
                 const char *ptitle = (ch->now.valid && ch->now.title[0])
                     ? ch->now.title
-                    : (ch->playable ? "番組情報なし" : "非対応");
+                    : (ch->playable ? _("normal.no_program_info") : _("normal.unsupported"));
                 augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                                 (AugmaRect){ row.x + 84, row.y + 42, row.w - 100, 28 },
                                 AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, ptitle);
@@ -98,7 +99,7 @@ void norm_paint_drawer(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
                         AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, true, pos);
         augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                         (AugmaRect){ r.x + 130, r.y + r.h - 42, r.w - 148, 36 },
-                        AUGMA_ALIGN_RIGHT, AUGMA_VALIGN_MIDDLE, 1, false, "▲▼ 選択 · ◀▶ 切替 · 決定");
+                        AUGMA_ALIGN_RIGHT, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.nav.select_switch"));
     }
 
     /* Slim Bottom-Aligned Inspector Pill */
@@ -132,7 +133,7 @@ void norm_paint_drawer(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
         }
 
         const char *ntitle = (v->drawer.insp_now.valid && v->drawer.insp_now.title[0])
-            ? v->drawer.insp_now.title : "番組情報なし";
+            ? v->drawer.insp_now.title : _("normal.no_program_info");
         augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
                         (AugmaRect){ insp.x + 20, insp.y + 58, insp.w - 40, 34 },
                         AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, ntitle);
@@ -146,7 +147,7 @@ void norm_paint_drawer(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
         if (v->drawer.insp_next.valid && v->drawer.insp_next.title[0]) {
             char ns[8], nb[192];
             augma_fmt_hhmm(v->drawer.insp_next.start_ms, ns);
-            snprintf(nb, sizeof(nb), "次: %s %s", ns, v->drawer.insp_next.title);
+            snprintf(nb, sizeof(nb), _("normal.next_program"), ns, v->drawer.insp_next.title);
             augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                             (AugmaRect){ insp.x + 20, insp.y + insp.h - 34, insp.w - 40, 26 },
                             AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, nb);

@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "core/tuner_hotplug.h"
 #include "core/log.h"
 #include "core/types.h"
@@ -1032,7 +1033,7 @@ static int sat_fast_scan_collect(const char *band, int sat_adapter,
     int pipe_fd = -1;
     pid_t pid = spawn_shell_pipe(command, &pipe_fd);
     if (pid < 0) {
-        snprintf(err_msg, err_cap, "%s スキャンプロセスを起動できません", band);
+        snprintf(err_msg, err_cap, _("tuner.scan.process_start_failed"), band);
         return -1;
     }
 
@@ -1171,9 +1172,9 @@ static int sat_fast_scan_collect(const char *band, int sat_adapter,
         free(cfg);
     } else if (!cancelled) {
         if (!strcmp(band, "CS") && transports && !(cs6 && cs7)) {
-            snprintf(err_msg, err_cap, "%s ネットワーク情報 (CS1/CS2) を受信できませんでした", band);
+            snprintf(err_msg, err_cap, _("tuner.scan.network_info_failed"), band);
         } else {
-            snprintf(err_msg, err_cap, "%s (%s) の信号を受信できませんでした", band, seed);
+            snprintf(err_msg, err_cap, _("tuner.scan.signal_failed"), band, seed);
         }
         if (transports) json_object_put(transports);
         if (out_found) *out_found = 0;
@@ -1201,7 +1202,7 @@ static int bs4k_scan_run(int pct_base, int pct_span, int *out_added, char *err_m
     int pipe_fd = -1;
     pid_t pid = spawn_shell_pipe("/usr/lib/augma/mirakc-scan BS4K", &pipe_fd);
     if (pid < 0) {
-        snprintf(err_msg, err_cap, "BS4K スキャナーを起動できませんでした");
+        snprintf(err_msg, err_cap, _("tuner.scan.bs4k_start_failed"));
         return -1;
     }
 
@@ -1293,7 +1294,7 @@ static int bs4k_scan_run(int pct_base, int pct_span, int *out_added, char *err_m
         return 0;
     }
     if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        snprintf(err_msg, err_cap, "BS4K スキャンに失敗しました");
+        snprintf(err_msg, err_cap, _("tuner.scan.bs4k_failed"));
         if (out_added) *out_added = 0;
         return -1;
     }
@@ -1614,7 +1615,7 @@ static void *unified_scan_thread(void *arg) {
     int gr_ad = g_scan_gr_adapter;
     int sat_ad = g_scan_sat_adapter;
     g_scan_phase = AUGMA_SCAN_PHASE_STOPPING;
-    augma_strlcpy(g_scan_cur_ch, "mirakc を停止中...", sizeof(g_scan_cur_ch));
+    augma_strlcpy(g_scan_cur_ch, _("tuner.scan.mirakc_stopping"), sizeof(g_scan_cur_ch));
     pthread_mutex_unlock(&g_scan_mu);
 
     char err_msg[160] = { 0 };
@@ -1694,7 +1695,7 @@ static void *unified_scan_thread(void *arg) {
             if (!gr_ctx.open_failed) any_ok = true;
             else if (!err_msg[0]) {
                 snprintf(err_msg, sizeof(err_msg),
-                         "GR チューナー (adapter%d) を開けませんでした (%s)",
+                         _("tuner.scan.gr_open_failed"),
                          gr_ad, strerror(gr_ctx.open_errno));
             }
         }
@@ -1707,7 +1708,7 @@ static void *unified_scan_thread(void *arg) {
         if (!cancelled && ((gr_acc && gr_acc->count > 0) || (sat_acc && sat_acc->count > 0))) {
             pthread_mutex_lock(&g_scan_mu);
             g_scan_phase = AUGMA_SCAN_PHASE_APPLYING;
-            augma_strlcpy(g_scan_cur_ch, "channels.yml を更新中...", sizeof(g_scan_cur_ch));
+            augma_strlcpy(g_scan_cur_ch, _("tuner.scan.channels_updating"), sizeof(g_scan_cur_ch));
             pthread_mutex_unlock(&g_scan_mu);
 
             PendingChannelList *merged = calloc(1, sizeof(PendingChannelList));
@@ -1727,7 +1728,7 @@ static void *unified_scan_thread(void *arg) {
                 int w_added = append_channels_to_yml(merged);
                 if (w_added >= 0) total_added += w_added;
                 else if (!err_msg[0]) {
-                    augma_strlcpy(err_msg, "channels.yml の書き込みに失敗しました", sizeof(err_msg));
+                    augma_strlcpy(err_msg, _("tuner.scan.channels_write_failed"), sizeof(err_msg));
                 }
                 free(merged);
             }
@@ -1761,12 +1762,12 @@ static void *unified_scan_thread(void *arg) {
     g_scan_gr_active = false;
     g_scan_sat_active = false;
     g_scan_phase = AUGMA_SCAN_PHASE_STARTING;
-    augma_strlcpy(g_scan_cur_ch, "mirakc を起動中...", sizeof(g_scan_cur_ch));
+    augma_strlcpy(g_scan_cur_ch, _("tuner.scan.mirakc_starting"), sizeof(g_scan_cur_ch));
     g_scan_eta_s = 0;
     pthread_mutex_unlock(&g_scan_mu);
 
     if (run_systemctl("start", "mirakc") != 0) {
-        if (!err_msg[0]) augma_strlcpy(err_msg, "mirakc を起動できませんでした", sizeof(err_msg));
+        if (!err_msg[0]) augma_strlcpy(err_msg, _("tuner.scan.mirakc_start_failed"), sizeof(err_msg));
         any_ok = false;
     }
 
@@ -1778,7 +1779,7 @@ static void *unified_scan_thread(void *arg) {
     if (cancelled) {
         g_scan_phase = AUGMA_SCAN_PHASE_IDLE;
         g_scan_added = total_added;
-        augma_strlcpy(g_scan_cur_ch, "キャンセルしました", sizeof(g_scan_cur_ch));
+        augma_strlcpy(g_scan_cur_ch, _("tuner.scan.cancelled"), sizeof(g_scan_cur_ch));
     } else if (!any_ok && err_msg[0]) {
         g_scan_phase = AUGMA_SCAN_PHASE_ERROR;
         g_scan_added = -1;
@@ -1789,7 +1790,7 @@ static void *unified_scan_thread(void *arg) {
         g_scan_added = total_added;
         if (err_msg[0]) augma_strlcpy(g_scan_error_msg, err_msg, sizeof(g_scan_error_msg));
         else g_scan_error_msg[0] = '\0';
-        augma_strlcpy(g_scan_cur_ch, "mirakc 同期待機中...", sizeof(g_scan_cur_ch));
+        augma_strlcpy(g_scan_cur_ch, _("tuner.scan.mirakc_sync_waiting"), sizeof(g_scan_cur_ch));
     }
     pthread_mutex_unlock(&g_scan_mu);
     return NULL;
@@ -1933,7 +1934,7 @@ void augma_tuner_format_summary(const char *tv_endpoint, char *out, size_t out_c
         if (w < 0 || (size_t)w >= out_cap - pos) break;
         pos += (size_t)w;
     }
-    if (pos == 0) augma_strlcpy(out, "有効なチューナーなし", out_cap);
+    if (pos == 0) augma_strlcpy(out, _("tuner.scan.no_enabled_tuner"), out_cap);
 }
 
 static bool token_list_contains(const char *csv, const char *band) {
@@ -1948,7 +1949,7 @@ bool augma_tuner_scan_bands_async(const char *tv_endpoint,
     if (access(MIRAKC_CHANNELS_PATH, R_OK | W_OK) != 0) {
         pthread_mutex_lock(&g_scan_mu);
         g_scan_phase = AUGMA_SCAN_PHASE_ERROR;
-        augma_strlcpy(g_scan_error_msg, "channels.yml に書き込み権限がありません", sizeof(g_scan_error_msg));
+        augma_strlcpy(g_scan_error_msg, _("tuner.scan.channels_not_writable"), sizeof(g_scan_error_msg));
         pthread_mutex_unlock(&g_scan_mu);
         return false;
     }
@@ -1966,9 +1967,9 @@ bool augma_tuner_scan_bands_async(const char *tv_endpoint,
         pthread_mutex_lock(&g_scan_mu);
         g_scan_phase = AUGMA_SCAN_PHASE_ERROR;
         if (bands && strcmp(bands, "GR") == 0) {
-            augma_strlcpy(g_scan_error_msg, "有効な地上波 (GR) チューナーがありません", sizeof(g_scan_error_msg));
+            augma_strlcpy(g_scan_error_msg, _("tuner.scan.no_gr_tuner"), sizeof(g_scan_error_msg));
         } else {
-            augma_strlcpy(g_scan_error_msg, "指定した放送波に対応する有効なチューナーがありません", sizeof(g_scan_error_msg));
+            augma_strlcpy(g_scan_error_msg, _("tuner.scan.no_band_tuner"), sizeof(g_scan_error_msg));
         }
         pthread_mutex_unlock(&g_scan_mu);
         return false;
@@ -2002,7 +2003,7 @@ bool augma_tuner_scan_bands_async(const char *tv_endpoint,
     g_scan_locked = 0;
     g_scan_pct = 0;
     g_scan_eta_s = 15;
-    augma_strlcpy(g_scan_cur_ch, "mirakc を停止中...", sizeof(g_scan_cur_ch));
+    augma_strlcpy(g_scan_cur_ch, _("tuner.scan.mirakc_stopping"), sizeof(g_scan_cur_ch));
     g_scan_found_list[0] = '\0';
     g_scan_error_msg[0] = '\0';
     g_scan_entry_count = 0;
@@ -2019,7 +2020,7 @@ bool augma_tuner_scan_bands_async(const char *tv_endpoint,
         pthread_mutex_lock(&g_scan_mu);
         g_scan_running = false;
         g_scan_phase = AUGMA_SCAN_PHASE_ERROR;
-        augma_strlcpy(g_scan_error_msg, "スキャンスレッドを起動できませんでした", sizeof(g_scan_error_msg));
+        augma_strlcpy(g_scan_error_msg, _("tuner.scan.thread_start_failed"), sizeof(g_scan_error_msg));
         pthread_mutex_unlock(&g_scan_mu);
         return false;
     }
@@ -2124,7 +2125,7 @@ bool augma_tuner_config_upsert(const char *kind, const char *name,
                                const char *value, const char *types,
                                char *error, size_t error_size) {
     (void)kind; (void)name; (void)value; (void)types;
-    snprintf(error, error_size, "この環境では受信設定を変更できません");
+    snprintf(error, error_size, _("tuner.scan.config_unsupported"));
     return false;
 }
 int augma_tuner_hotplug_sync(const char *tv_endpoint,
@@ -2215,7 +2216,7 @@ void augma_tuner_format_summary(const char *tv_endpoint, char *out, size_t out_c
         if (w < 0 || (size_t)w >= out_cap - pos) break;
         pos += (size_t)w;
     }
-    if (pos == 0) augma_strlcpy(out, "有効なチューナーなし", out_cap);
+    if (pos == 0) augma_strlcpy(out, _("tuner.scan.no_enabled_tuner"), out_cap);
 }
 bool augma_tuner_scan_bands_async(const char *tv_endpoint,
                                   const char *bands,

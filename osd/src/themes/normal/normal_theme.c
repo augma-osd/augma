@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/normal/normal.h"
 #include "themes/normal/normal_style.h"
 #include <stdlib.h>
@@ -197,7 +198,7 @@ static void paint_content(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
         norm_draw_panel(cr, NORM_STALLED_RECT, NORM_RAD_ROW, pal, &pal->status_err);
         augma_text_draw(&t->tc, cr, t->f_small, pal->status_err,
                         NORM_STALLED_RECT, AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE,
-                        1, false, "映像が途切れています");
+                        1, false, _("normal.video.stalled"));
     }
 }
 

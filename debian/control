@@ -28,7 +28,7 @@ Standards-Version: 4.6.2
 
 Package: augma
 Architecture: any
-Depends: ${misc:Depends}, ${shlibs:Depends}, libaribcaption0, fontconfig, systemd
+Depends: ${misc:Depends}, ${shlibs:Depends}, libaribcaption0, fontconfig, systemd, locales
 Recommends: augma-plugin-aribdatabroadcast, fonts-augma
 Suggests: adbd, xcode6-player
 Description: Augma transparent Wayland TV compositor and OSD

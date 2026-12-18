@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/device/device.h"
 #include "core/errors.h"
 #include "core/worker.h"
@@ -155,7 +156,7 @@ static void refresh_procinfo(ProcInfoDev *p) {
     if (up && cidr[0]) {
         snprintf(p->net_link, sizeof(p->net_link), "UP • %s", cidr);
     } else {
-        augma_strlcpy(p->net_link, "LINK DOWN / 未接続", sizeof(p->net_link));
+        augma_strlcpy(p->net_link, _("device.procinfo.link_down"), sizeof(p->net_link));
     }
     load_network_config(p, cidr);
 
@@ -193,7 +194,7 @@ static void refresh_procinfo(ProcInfoDev *p) {
 
     snprintf(p->net_uptime_ram, sizeof(p->net_uptime_ram), "%s • %s%s", ip, up_s, ram);
 
-    augma_strlcpy(p->alsa_status, "ALSA 未検出", sizeof(p->alsa_status));
+    augma_strlcpy(p->alsa_status, _("device.procinfo.alsa_missing"), sizeof(p->alsa_status));
     FILE *fa = fopen("/proc/asound/cards", "r");
     if (fa) {
         char line[160];
@@ -286,19 +287,19 @@ static bool pi_get(void *self, const char *id, AugmaSettingValue *out) {
         return true;
     }
     if (strcmp(id, "net.apply") == 0) {
-        augma_strlcpy(out->text, "適用 / APPLY", sizeof(out->text));
+        augma_strlcpy(out->text, _("device.procinfo.apply"), sizeof(out->text));
         return true;
     }
     if (strcmp(id, "procinfo.standby") == 0) {
-        augma_strlcpy(out->text, "待機 / STANDBY", sizeof(out->text));
+        augma_strlcpy(out->text, _("device.procinfo.standby"), sizeof(out->text));
         return true;
     }
     if (strcmp(id, "procinfo.reboot") == 0) {
-        augma_strlcpy(out->text, "再起動 / REBOOT", sizeof(out->text));
+        augma_strlcpy(out->text, _("device.procinfo.reboot"), sizeof(out->text));
         return true;
     }
     if (strcmp(id, "procinfo.tty") == 0) {
-        augma_strlcpy(out->text, "切り替え / TTY", sizeof(out->text));
+        augma_strlcpy(out->text, _("device.procinfo.switch_tty"), sizeof(out->text));
         return true;
     }
     return false;
@@ -372,8 +373,8 @@ static void pi_set(void *self, const char *id, const AugmaSettingValue *v,
         if (!p->adb_available) {
             AugmaError e;
             augma_error_info(&e, "ERR_ADB_UNAVAILABLE",
-                             "augma-adbd.service が見つかりません",
-                             "adbd パッケージまたはサービス設定が不足しています", "");
+                             _("device.procinfo.adbd_service_missing"),
+                             _("device.procinfo.adbd_package_missing"), "");
             if (cb) cb(ud, id, false, &e, e.why);
             return;
         }
@@ -386,17 +387,17 @@ static void pi_set(void *self, const char *id, const AugmaSettingValue *v,
             ? "systemctl start augma-adbd.service >/dev/null 2>&1"
             : "systemctl stop augma-adbd.service >/dev/null 2>&1", sizeof(j->cmd));
         augma_strlcpy(j->ok_msg, enable
-            ? "ADB デバッグを有効にしました (port 5555・再起動で無効)"
-            : "ADB デバッグを無効にしました", sizeof(j->ok_msg));
+            ? _("device.procinfo.adb_enabled")
+            : _("device.procinfo.link_down0"), sizeof(j->ok_msg));
         augma_strlcpy(j->err_code, "ERR_ADB_CTL", sizeof(j->err_code));
-        augma_strlcpy(j->err_title, enable ? "ADB を有効にできませんでした" : "ADB を無効にできませんでした", sizeof(j->err_title));
-        augma_strlcpy(j->err_why, "augma-adbd.service の状態または権限を確認してください", sizeof(j->err_why));
+        augma_strlcpy(j->err_title, enable ? _("device.procinfo.link_down1") : _("device.procinfo.link_down2"), sizeof(j->err_title));
+        augma_strlcpy(j->err_why, _("device.procinfo.link_down3"), sizeof(j->err_why));
         j->is_adb = true;
         j->adb_target = enable;
         j->cb = cb;
         j->ud = ud;
         p->adb_enabled = enable; /* optimistic UI update */
-        if (cb) cb(ud, id, true, NULL, enable ? "ADB を有効化中…" : "ADB を無効化中…");
+        if (cb) cb(ud, id, true, NULL, enable ? _("device.procinfo.link_down4") : _("device.procinfo.link_down5"));
         if (p->host && p->host->worker) {
             augma_worker_submit(p->host->worker, procinfo_cmd_run, procinfo_cmd_done, j);
         } else {
@@ -407,35 +408,35 @@ static void pi_set(void *self, const char *id, const AugmaSettingValue *v,
     }
     if (strcmp(id, "net.mode") == 0) {
         p->net_mode = v->i ? 1 : 0;
-        if (cb) cb(ud, id, true, NULL, "「ネットワーク設定を適用」で反映されます");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.link_down6"));
         return;
     }
     if (strcmp(id, "net.address") == 0) {
         augma_strlcpy(p->net_addr, v->text, sizeof(p->net_addr));
-        if (cb) cb(ud, id, true, NULL, "IP を変更しました（適用で反映）");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.link_down7"));
         return;
     }
     if (strcmp(id, "net.gateway") == 0) {
         augma_strlcpy(p->net_gw, v->text, sizeof(p->net_gw));
-        if (cb) cb(ud, id, true, NULL, "ゲートウェイを変更しました（適用で反映）");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.link_down8"));
         return;
     }
     if (strcmp(id, "net.dns") == 0) {
         augma_strlcpy(p->net_dns, v->text, sizeof(p->net_dns));
-        if (cb) cb(ud, id, true, NULL, "DNS を変更しました（適用で反映）");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.link_down9"));
         return;
     }
-    if (cb) cb(ud, id, false, NULL, "変更できない項目です");
+    if (cb) cb(ud, id, false, NULL, _("device.procinfo.alsa_missing0"));
 }
 
 static void pi_invoke(void *self, const char *id, AugmaSettingResultCb cb, void *ud) {
     ProcInfoDev *p = self;
     if (strcmp(id, "procinfo.standby") == 0) {
-        if (cb) cb(ud, id, true, NULL, "スタンバイへ移行します");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.alsa_missing1"));
         return;
     }
     if (strcmp(id, "procinfo.reboot") == 0) {
-        if (cb) cb(ud, id, true, NULL, "システムを再起動しています...");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.alsa_missing2"));
         int rc = system("(sleep 1 && (systemctl reboot || reboot)) >/dev/null 2>&1 &");
         (void)rc;
         return;
@@ -443,13 +444,13 @@ static void pi_invoke(void *self, const char *id, AugmaSettingResultCb cb, void 
     if (strcmp(id, "procinfo.debug_unlock") == 0) {
         p->descs[10].flags &= ~AUGMA_SETTING_F_HIDDEN;
         p->descs[11].flags &= ~AUGMA_SETTING_F_HIDDEN;
-        if (cb) cb(ud, id, true, NULL, "開発者向けオプションを有効にしました");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.alsa_missing3"));
         return;
     }
     if (strcmp(id, "procinfo.debug_unlock") == 0) {
         p->descs[10].flags &= ~AUGMA_SETTING_F_HIDDEN;
         p->descs[11].flags &= ~AUGMA_SETTING_F_HIDDEN;
-        if (cb) cb(ud, id, true, NULL, "開発者向けオプションを有効にしました");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.alsa_missing3"));
         return;
     }
     if (strcmp(id, "procinfo.tty") == 0) {
@@ -457,14 +458,14 @@ static void pi_invoke(void *self, const char *id, AugmaSettingResultCb cb, void 
         if (!j) return;
         j->dev = p;
         augma_strlcpy(j->id, id, sizeof(j->id));
-        augma_strlcpy(j->ok_msg, "HDMI TTY モードへ切り替えました (Ctrl+Alt+F1 で復帰)", sizeof(j->ok_msg));
+        augma_strlcpy(j->ok_msg, _("device.procinfo.alsa_missing4"), sizeof(j->ok_msg));
         augma_strlcpy(j->err_code, "ERR_TTY_SWITCH", sizeof(j->err_code));
-        augma_strlcpy(j->err_title, "HDMI TTY モードへ切り替えできませんでした", sizeof(j->err_title));
-        augma_strlcpy(j->err_why, "getty@tty2 または /dev/tty0 の権限を確認してください", sizeof(j->err_why));
+        augma_strlcpy(j->err_title, _("device.procinfo.alsa_missing5"), sizeof(j->err_title));
+        augma_strlcpy(j->err_why, _("device.procinfo.alsa_missing6"), sizeof(j->err_why));
         j->is_tty = true;
         j->cb = cb;
         j->ud = ud;
-        if (cb) cb(ud, id, true, NULL, "HDMI TTY モードへ切り替え中…");
+        if (cb) cb(ud, id, true, NULL, _("device.procinfo.alsa_missing7"));
         if (p->host && p->host->worker) {
             augma_worker_submit(p->host->worker, procinfo_cmd_run, procinfo_cmd_done, j);
         } else {
@@ -474,28 +475,28 @@ static void pi_invoke(void *self, const char *id, AugmaSettingResultCb cb, void 
         return;
     }
     if (strcmp(id, "net.apply") != 0) {
-        if (cb) cb(ud, id, false, NULL, "不明なアクションです");
+        if (cb) cb(ud, id, false, NULL, _("device.procinfo.alsa_missing8"));
         return;
     }
     if (p->net_mode == 1) {
         if (!valid_ipv4_cidr(p->net_addr)) {
             AugmaError e;
-            augma_error_info(&e, "ERR_NET_CONFIG", "IP アドレスが不正です",
-                             "CIDR 形式（例: 192.0.2.10/24）で入力してください", "");
+            augma_error_info(&e, "ERR_NET_CONFIG", _("device.procinfo.alsa_missing9"),
+                             _("device.procinfo.apply0"), "");
             if (cb) cb(ud, id, false, &e, e.why);
             return;
         }
         if (p->net_gw[0] && !valid_ipv4(p->net_gw)) {
             AugmaError e;
-            augma_error_info(&e, "ERR_NET_CONFIG", "ゲートウェイが不正です",
-                             "有効な IPv4 アドレスを入力してください", "");
+            augma_error_info(&e, "ERR_NET_CONFIG", _("device.procinfo.apply1"),
+                             _("device.procinfo.apply2"), "");
             if (cb) cb(ud, id, false, &e, e.why);
             return;
         }
         if (p->net_dns[0] && !valid_ipv4(p->net_dns)) {
             AugmaError e;
-            augma_error_info(&e, "ERR_NET_CONFIG", "DNS が不正です",
-                             "有効な IPv4 アドレスを入力してください", "");
+            augma_error_info(&e, "ERR_NET_CONFIG", _("device.procinfo.apply3"),
+                             _("device.procinfo.apply2"), "");
             if (cb) cb(ud, id, false, &e, e.why);
             return;
         }
@@ -504,8 +505,10 @@ static void pi_invoke(void *self, const char *id, AugmaSettingResultCb cb, void 
     FILE *f = fopen(NETWORK_CONF_PATH, "w");
     if (!f) {
         AugmaError e;
-        augma_error_info(&e, "ERR_NET_WRITE", "ネットワーク設定を書き込めません",
-                         NETWORK_CONF_PATH " の書き込みに失敗しました", "");
+        char detail[256];
+        snprintf(detail, sizeof(detail), _("device.procinfo.file_write_failed"), NETWORK_CONF_PATH);
+        augma_error_info(&e, "ERR_NET_WRITE", _("device.procinfo.network_write_failed"),
+                         detail, "");
         if (cb) cb(ud, id, false, &e, e.why);
         return;
     }
@@ -532,10 +535,10 @@ static void pi_invoke(void *self, const char *id, AugmaSettingResultCb cb, void 
     j->dev = p;
     augma_strlcpy(j->id, id, sizeof(j->id));
     augma_strlcpy(j->cmd, "networkctl reload >/dev/null 2>&1 && networkctl reconfigure eth0 >/dev/null 2>&1", sizeof(j->cmd));
-    augma_strlcpy(j->ok_msg, p->net_mode == 0 ? "DHCP 設定を適用しました" : "固定 IP 設定を適用しました", sizeof(j->ok_msg));
+    augma_strlcpy(j->ok_msg, p->net_mode == 0 ? _("device.procinfo.apply6") : _("device.procinfo.apply7"), sizeof(j->ok_msg));
     j->cb = cb;
     j->ud = ud;
-    if (cb) cb(ud, id, true, NULL, "ネットワーク設定を適用中…");
+    if (cb) cb(ud, id, true, NULL, _("device.procinfo.apply8"));
     if (p->host && p->host->worker) {
         augma_worker_submit(p->host->worker, procinfo_cmd_run, procinfo_cmd_done, j);
     } else {
@@ -556,14 +559,14 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     p->host = h;
 
     augma_strlcpy(p->net_opts[0].id, "dhcp", 32);
-    augma_strlcpy(p->net_opts[0].label, "DHCP (自動取得)", 48);
+    augma_strlcpy(p->net_opts[0].label, _("device.procinfo.apply9"), 48);
     augma_strlcpy(p->net_opts[1].id, "static", 32);
-    augma_strlcpy(p->net_opts[1].label, "Static (固定 IP)", 48);
+    augma_strlcpy(p->net_opts[1].label, _("device.procinfo.standby0"), 48);
 
     p->descs[0] = (AugmaSettingDesc){
         .id = "procinfo.net_sys",
-        .label = "ネットワーク・稼働時間",
-        .hint = "IP アドレス / Uptime / メモリ使用量",
+        .label = NI_("device.procinfo.link_down01"),
+        .hint = NI_("device.procinfo.link_down02"),
         .category = AUGMA_CAT_SYSTEM,
         .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE | AUGMA_SETTING_F_HIDDEN,
@@ -571,8 +574,8 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     };
     p->descs[1] = (AugmaSettingDesc){
         .id = "procinfo.alsa",
-        .label = "音声出力デバイス",
-        .hint = "検出された ALSA サウンドカード",
+        .label = NI_("device.procinfo.link_down03"),
+        .hint = NI_("device.procinfo.link_down04"),
         .category = AUGMA_CAT_DISPLAY,
         .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE,
@@ -580,8 +583,8 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     };
     p->descs[2] = (AugmaSettingDesc){
         .id = "net.status",
-        .label = "有線 LAN 状態",
-        .hint = "現在のリンク状態と IP アドレス",
+        .label = NI_("device.procinfo.link_down05"),
+        .hint = NI_("device.procinfo.link_down06"),
         .category = AUGMA_CAT_NETWORK,
         .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE,
@@ -589,8 +592,8 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     };
     p->descs[3] = (AugmaSettingDesc){
         .id = "net.mode",
-        .label = "IP 設定方式",
-        .hint = "DHCP 自動取得または固定 IP",
+        .label = NI_("device.procinfo.link_down07"),
+        .hint = NI_("device.procinfo.link_down08"),
         .category = AUGMA_CAT_NETWORK,
         .type = AUGMA_SET_ENUM,
         .order = 20,
@@ -599,32 +602,32 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     };
     p->descs[4] = (AugmaSettingDesc){
         .id = "net.address",
-        .label = "IP アドレス / CIDR",
-        .hint = "固定 IP 設定時に使用 (例: 192.0.2.10/24)",
+        .label = NI_("device.procinfo.link_down09"),
+        .hint = NI_("device.procinfo.link_down10"),
         .category = AUGMA_CAT_NETWORK,
         .type = AUGMA_SET_TEXT,
         .order = 30,
     };
     p->descs[5] = (AugmaSettingDesc){
         .id = "net.gateway",
-        .label = "デフォルトゲートウェイ",
-        .hint = "IPv4 ゲートウェイアドレス",
+        .label = NI_("device.procinfo.link_down11"),
+        .hint = NI_("device.procinfo.link_down12"),
         .category = AUGMA_CAT_NETWORK,
         .type = AUGMA_SET_TEXT,
         .order = 40,
     };
     p->descs[6] = (AugmaSettingDesc){
         .id = "net.dns",
-        .label = "DNS サーバー",
-        .hint = "名前解決用 DNS サーバー",
+        .label = NI_("device.procinfo.link_down13"),
+        .hint = NI_("device.procinfo.link_down14"),
         .category = AUGMA_CAT_NETWORK,
         .type = AUGMA_SET_TEXT,
         .order = 50,
     };
     p->descs[7] = (AugmaSettingDesc){
         .id = "net.apply",
-        .label = "ネットワーク設定を適用",
-        .hint = "設定を保存してネットワークを再適用",
+        .label = NI_("device.procinfo.link_down15"),
+        .hint = NI_("device.procinfo.link_down16"),
         .category = AUGMA_CAT_NETWORK,
         .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_DANGER,
@@ -632,8 +635,8 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     };
     p->descs[8] = (AugmaSettingDesc){
         .id = "procinfo.standby",
-        .label = "スタンバイに移行",
-        .hint = "映像出力を停止して待機状態にする",
+        .label = NI_("device.procinfo.link_down17"),
+        .hint = NI_("device.procinfo.link_down18"),
         .category = AUGMA_CAT_SYSTEM,
         .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_VOLATILE,
@@ -641,8 +644,8 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     };
     p->descs[9] = (AugmaSettingDesc){
         .id = "procinfo.reboot",
-        .label = "本体の再起動",
-        .hint = "本体を再起動します",
+        .label = NI_("device.procinfo.link_down19"),
+        .hint = NI_("device.procinfo.link_down20"),
         .category = AUGMA_CAT_SYSTEM,
         .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_VOLATILE | AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_DANGER,
@@ -650,8 +653,8 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     };
     p->descs[10] = (AugmaSettingDesc){
         .id = "procinfo.adb",
-        .label = "ADB デバッグ",
-        .hint = "ネットワーク経由の ADB 接続（TCP 5555・再起動で無効）",
+        .label = NI_("device.procinfo.link_down21"),
+        .hint = NI_("device.procinfo.link_down22"),
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_TOGGLE,
         .flags = AUGMA_SETTING_F_VOLATILE | AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_HIDDEN,
@@ -659,8 +662,8 @@ static AugmaDeviceModule *pi_create(AugmaHost *h, struct json_object *cfg, Augma
     };
     p->descs[11] = (AugmaSettingDesc){
         .id = "procinfo.tty",
-        .label = "HDMI TTY モード",
-        .hint = "HDMI にコンソールを表示（USB キーボード必要）",
+        .label = NI_("device.procinfo.link_down23"),
+        .hint = NI_("device.procinfo.link_down24"),
         .category = AUGMA_CAT_ABOUT,
         .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_VOLATILE | AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_HIDDEN,

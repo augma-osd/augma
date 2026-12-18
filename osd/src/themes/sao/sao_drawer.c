@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao_style.h"
 #include <stdio.h>
 #include <string.h>
@@ -34,7 +35,7 @@ static void draw_program_block(SaoTheme *t, cairo_t *cr, AugmaRect box,
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, true, tbuf);
     iy += 42;
 
-    const char *title = (p && p->valid && p->title[0]) ? p->title : "番組情報なし";
+    const char *title = (p && p->valid && p->title[0]) ? p->title : _("sao.drawer.program_info_missing");
     int32_t line_h = (title_lines > 1 && with_gauge) ? 42 : 36;
     int32_t th = title_lines * line_h;
     augma_text_draw(&t->tc, cr, (title_lines > 1 && with_gauge) ? t->f_title : t->f_row_bold,
@@ -56,7 +57,7 @@ static void draw_program_block(SaoTheme *t, cairo_t *cr, AugmaRect box,
     }
 
     if (syn_lines > 0) {
-        const char *syn = (p && p->valid && p->synopsis[0]) ? p->synopsis : "詳細情報はありません。";
+        const char *syn = (p && p->valid && p->synopsis[0]) ? p->synopsis : _("sao.drawer.detail_missing");
         int32_t rem_h = (box.y + box.h - 12) - iy;
         if (rem_h > 28) {
             augma_text_draw(&t->tc, cr, t->f_syn, pal->ink_secondary,
@@ -75,7 +76,7 @@ void sao_paint_drawer(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     if (sao_clip_hits(t, (AugmaRect){ r.x, r.y, r.w, 82 })) {
     augma_text_draw(&t->tc, cr, t->f_panel_hdr, pal->accent_sky,
                     (AugmaRect){ r.x + 28, r.y + 12, 420, 54 },
-                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "CHANNEL & EPG");
+                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("sao.drawer.channel_epg"));
 
     double tx = (double)(r.x + r.w - 24);
     for (size_t i = v->drawer.n_tabs; i > 0; i--) {
@@ -117,9 +118,9 @@ void sao_paint_drawer(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
 
     /* Left Pane — 6 visible rows with 96x54 Station Logo Plates */
     if (v->drawer.list != VIEW_READY || v->drawer.n_rows == 0) {
-        const char *msg = (v->drawer.list == VIEW_LOADING) ? "チャンネル表を取得中…"
-                        : (v->drawer.list == VIEW_FAILED)  ? "チャンネル表を取得できませんでした"
-                        : "この放送波にチャンネルがありません";
+        const char *msg = (v->drawer.list == VIEW_LOADING) ? _("sao.drawer.channel_list_loading")
+                        : (v->drawer.list == VIEW_FAILED)  ? _("sao.drawer.channel_list_failed")
+                        : _("sao.drawer.no_channels_on_band");
         augma_text_draw(&t->tc, cr, t->f_row, pal->ink_secondary,
                         (AugmaRect){ SAO_DRAWER_LIST_X, SAO_DRAWER_LIST_Y + 80, SAO_DRAWER_LIST_W, 64 },
                         AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 2, false, msg);
@@ -188,8 +189,8 @@ void sao_paint_drawer(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
             }
 
             if (!ch->playable) {
-                double bw = sao_measure_badge(t, "非対応");
-                sao_draw_badge(t, cr, right_edge - bw, ry + 14.0, 34.0, "非対応", AUGMA_BADGE_NEUTRAL, pal);
+                double bw = sao_measure_badge(t, _("sao.drawer.unsupported_badge"));
+                sao_draw_badge(t, cr, right_edge - bw, ry + 14.0, 34.0, _("sao.drawer.unsupported_label"), AUGMA_BADGE_NEUTRAL, pal);
                 right_edge -= (int32_t)bw + 8;
             }
 
@@ -198,7 +199,7 @@ void sao_paint_drawer(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                             AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, ch->name);
 
             /* Line 2: Now program title */
-            const char *ptitle = (ch->now.valid && ch->now.title[0]) ? ch->now.title : "番組情報なし";
+            const char *ptitle = (ch->now.valid && ch->now.title[0]) ? ch->now.title : _("sao.drawer.program_info_missing_alt");
             augma_text_draw(&t->tc, cr, t->f_small, secondary,
                             (AugmaRect){ row.x + 128, ry + 56, row.w - 144, 34 },
                             AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, ptitle);
@@ -303,27 +304,27 @@ void sao_paint_drawer(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     /* Footer */
     if (sao_clip_hits(t, (AugmaRect){ r.x, 964, r.w, 72 })) {
     sao_draw_divider(cr, r.x + 24, r.x + r.w - 24, 968.0, pal);
-    const char *l_ok   = v->remote.labels.ok[0]      ? v->remote.labels.ok      : "決定";
-    const char *l_back = v->remote.labels.back[0]    ? v->remote.labels.back    : "戻る";
-    const char *l_exit = v->remote.labels.exit[0]    ? v->remote.labels.exit    : "終了";
-    const char *l_ch   = v->remote.labels.ch_step[0] ? v->remote.labels.ch_step : "選局";
-    const char *l_col  = v->remote.labels.colors[0]  ? v->remote.labels.colors  : "青赤緑黄";
+    const char *l_ok   = v->remote.labels.ok[0]      ? v->remote.labels.ok      : _("sao.drawer.ok");
+    const char *l_back = v->remote.labels.back[0]    ? v->remote.labels.back    : _("sao.drawer.back");
+    const char *l_exit = v->remote.labels.exit[0]    ? v->remote.labels.exit    : _("sao.drawer.exit");
+    const char *l_ch   = v->remote.labels.ch_step[0] ? v->remote.labels.ch_step : _("sao.drawer.channel_step");
+    const char *l_col  = v->remote.labels.colors[0]  ? v->remote.labels.colors  : _("sao.drawer.color_keys");
     char band_part[48];
     if (v->remote.caps & AUGMA_RCAP_COLOR_KEYS)
-        snprintf(band_part, sizeof(band_part), "[◀▶/%s] 放送波", l_col);
+        snprintf(band_part, sizeof(band_part), _("sao.drawer.band_with_colors"), l_col);
     else
-        snprintf(band_part, sizeof(band_part), "[◀▶] 放送波");
+        snprintf(band_part, sizeof(band_part), _("sao.drawer.band"));
     char close_part[48];
     if (v->remote.caps & AUGMA_RCAP_EXIT)
-        snprintf(close_part, sizeof(close_part), "[%s/%s] 閉じる", l_back, l_exit);
+        snprintf(close_part, sizeof(close_part), _("sao.drawer.close_with_exit"), l_back, l_exit);
     else
-        snprintf(close_part, sizeof(close_part), "[%s] 閉じる", l_back);
+        snprintf(close_part, sizeof(close_part), _("sao.drawer.close"), l_back);
     char footer[256];
     if (v->remote.caps & AUGMA_RCAP_CH_STEP) {
-        snprintf(footer, sizeof(footer), "[▲▼] 選択   %s   [%s] ページ   [%s] 選局   %s",
+        snprintf(footer, sizeof(footer), _("sao.drawer.footer_with_pages"),
                  band_part, l_ch, l_ok, close_part);
     } else {
-        snprintf(footer, sizeof(footer), "[▲▼] 選択   %s   [%s] 選局   %s",
+        snprintf(footer, sizeof(footer), _("sao.drawer.footer_basic"),
                  band_part, l_ok, close_part);
     }
     augma_text_draw(&t->tc, cr, t->f_small, pal->ink_secondary,

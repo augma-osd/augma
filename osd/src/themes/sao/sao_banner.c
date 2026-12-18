@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao_style.h"
 #include <math.h>
 #include <stdio.h>
@@ -91,7 +92,7 @@ void sao_paint_banner(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
             bx -= 10.0;
         }
 
-        const char *svc_name = v->current.name[0] ? v->current.name : "チャンネル未選択";
+        const char *svc_name = v->current.name[0] ? v->current.name : _("sao.banner.channel_unselected");
         int32_t svc_w = (int32_t)(bx - c2_x - 14.0);
         if (svc_w < 360) svc_w = 360;
         augma_text_draw(&t->tc, cr, t->f_header, pal->ink_primary,
@@ -105,13 +106,13 @@ void sao_paint_banner(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     double frac = 0.0;
     char prog_timer[32] = "--:-- / --:--";
     char time_buf[32] = "--:--–--:--";
-    const char *now_title = "番組情報なし";
+    const char *now_title = _("sao.banner.program_info_missing");
     if (v->epg == VIEW_LOADING) {
-        now_title = "番組情報を取得中…";
+        now_title = _("sao.banner.program_info_loading");
     } else if (v->epg == VIEW_FAILED) {
-        now_title = "番組情報を取得できませんでした";
+        now_title = _("sao.banner.program_info_failed");
     } else if (v->now.valid) {
-        now_title = v->now.title[0] ? v->now.title : "番組情報なし";
+        now_title = v->now.title[0] ? v->now.title : _("sao.banner.program_info_missing_alt");
         if (v->now.duration_ms > 1) {
             char t1[8], t2[8];
             augma_fmt_hhmm(v->now.start_ms, t1);
@@ -166,9 +167,9 @@ void sao_paint_banner(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     if (sao_clip_hits(t, (AugmaRect){ c2_x, 928, c2_x2 - c2_x, 100 })) {
         double ntag_w = sao_draw_badge(t, cr, c2_x, 938.0, 36.0, "NEXT", AUGMA_BADGE_NEUTRAL, pal);
         char ntime[32] = "--:--–--:--";
-        const char *next_title = "次の番組情報なし";
+        const char *next_title = _("sao.banner.next_program_missing");
         if (v->next.valid) {
-            next_title = v->next.title[0] ? v->next.title : "次の番組情報なし";
+            next_title = v->next.title[0] ? v->next.title : _("sao.banner.next_program_missing_alt");
             if (v->next.duration_ms > 1) {
                 char t1[8], t2[8];
                 augma_fmt_hhmm(v->next.start_ms, t1);
@@ -204,20 +205,20 @@ void sao_paint_banner(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         }
 
         char hint[192];
-        const char *l_epg  = v->remote.labels.epg[0]     ? v->remote.labels.epg     : "番組表";
-        const char *l_menu = v->remote.labels.menu[0]    ? v->remote.labels.menu    : "ホーム";
-        const char *l_ch   = v->remote.labels.ch_step[0] ? v->remote.labels.ch_step : "選局";
-        const char *l_data = v->remote.labels.data[0]    ? v->remote.labels.data    : "d データ";
+        const char *l_epg  = v->remote.labels.epg[0]     ? v->remote.labels.epg     : _("sao.banner.epg");
+        const char *l_menu = v->remote.labels.menu[0]    ? v->remote.labels.menu    : _("sao.banner.home");
+        const char *l_ch   = v->remote.labels.ch_step[0] ? v->remote.labels.ch_step : _("sao.banner.channel_step");
+        const char *l_data = v->remote.labels.data[0]    ? v->remote.labels.data    : _("sao.banner.data");
         const char *l_exit = (v->remote.caps & AUGMA_RCAP_EXIT)
-            ? (v->remote.labels.exit[0] ? v->remote.labels.exit : "終了")
-            : (v->remote.labels.back[0] ? v->remote.labels.back : "戻る");
+            ? (v->remote.labels.exit[0] ? v->remote.labels.exit : _("sao.banner.exit"))
+            : (v->remote.labels.back[0] ? v->remote.labels.back : _("sao.banner.back"));
         if ((v->remote.caps & AUGMA_RCAP_DATA) && v->databroadcast_supported) {
             snprintf(hint, sizeof(hint),
-                     "[%s] 一覧    [%s] 設定    [%s] 切替    [%s] データ    [%s] 画面消去",
+                     _("sao.banner.footer_data"),
                      l_epg, l_menu, l_ch, l_data, l_exit);
         } else {
             snprintf(hint, sizeof(hint),
-                     "[%s] 一覧    [%s] 設定    [%s] 切替    [%s] 画面消去",
+                     _("sao.banner.footer_basic"),
                      l_epg, l_menu, l_ch, l_exit);
         }
         int32_t hint_w = (c2_x2 - c2_x) - (sum_w > 0 ? sum_w + 24 : 0);

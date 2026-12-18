@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao_style.h"
 #include <stdio.h>
 #include <string.h>
@@ -10,7 +11,7 @@ void sao_paint_zap(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     char hdr[48];
     const char *band = v->zap.band[0] ? v->zap.band : "CH";
     snprintf(hdr, sizeof(hdr), "%s // %s",
-             v->zap.direct_mode ? "3桁入力" : "DIRECT TUNE", band);
+             v->zap.direct_mode ? _("sao.zap.three_digit_input") : _("sao.zap.direct_tune"), band);
     augma_text_draw(&t->tc, cr, t->f_badge, pal->accent_sky,
                     (AugmaRect){ r.x + 24, r.y + 4, r.w - 48, 38 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, hdr);
@@ -61,7 +62,7 @@ void sao_paint_zap(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
     augma_text_draw(&t->tc, cr, t->f_badge, pal->ink_muted,
                     (AugmaRect){ lx, start_y + 4, rw, 34 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false,
-                    v->zap.matched ? "MATCHED" : "CANDIDATE");
+                    v->zap.matched ? _("sao.zap.matched") : _("sao.zap.candidate"));
     augma_text_draw(&t->tc, cr, t->f_row_bold,
                     v->zap.matched ? pal->ink_primary : pal->status_warn,
                     (AugmaRect){ lx, start_y + 42, rw, 38 },

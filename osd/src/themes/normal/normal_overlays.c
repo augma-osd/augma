@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/normal/normal_style.h"
 #include <stdio.h>
 #include <string.h>
@@ -13,7 +14,7 @@ void norm_paint_splash(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     augma_text_draw(&t->tc, cr, t->f_hero, pal->ink_primary,
                     (AugmaRect){ 0, 420, AUGMA_LOGICAL_W, 80 },
                     AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, "Augma");
-    const char *sub = (v->live == LIVE_FAILED) ? "起動エラーが発生しました" : "起動中...";
+    const char *sub = (v->live == LIVE_FAILED) ? _("normal.startup_error") : _("normal.starting");
     augma_text_draw(&t->tc, cr, t->f_row,
                     (v->live == LIVE_FAILED) ? pal->status_err : pal->ink_muted,
                     (AugmaRect){ 0, 510, AUGMA_LOGICAL_W, 44 },
@@ -25,7 +26,7 @@ void norm_paint_volume(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     const AugmaRect r = NORM_VOLUME_RECT;
     norm_draw_panel(cr, r, r.h * 0.5, pal, NULL);
 
-    const char *lbl = v->volume.muted ? "MUTE" : "VOL";
+    const char *lbl = v->volume.muted ? _("normal.volume.muted") : _("normal.volume.label");
     AugmaColor lcol = v->volume.muted ? pal->status_err : pal->ink_muted;
     augma_text_draw(&t->tc, cr, t->f_badge, lcol,
                     (AugmaRect){ r.x + 20, r.y, 64, r.h },
@@ -102,7 +103,7 @@ void norm_paint_ota(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     bool err = (v->ota.state == AUGMA_ACTION_FAILED);
     norm_draw_panel(cr, r, NORM_RAD_PANEL, pal, err ? &pal->status_err : NULL);
 
-    const char *hdr = err ? "システム更新エラー" : "システム更新";
+    const char *hdr = err ? _("normal.update_error") : _("normal.system_update");
     augma_text_draw(&t->tc, cr, t->f_header, err ? pal->status_err : pal->ink_primary,
                     (AugmaRect){ r.x + 28, r.y + 24, r.w - 56, 44 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, hdr);
@@ -125,18 +126,18 @@ void norm_paint_about(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
 
     augma_text_draw(&t->tc, cr, t->f_header, pal->ink_primary,
                     (AugmaRect){ r.x + 28, r.y + 20, r.w - 56, 44 },
-                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "Augma について");
+                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.about.title"));
     norm_draw_divider(cr, r.x + 24, r.x + r.w - 24, r.y + 72.0, pal);
 
     const struct { const char *k; const char *val; } items[] = {
-        { "バージョン", v->about.version },
-        { "プロファイル", v->about.profile },
-        { "レンダラ", v->about.renderer },
-        { "チューナー", v->about.tuner },
-        { "プレイヤー", v->about.player },
+        { _("normal.about.version"), v->about.version },
+        { _("normal.about.profile"), v->about.profile },
+        { _("normal.about.renderer"), v->about.renderer },
+        { _("normal.about.tuner"), v->about.tuner },
+        { _("normal.about.player"), v->about.player },
         { "CAS", v->about.cas },
-        { "ネットワーク", v->about.net_mem },
-        { "リモコン", v->about.remote },
+        { _("normal.about.network"), v->about.net_mem },
+        { _("normal.about.remote"), v->about.remote },
     };
 
     for (size_t i = 0; i < 8; i++) {
@@ -154,7 +155,7 @@ void norm_paint_about(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     norm_draw_divider(cr, r.x + 24, r.x + r.w - 24, r.y + r.h - 54.0, pal);
     augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                     (AugmaRect){ r.x + 28, r.y + r.h - 48, r.w - 56, 38 },
-                    AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, "戻る: 閉じる");
+                    AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.nav.back_close"));
 }
 
 void norm_paint_conflict(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
@@ -164,17 +165,17 @@ void norm_paint_conflict(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
 
     augma_text_draw(&t->tc, cr, t->f_header, pal->status_warn,
                     (AugmaRect){ r.x + 28, r.y + 22, r.w - 56, 44 },
-                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "チューナー競合");
+                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.tuner_conflict"));
     norm_draw_divider(cr, r.x + 24, r.x + r.w - 24, r.y + 76.0, pal);
 
     char msg[256];
-    snprintf(msg, sizeof(msg), "%s は %s (%s) が使用中です。",
+    snprintf(msg, sizeof(msg), _("normal.tuner_conflict.detail"),
              v->conflict.holder_tuner, v->conflict.holder_service_text, v->conflict.holder_agents);
     augma_text_draw(&t->tc, cr, t->f_row, pal->ink_secondary,
                     (AugmaRect){ r.x + 28, r.y + 92, r.w - 56, 84 },
                     AUGMA_ALIGN_LEFT, AUGMA_VALIGN_TOP, 2, false, msg);
 
-    const char *opts[2] = { "キャンセル", "強制的に切り替える" };
+    const char *opts[2] = { _("normal.cancel"), _("normal.force_switch") };
     size_t n_opts = v->conflict.force_allowed ? 2 : 1;
     for (size_t i = 0; i < n_opts; i++) {
         AugmaRect row = { r.x + 28, r.y + 210 + (int32_t)i * 78, r.w - 56, 66 };

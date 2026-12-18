@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/tv/tv.h"
 #include "core/tuner_hotplug.h"
 #include "core/log.h"
@@ -388,9 +389,9 @@ static void refresh_done(void *arg) {
                          m->scan_type, m->scan_current_ch, m->scan_new_count);
             } else {
                 snprintf(m->scan_strip_text, sizeof(m->scan_strip_text),
-                         "◈ SYNCING [%s]: %s  (%zu サービス)",
+                         _("tv.scan.syncing"),
                          m->scan_type[0] ? m->scan_type : "mirakc",
-                         m->scan_current_ch[0] ? m->scan_current_ch : "取得中",
+                         m->scan_current_ch[0] ? m->scan_current_ch : _("tv.scan.fetching"),
                          m->n_services);
             }
             m->scan_strip_style = AUGMA_BADGE_ACCENT;
@@ -403,7 +404,7 @@ static void refresh_done(void *arg) {
                 stop_scan_poller(m);
                 if (was_scanning) {
                     snprintf(m->scan_strip_text, sizeof(m->scan_strip_text),
-                             "✓ チャンネル同期完了 (%zu サービス)", m->n_services);
+                             _("tv.scan.sync_complete"), m->n_services);
                     m->scan_strip_style = AUGMA_BADGE_OK;
                     m->scan_strip_visible = true;
                 }
@@ -743,14 +744,14 @@ static void scan_poll_done(void *arg) {
     } else if (strcmp(j->scan_status, "completed") == 0) {
         stop_scan_poller(m);
         snprintf(m->scan_strip_text, sizeof(m->scan_strip_text),
-                 "✓ スキャン完了: %s (新規 +%d ch) — チャンネル表を更新しました",
+                 _("tv.scan.complete_updated"),
                  m->scan_type, m->scan_new_count);
         m->scan_strip_style = AUGMA_BADGE_OK;
         m->scan_strip_visible = true;
         mira_refresh(&m->base, NULL, NULL);
     } else if (strcmp(j->scan_status, "cancelled") == 0) {
         stop_scan_poller(m);
-        augma_strlcpy(m->scan_strip_text, "スキャンを停止しました", sizeof(m->scan_strip_text));
+        augma_strlcpy(m->scan_strip_text, _("tv.scan.stopped"), sizeof(m->scan_strip_text));
         m->scan_strip_style = AUGMA_BADGE_NEUTRAL;
         m->scan_strip_visible = true;
     } else if (strcmp(j->scan_status, "error") == 0) {
@@ -826,18 +827,18 @@ static void scan_cmd_done(void *arg) {
         m->scan_new_count = 0;
         augma_strlcpy(m->scan_type, m->band_opts[m->scan_band_idx].id, sizeof(m->scan_type));
         snprintf(m->scan_strip_text, sizeof(m->scan_strip_text),
-                 "◈ SCANNING [%s]: 開始中…", m->scan_type);
+                 _("tv.scan.starting"), m->scan_type);
         m->scan_strip_style = AUGMA_BADGE_ACCENT;
         m->scan_strip_visible = true;
         start_scan_poller(m);
-        if (j->cb) j->cb(j->ud, j->setting_id, true, NULL, "チャンネルスキャンを開始しました");
+        if (j->cb) j->cb(j->ud, j->setting_id, true, NULL, _("tv.scan.started"));
     } else if (strcmp(j->method, "DELETE") == 0) {
         stop_scan_poller(m);
         m->is_scanning = false;
-        augma_strlcpy(m->scan_strip_text, "スキャンを停止しました", sizeof(m->scan_strip_text));
+        augma_strlcpy(m->scan_strip_text, _("tv.scan.stopped"), sizeof(m->scan_strip_text));
         m->scan_strip_style = AUGMA_BADGE_NEUTRAL;
         m->scan_strip_visible = true;
-        if (j->cb) j->cb(j->ud, j->setting_id, true, NULL, "スキャンを停止しました");
+        if (j->cb) j->cb(j->ud, j->setting_id, true, NULL, _("tv.scan.stopped"));
     }
     if (m->host && m->host->emit) m->host->emit(m->host, AUGMA_EV_SETTINGS_CHANGED, NULL);
     mira_job_free(m, j);
@@ -855,7 +856,7 @@ static void on_restart_refresh_done(void *ud, bool ok, const AugmaError *err) {
             augma_loop_cancel_timer(m->host->loop, m->restart_timer);
             m->restart_timer = 0;
         }
-        augma_strlcpy(m->scan_strip_text, "✓ サーバー再起動が完了しました", sizeof(m->scan_strip_text));
+        augma_strlcpy(m->scan_strip_text, _("tv.server.restart_complete"), sizeof(m->scan_strip_text));
         m->scan_strip_style = AUGMA_BADGE_OK;
         m->scan_strip_visible = true;
         if (m->host && m->host->emit) m->host->emit(m->host, AUGMA_EV_SETTINGS_CHANGED, NULL);
@@ -880,10 +881,10 @@ static void restart_cmd_done(void *arg) {
         m->restart_ticks = 0;
         if (m->restart_timer > 0) augma_loop_cancel_timer(m->host->loop, m->restart_timer);
         m->restart_timer = augma_loop_add_timer(m->host->loop, 2000, true, on_restart_poll_timer, m);
-        augma_strlcpy(m->scan_strip_text, "◈ サーバー再起動を待機中…", sizeof(m->scan_strip_text));
+        augma_strlcpy(m->scan_strip_text, _("tv.server.restart_waiting"), sizeof(m->scan_strip_text));
         m->scan_strip_style = AUGMA_BADGE_WARN;
         m->scan_strip_visible = true;
-        if (j->cb) j->cb(j->ud, j->setting_id, true, NULL, "チューナーサーバーを再起動しています…");
+        if (j->cb) j->cb(j->ud, j->setting_id, true, NULL, _("tv.server.restarting"));
     }
     mira_job_free(m, j);
 }
@@ -903,7 +904,7 @@ static bool ms_get(void *self, const char *id, AugmaSettingValue *out) {
         const char *flavor = (m->caps & AUGMA_TV_CAP_SCAN)
                              ? ((m->caps & AUGMA_TV_CAP_FORMAT_SELECT) ? "Mirakurun (4K)" : "Mirakurun")
                              : "mirakc";
-        snprintf(out->text, sizeof(out->text), "%.24s %.20s • Tuners %d/%d 使用中 • %zu サービス",
+        snprintf(out->text, sizeof(out->text), _("tv.status.summary"),
                  flavor, m->server_version[0] ? m->server_version : "--",
                  m->tuners_using, m->tuners_total, m->n_services);
         out->style = m->n_services > 0 ? AUGMA_BADGE_OK : AUGMA_BADGE_WARN;
@@ -912,17 +913,17 @@ static bool ms_get(void *self, const char *id, AugmaSettingValue *out) {
     if (strcmp(id, "tv.scan.band") == 0) { out->i = m->scan_band_idx; return true; }
     if (strcmp(id, "tv.scan.refresh") == 0) { out->i = m->scan_refresh ? 1 : 0; return true; }
     if (strcmp(id, "tv.scan.run") == 0) {
-        augma_strlcpy(out->text, "ウィザードを開く / OPEN", sizeof(out->text));
+        augma_strlcpy(out->text, _("tv.action.open_wizard"), sizeof(out->text));
         out->action_state = AUGMA_ACTION_IDLE;
         out->style = AUGMA_BADGE_ACCENT;
         return true;
     }
     if (strcmp(id, "tv.reload") == 0) {
-        augma_strlcpy(out->text, "リスト再読込 / RELOAD", sizeof(out->text));
+        augma_strlcpy(out->text, _("tv.action.reload_channels"), sizeof(out->text));
         return true;
     }
     if (strcmp(id, "tv.restart") == 0) {
-        augma_strlcpy(out->text, "サーバー再起動 / RESTART", sizeof(out->text));
+        augma_strlcpy(out->text, _("tv.action.restart_server"), sizeof(out->text));
         return true;
     }
     return false;
@@ -933,15 +934,15 @@ static void ms_set(void *self, const char *id, const AugmaSettingValue *v,
     MiraTv *m = self;
     if (strcmp(id, "tv.scan.band") == 0 && v->i >= 0 && (size_t)v->i < m->n_band_opts) {
         m->scan_band_idx = v->i;
-        if (cb) cb(ud, id, true, NULL, "スキャン放送波を変更しました");
+        if (cb) cb(ud, id, true, NULL, _("tv.scan.band_changed"));
         return;
     }
     if (strcmp(id, "tv.scan.refresh") == 0) {
         m->scan_refresh = (v->i != 0);
-        if (cb) cb(ud, id, true, NULL, "既存チャンネル更新設定を変更しました");
+        if (cb) cb(ud, id, true, NULL, _("tv.scan.refresh_setting_changed"));
         return;
     }
-    if (cb) cb(ud, id, false, NULL, "変更できませんでした");
+    if (cb) cb(ud, id, false, NULL, _("tv.settings.change_failed"));
 }
 
 typedef struct {
@@ -953,7 +954,7 @@ typedef struct {
 static void on_reload_done(void *ud, bool ok, const AugmaError *err) {
     ReloadCbCtx *rc = ud;
     if (rc->cb) {
-        rc->cb(rc->ud, rc->id, ok, err, ok ? "チャンネル表と番組情報を更新しました" : NULL);
+        rc->cb(rc->ud, rc->id, ok, err, ok ? _("tv.channels.epg_updated") : NULL);
     }
     free(rc);
 }
@@ -964,8 +965,8 @@ static void ms_invoke(void *self, const char *id, AugmaSettingResultCb cb, void 
         if (!(m->caps & AUGMA_TV_CAP_SCAN)) {
             bool started = augma_tuner_scan_bands_async(m->base_url, "ALL", -1);
             if (cb) cb(ud, id, started, NULL,
-                       started ? "全放送波スキャンを開始しました"
-                               : "利用可能な有効チューナーがありません");
+                       started ? _("tv.scan.all_bands_started")
+                               : _("tv.tuner.none_available"));
             return;
         }
         ScanJob *j = calloc(1, sizeof(*j));
@@ -1078,37 +1079,37 @@ static AugmaTvBackend *mira_create(AugmaHost *h, struct json_object *cfg, AugmaE
     }
 
     m->descs[0] = (AugmaSettingDesc){
-        .id = "tv.health", .label = "バックエンド・チューナー状態",
-        .hint = "接続中サーバーと使用状況",
+        .id = "tv.health", .label = NI_("tv.health.label"),
+        .hint = NI_("tv.health.hint"),
         .category = AUGMA_CAT_SOURCES, .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE | AUGMA_SETTING_F_HIDDEN, .order = 10,
     };
     m->descs[1] = (AugmaSettingDesc){
-        .id = "tv.scan.band", .label = "スキャン放送波 (Band)",
-        .hint = "チャンネルスキャン対象の放送波種別",
+        .id = "tv.scan.band", .label = NI_("tv.scan.band.label"),
+        .hint = NI_("tv.scan.band.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_ENUM,
         .flags = AUGMA_SETTING_F_HIDDEN, .order = 20,
     };
     m->descs[2] = (AugmaSettingDesc){
-        .id = "tv.scan.refresh", .label = "既存チャンネル更新 (Refresh)",
-        .hint = "既存チャンネル設定を上書き更新",
+        .id = "tv.scan.refresh", .label = NI_("tv.scan.refresh.label"),
+        .hint = NI_("tv.scan.refresh.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_TOGGLE,
         .flags = AUGMA_SETTING_F_HIDDEN, .order = 30,
     };
     m->descs[3] = (AugmaSettingDesc){
-        .id = "tv.scan.run", .label = "セットアップウィザード",
-        .hint = "チューナー管理・チャンネルスキャン・HDMI設定を実行",
+        .id = "tv.scan.run", .label = NI_("tv.scan.wizard.label"),
+        .hint = NI_("tv.scan.wizard.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_HIDDEN, .order = 10,
     };
     m->descs[4] = (AugmaSettingDesc){
-        .id = "tv.reload", .label = "チャンネル表・EPG 再読込",
-        .hint = "サービス一覧と番組情報を即時再取得",
+        .id = "tv.reload", .label = NI_("tv.reload.label"),
+        .hint = NI_("tv.reload.hint"),
         .category = AUGMA_CAT_SOURCES, .type = AUGMA_SET_ACTION, .order = 50,
     };
     m->descs[5] = (AugmaSettingDesc){
-        .id = "tv.restart", .label = "チューナーサーバー再起動",
-        .hint = "Mirakurun サービスを再起動 (要確認)",
+        .id = "tv.restart", .label = NI_("tv.restart.label"),
+        .hint = NI_("tv.restart.hint"),
         .category = AUGMA_CAT_SOURCES, .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_CONFIRM | AUGMA_SETTING_F_HIDDEN | AUGMA_SETTING_F_DANGER, .order = 60,
     };
@@ -1504,9 +1505,9 @@ static size_t mira_summary(AugmaTvBackend *b, char out[][64], size_t max) {
     MiraTv *m = (MiraTv *)b;
     if (!out || max == 0) return 0;
     if (m->tuners_total > 0) {
-        snprintf(out[0], 64, "Tuner %d/%d 使用中", m->tuners_using, m->tuners_total);
+        snprintf(out[0], 64, _("tv.tuner.usage"), m->tuners_using, m->tuners_total);
     } else {
-        augma_strlcpy(out[0], m->n_services > 0 ? "Tuner 接続済" : "Tuner 未接続", 64);
+        augma_strlcpy(out[0], m->n_services > 0 ? _("tv.tuner.connected") : _("tv.tuner.disconnected"), 64);
     }
     return 1;
 }

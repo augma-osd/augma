@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/normal/normal_style.h"
 #include "util/qr.h"
 #include <stdio.h>
@@ -60,7 +61,7 @@ void norm_paint_tools(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     norm_draw_panel(cr, r, NORM_RAD_PANEL, pal, NULL);
     augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
                     (AugmaRect){ r.x + 18, r.y + 12, r.w - 36, 36 },
-                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "クイックツール");
+                    AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.quick_tools"));
     norm_draw_divider(cr, r.x + 14, r.x + r.w - 14, r.y + 52.0, pal);
 
     for (size_t i = 0; i < v->tools.n_rows && i < 5; i++) {
@@ -83,7 +84,7 @@ void norm_paint_tools(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     norm_draw_divider(cr, r.x + 14, r.x + r.w - 14, r.y + r.h - 42.0, pal);
     augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                     (AugmaRect){ r.x + 16, r.y + r.h - 38, r.w - 32, 32 },
-                    AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, "▲▼ 選択 · ◀▶/決定 変更 · 戻る");
+                    AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.settings.nav"));
 }
 
 void norm_paint_settings(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
@@ -96,7 +97,7 @@ void norm_paint_settings(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
         norm_draw_panel(cr, cat, NORM_RAD_PANEL, pal, NULL);
         augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
                         (AugmaRect){ cat.x + 18, cat.y + 12, cat.w - 36, 38 },
-                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "設定");
+                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.settings"));
         norm_draw_divider(cr, cat.x + 14, cat.x + cat.w - 14, cat.y + 54.0, pal);
 
         for (size_t c = 0; c < v->settings.n_cats && c < AUGMA_CAT__COUNT; c++) {
@@ -131,7 +132,7 @@ void norm_paint_settings(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
         norm_draw_panel(cr, sub, NORM_RAD_PANEL, pal, NULL);
 
         const char *ctitle = (v->settings.active_cat < v->settings.n_cats)
-            ? v->settings.cats[v->settings.active_cat].title : "設定";
+            ? v->settings.cats[v->settings.active_cat].title : _("normal.settings");
         augma_text_draw(&t->tc, cr, t->f_header, pal->ink_primary,
                         (AugmaRect){ sub.x + 22, sub.y + 12, sub.w - 140, 42 },
                         AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, ctitle);
@@ -189,7 +190,7 @@ void norm_paint_settings(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
         /* Footer Hint */
         norm_draw_divider(cr, sub.x + 18, sub.x + sub.w - 18, sub.y + sub.h - 48.0, pal);
         const char *hint = v->settings.footer_hint[0]
-            ? v->settings.footer_hint : "▲▼ 選択 · ◀▶/決定 変更 · 戻る";
+            ? v->settings.footer_hint : _("normal.settings.nav");
         augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                         (AugmaRect){ sub.x + 20, sub.y + sub.h - 42, sub.w - 40, 34 },
                         AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, hint);
@@ -234,7 +235,7 @@ void norm_paint_settings(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
         }
         augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                         (AugmaRect){ panel.x + 24, panel.y + panel.h - 48, panel.w - 48, 34 },
-                        AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, "決定: 文字入力 · 戻る: 確定して閉じる");
+                        AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.input.confirm_close"));
     }
 
     /* QR Overlay */
@@ -279,6 +280,6 @@ void norm_paint_settings(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
                         AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, true, v->settings.qr_text);
         augma_text_draw(&t->tc, cr, t->f_small, pal->ink_muted,
                         (AugmaRect){ panel.x + 24, panel.y + 530, panel.w - 48, 40 },
-                        AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, "決定 / 戻る: 閉じる");
+                        AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, _("normal.input.close"));
     }
 }

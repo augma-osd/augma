@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/tv/tv.h"
 #include "core/loop.h"
 #include "util/json_util.h"
@@ -58,7 +59,7 @@ static bool mock_set_get(void *self, const char *id, AugmaSettingValue *out) {
 
     if (strcmp(id, "tv.health") == 0) {
         snprintf(out->text, sizeof(out->text),
-                 "Mirakurun 4.3.0 (4K) • Tuners 1/4 使用中 • %zu サービス", m->n_services);
+                 _("tv.mock.status.summary"), m->n_services);
         out->style = AUGMA_BADGE_OK;
         return true;
     }
@@ -72,24 +73,24 @@ static bool mock_set_get(void *self, const char *id, AugmaSettingValue *out) {
     }
     if (strcmp(id, "tv.scan.run") == 0) {
         if (m->scanning) {
-            augma_strlcpy(out->text, "スキャン停止 / CANCEL", sizeof(out->text));
+            augma_strlcpy(out->text, _("tv.mock.scan.cancel"), sizeof(out->text));
             out->action_state = AUGMA_ACTION_PENDING;
             out->progress_pct = m->scan_progress;
             out->style = AUGMA_BADGE_WARN;
         } else {
-            augma_strlcpy(out->text, "スキャン開始 / START SCAN", sizeof(out->text));
+            augma_strlcpy(out->text, _("tv.mock.scan.start"), sizeof(out->text));
             out->action_state = AUGMA_ACTION_IDLE;
             out->style = AUGMA_BADGE_ACCENT;
         }
         return true;
     }
     if (strcmp(id, "tv.reload") == 0) {
-        augma_strlcpy(out->text, "リスト再読込 / RELOAD", sizeof(out->text));
+        augma_strlcpy(out->text, _("tv.mock.channels.reload"), sizeof(out->text));
         out->action_state = AUGMA_ACTION_IDLE;
         return true;
     }
     if (strcmp(id, "tv.restart") == 0) {
-        augma_strlcpy(out->text, "サーバー再起動 / RESTART", sizeof(out->text));
+        augma_strlcpy(out->text, _("tv.mock.server.restart"), sizeof(out->text));
         out->action_state = AUGMA_ACTION_IDLE;
         return true;
     }
@@ -101,15 +102,15 @@ static void mock_set_set(void *self, const char *id, const AugmaSettingValue *v,
     MockTv *m = self;
     if (strcmp(id, "tv.scan.band") == 0 && v->i >= 0 && v->i < 4) {
         m->scan_band_idx = v->i;
-        if (cb) cb(ud, id, true, NULL, "スキャン対象放送波を変更しました");
+        if (cb) cb(ud, id, true, NULL, _("tv.mock.scan.band_changed"));
         return;
     }
     if (strcmp(id, "tv.scan.refresh") == 0) {
         m->scan_refresh = (v->i != 0);
-        if (cb) cb(ud, id, true, NULL, "既存チャンネル更新設定を変更しました");
+        if (cb) cb(ud, id, true, NULL, _("tv.mock.scan.refresh_changed"));
         return;
     }
-    if (cb) cb(ud, id, false, NULL, "変更できませんでした");
+    if (cb) cb(ud, id, false, NULL, _("tv.mock.settings.change_failed"));
 }
 
 static void on_mock_scan_tick(void *ud) {
@@ -127,7 +128,7 @@ static void on_mock_scan_tick(void *ud) {
             m->scan_timer_id = 0;
         }
         snprintf(m->scan_status_text, sizeof(m->scan_status_text),
-                 "✓ スキャン完了: %s (新規 +%d ch) — チャンネル表を更新しました",
+                 _("tv.mock.scan.complete"),
                  m->band_opts[m->scan_band_idx].id, m->scan_new_count);
         m->scan_status_style = AUGMA_BADGE_OK;
         m->scan_status_visible = true;
@@ -150,11 +151,11 @@ static void mock_set_invoke(void *self, const char *id, AugmaSettingResultCb cb,
                 augma_loop_cancel_timer(m->host->loop, m->scan_timer_id);
                 m->scan_timer_id = 0;
             }
-            augma_strlcpy(m->scan_status_text, "スキャンを停止しました", sizeof(m->scan_status_text));
+        augma_strlcpy(m->scan_status_text, _("tv.mock.scan.stopped"), sizeof(m->scan_status_text));
             m->scan_status_style = AUGMA_BADGE_NEUTRAL;
             m->scan_status_visible = true;
             if (m->host && m->host->emit) m->host->emit(m->host, AUGMA_EV_SETTINGS_CHANGED, NULL);
-            if (cb) cb(ud, id, true, NULL, "スキャンを停止しました");
+            if (cb) cb(ud, id, true, NULL, _("tv.mock.scan.stopped"));
         } else {
             m->scanning = true;
             m->scan_progress = 8;
@@ -169,7 +170,7 @@ static void mock_set_invoke(void *self, const char *id, AugmaSettingResultCb cb,
                 m->scan_timer_id = augma_loop_add_timer(m->host->loop, 1000, true, on_mock_scan_tick, m);
             }
             if (m->host && m->host->emit) m->host->emit(m->host, AUGMA_EV_SETTINGS_CHANGED, NULL);
-            if (cb) cb(ud, id, true, NULL, "チャンネルスキャンを開始しました");
+            if (cb) cb(ud, id, true, NULL, _("tv.mock.scan.started"));
         }
         return;
     }
@@ -177,14 +178,14 @@ static void mock_set_invoke(void *self, const char *id, AugmaSettingResultCb cb,
         augma_mock_build_data(augma_wall_ms(), m->services, 48, &m->n_services,
                               m->programs, 160, &m->n_programs);
         if (m->host && m->host->emit) m->host->emit(m->host, AUGMA_EV_CHANNELS_CHANGED, NULL);
-        if (cb) cb(ud, id, true, NULL, "チャンネル一覧と番組表を再読込しました");
+        if (cb) cb(ud, id, true, NULL, _("tv.mock.channels.epg_reloaded"));
         return;
     }
     if (strcmp(id, "tv.restart") == 0) {
-        if (cb) cb(ud, id, true, NULL, "チューナーサーバーを再起動しました (Mock)");
+        if (cb) cb(ud, id, true, NULL, _("tv.mock.server.restarted"));
         return;
     }
-    if (cb) cb(ud, id, false, NULL, "未対応の操作です");
+        if (cb) cb(ud, id, false, NULL, _("tv.mock.operation.unsupported"));
 }
 
 static bool mock_set_status(void *self, AugmaSettingCategory cat, AugmaSettingStatus *out) {
@@ -215,36 +216,36 @@ static AugmaTvBackend *mock_create(AugmaHost *h, struct json_object *cfg, AugmaE
     }
 
     m->descs[0] = (AugmaSettingDesc){
-        .id = "tv.health", .label = "バックエンド・チューナー状態",
-        .hint = "接続中サーバーと使用状況",
+        .id = "tv.health", .label = NI_("tv.mock.health.label"),
+        .hint = NI_("tv.mock.health.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE | AUGMA_SETTING_F_HIDDEN, .order = 10,
     };
     m->descs[1] = (AugmaSettingDesc){
-        .id = "tv.scan.band", .label = "スキャン放送波 (Band)",
-        .hint = "チャンネルスキャン対象の放送波種別",
+        .id = "tv.scan.band", .label = NI_("tv.mock.scan.band.label"),
+        .hint = NI_("tv.mock.scan.band.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_ENUM, .order = 20,
         .options = m->band_opts, .n_options = 4,
     };
     m->descs[2] = (AugmaSettingDesc){
-        .id = "tv.scan.refresh", .label = "既存チャンネル更新 (Refresh)",
-        .hint = "スキャン時に既存チャンネル設定を上書き更新",
+        .id = "tv.scan.refresh", .label = NI_("tv.mock.scan.refresh.label"),
+        .hint = NI_("tv.mock.scan.refresh.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_TOGGLE, .order = 30,
     };
     m->descs[3] = (AugmaSettingDesc){
-        .id = "tv.scan.run", .label = "チャンネルスキャン",
-        .hint = "Mirakurun 非同期チャンネルスキャンの開始 / 停止",
+        .id = "tv.scan.run", .label = NI_("tv.mock.scan.label"),
+        .hint = NI_("tv.mock.scan.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_CONFIRM, .order = 40,
     };
     m->descs[4] = (AugmaSettingDesc){
-        .id = "tv.reload", .label = "チャンネル表・EPG 再読込",
-        .hint = "サービス一覧と番組情報を即時再取得",
+        .id = "tv.reload", .label = NI_("tv.mock.reload.label"),
+        .hint = NI_("tv.mock.reload.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_ACTION, .order = 50,
     };
     m->descs[5] = (AugmaSettingDesc){
-        .id = "tv.restart", .label = "チューナーサーバー再起動",
-        .hint = "Mirakurun サービスを再起動 (要確認)",
+        .id = "tv.restart", .label = NI_("tv.mock.restart.label"),
+        .hint = NI_("tv.mock.restart.hint"),
         .category = AUGMA_CAT_TUNER, .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_CONFIRM, .order = 60,
     };
@@ -413,7 +414,7 @@ static size_t mock_badges(AugmaTvBackend *b, const AugmaService *s, AugmaBadge *
 static size_t mock_summary(AugmaTvBackend *b, char out[][64], size_t max) {
     (void)b;
     if (!out || max == 0) return 0;
-    augma_strlcpy(out[0], "Tuner 1/4 使用中 • Mirakurun 4K", 64);
+    augma_strlcpy(out[0], _("tv.mock.tuner.usage"), 64);
     return 1;
 }
 

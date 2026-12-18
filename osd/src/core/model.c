@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "core/model.h"
 #include <stdio.h>
 #include <string.h>
@@ -61,7 +62,7 @@ size_t augma_model_collect_badges(const AugmaModel *m, const AugmaService *s,
         n += m->tv->ops->badges(m->tv, s, out + n, max - n);
     }
     if (n < max && m->databroadcast_active) {
-        augma_strlcpy(out[n].label, "d データ放送", sizeof(out[n].label));
+        augma_strlcpy(out[n].label, _("model.data_broadcast"), sizeof(out[n].label));
         out[n].style = AUGMA_BADGE_ACCENT;
         n++;
     }

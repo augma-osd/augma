@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "backend/device/device.h"
 #include "core/log.h"
 #include "platforms/xcode6/xcode6.h"
@@ -203,7 +204,7 @@ static bool hdmi_get(void *self, const char *id, AugmaSettingValue *out) {
     if (strcmp(id, "xcode6.hdmi.bpc") == 0) { out->i = h->bpc_idx; return true; }
     if (strcmp(id, "xcode6.hdmi.hdr_force") == 0) { out->i = h->hdr_force; return true; }
     if (strcmp(id, "xcode6.hdmi.safe_reset") == 0) {
-        augma_strlcpy(out->text, "1080p SDR リセット", sizeof(out->text));
+        augma_strlcpy(out->text, _("device.hdmi.reset_action"), sizeof(out->text));
         out->style = AUGMA_BADGE_WARN;
         return true;
     }
@@ -234,7 +235,7 @@ static void hdmi_set(void *self, const char *id, const AugmaSettingValue *v,
         }
         refresh_hdmi(h);
         if (h->host && h->host->emit) h->host->emit(h->host, AUGMA_EV_STATUS_CHANGED, NULL);
-        if (cb) cb(ud, id, true, NULL, "HDMI 解像度を変更しました");
+        if (cb) cb(ud, id, true, NULL, _("device.hdmi.resolution_changed"));
         return;
     }
 
@@ -249,7 +250,7 @@ static void hdmi_set(void *self, const char *id, const AugmaSettingValue *v,
         }
         h->hdr_idx = v->i;
         if (h->host && h->host->emit) h->host->emit(h->host, AUGMA_EV_STATUS_CHANGED, NULL);
-        if (cb) cb(ud, id, true, NULL, "HDR モードを更新しました");
+        if (cb) cb(ud, id, true, NULL, _("device.hdmi.hdr_updated"));
         return;
     }
 
@@ -264,7 +265,7 @@ static void hdmi_set(void *self, const char *id, const AugmaSettingValue *v,
         }
         refresh_hdmi(h);
         if (h->host && h->host->emit) h->host->emit(h->host, AUGMA_EV_STATUS_CHANGED, NULL);
-        if (cb) cb(ud, id, true, NULL, "色深度を更新しました");
+        if (cb) cb(ud, id, true, NULL, _("device.hdmi.color_depth_updated"));
         return;
     }
 
@@ -277,11 +278,11 @@ static void hdmi_set(void *self, const char *id, const AugmaSettingValue *v,
             return;
         }
         h->hdr_force = v->i ? 1 : 0;
-        if (cb) cb(ud, id, true, NULL, "HDR 強制出力を変更しました");
+        if (cb) cb(ud, id, true, NULL, _("device.hdmi.hdr_force_changed"));
         return;
     }
 
-    if (cb) cb(ud, id, false, NULL, "変更できませんでした");
+    if (cb) cb(ud, id, false, NULL, _("device.hdmi.change_failed"));
 }
 
 static void hdmi_invoke(void *self, const char *id, AugmaSettingResultCb cb, void *ud) {
@@ -296,7 +297,7 @@ static void hdmi_invoke(void *self, const char *id, AugmaSettingResultCb cb, voi
         refresh_hdmi(h);
         if (h->host && h->host->emit) h->host->emit(h->host, AUGMA_EV_STATUS_CHANGED, NULL);
         if (ok) {
-            if (cb) cb(ud, id, true, NULL, "HDMI出力を 1080p SDR にリセットしました");
+            if (cb) cb(ud, id, true, NULL, _("device.hdmi.reset_applied"));
         } else {
             AugmaError err;
             augma_error_set(&err, AUGMA_ERR_DEVICE_APPLY, "safe_reset: %s", strerror(e));
@@ -351,8 +352,8 @@ static AugmaDeviceModule *hdmi_create(AugmaHost *host, struct json_object *cfg, 
     if (!host->startup_standby) hdmi_standby(&h->base, false);
 
     const char *hdr_ids[7] = { "auto", "off", "hlg2hdr10", "hlg2sdr", "pq2sdr", "hlg", "pq" };
-    const char *hdr_lbl[7] = { "Auto (HLG→HDR10)", "SDR (Off)", "HDR10 (HLG→PQ)",
-                               "SDR (HLG→SDR)", "SDR (PQ→SDR)", "HLG Native", "PQ Native" };
+    const char *hdr_lbl[7] = { _("device.hdmi.hdr_auto"), _("device.hdmi.hdr_sdr_off"), _("device.hdmi.hdr10_hlg_pq"),
+                               _("device.hdmi.sdr_hlg_sdr"), _("device.hdmi.sdr_pq_sdr"), _("device.hdmi.hlg_native"), _("device.hdmi.pq_native") };
     for (int i = 0; i < 7; i++) {
         augma_strlcpy(h->hdr_opts[i].id, hdr_ids[i], 32);
         augma_strlcpy(h->hdr_opts[i].label, hdr_lbl[i], 48);
@@ -365,37 +366,37 @@ static AugmaDeviceModule *hdmi_create(AugmaHost *host, struct json_object *cfg, 
     }
 
     h->descs[0] = (AugmaSettingDesc){
-        .id = "xcode6.hdmi.mode", .label = "HDMI 解像度・周波数",
-        .hint = "接続ディスプレイの EDID 対応モード",
+        .id = "xcode6.hdmi.mode", .label = NI_("device.hdmi.reset_action01"),
+        .hint = NI_("device.hdmi.reset_action02"),
         .category = AUGMA_CAT_DISPLAY, .type = AUGMA_SET_ENUM, .flags = AUGMA_SETTING_F_CONFIRM_APPLIED, .order = 10,
     };
     h->descs[1] = (AugmaSettingDesc){
-        .id = "xcode6.hdmi.hdr_mode", .label = "HDR 出力モード",
-        .hint = "BS4K HLG 信号の HDR10 / SDR 変換方式",
+        .id = "xcode6.hdmi.hdr_mode", .label = NI_("device.hdmi.reset_action03"),
+        .hint = NI_("device.hdmi.reset_action04"),
         .category = AUGMA_CAT_DISPLAY, .type = AUGMA_SET_ENUM, .order = 20,
         .options = h->hdr_opts, .n_options = 7,
     };
     h->descs[2] = (AugmaSettingDesc){
-        .id = "xcode6.hdmi.bpc", .label = "HDMI 色深度",
-        .hint = "出力ビット深度（自動 / 10-bit / 8-bit）",
+        .id = "xcode6.hdmi.bpc", .label = NI_("device.hdmi.reset_action05"),
+        .hint = NI_("device.hdmi.reset_action06"),
         .category = AUGMA_CAT_DISPLAY, .type = AUGMA_SET_ENUM, .flags = AUGMA_SETTING_F_CONFIRM_APPLIED, .order = 30,
         .options = h->bpc_opts, .n_options = 3,
     };
     h->descs[3] = (AugmaSettingDesc){
-        .id = "xcode6.hdmi.hdr_force", .label = "HDR 強制出力",
-        .hint = "EDID に関係なく HDR InfoFrame を送出",
+        .id = "xcode6.hdmi.hdr_force", .label = NI_("device.hdmi.reset_action07"),
+        .hint = NI_("device.hdmi.reset_action08"),
         .category = AUGMA_CAT_DISPLAY, .type = AUGMA_SET_TOGGLE, .order = 40,
     };
     h->descs[4] = (AugmaSettingDesc){
-        .id = "xcode6.hdmi.safe_reset", .label = "HDMI 出力リセット",
-        .hint = "1080p60 / SDR / 8-bit 安全モードへ復帰",
+        .id = "xcode6.hdmi.safe_reset", .label = NI_("device.hdmi.reset_action09"),
+        .hint = NI_("device.hdmi.reset_action10"),
         .category = AUGMA_CAT_DISPLAY, .type = AUGMA_SET_ACTION,
         .flags = AUGMA_SETTING_F_DANGER,
         .order = 50, .hotkey = ACT_OUTPUT_RESET,
     };
     h->descs[5] = (AugmaSettingDesc){
-        .id = "xcode6.hdmi.link", .label = "接続ディスプレイ情報",
-        .hint = "HPD / TMDS クロック / 対応 HDR 規格",
+        .id = "xcode6.hdmi.link", .label = NI_("device.hdmi.reset_action11"),
+        .hint = NI_("device.hdmi.reset_action12"),
         .category = AUGMA_CAT_DISPLAY, .type = AUGMA_SET_INFO,
         .flags = AUGMA_SETTING_F_VOLATILE, .order = 60,
     };
@@ -445,16 +446,16 @@ static size_t hdmi_badges(AugmaDeviceModule *m, AugmaBadge *out, size_t max) {
         const char *hlbl = NULL;
         AugmaBadgeStyle hstyle = AUGMA_BADGE_ACCENT;
         if (strcmp(hid, "hlg2hdr10") == 0) {
-            hlbl = "HDR10 HLG→PQ";
+            hlbl = _("device.hdmi.badge_hdr10_hlg_pq");
         } else if (strcmp(hid, "hlg") == 0) {
-            hlbl = "HLG";
+            hlbl = _("device.hdmi.badge_hlg");
         } else if (strcmp(hid, "pq") == 0) {
-            hlbl = "HDR10 PQ";
+            hlbl = _("device.hdmi.badge_hdr10_pq");
         } else if (strcmp(hid, "hlg2sdr") == 0 || strcmp(hid, "pq2sdr") == 0) {
-            hlbl = "SDR TONE";
+            hlbl = _("device.hdmi.badge_sdr_tone");
             hstyle = AUGMA_BADGE_NEUTRAL;
         } else if (strcmp(hid, "off") == 0) {
-            hlbl = "SDR";
+            hlbl = _("device.hdmi.badge_sdr");
             hstyle = AUGMA_BADGE_NEUTRAL;
         }
         if (hlbl) {

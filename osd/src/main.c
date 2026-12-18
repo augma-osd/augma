@@ -6,6 +6,8 @@
 #include "frontend/frontend.h"
 #include "preview/preview.h"
 #include <signal.h>
+#include <libintl.h>
+#include <locale.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -67,6 +69,20 @@ int main(int argc, char **argv) {
 
     augma_log_set_verbose(verbose);
     signal(SIGPIPE, SIG_IGN);
+    const char *all_locale = getenv("LC_ALL");
+    if (all_locale && all_locale[0]) {
+        char *saved_locale = strdup(all_locale);
+        const char *categories[] = { "LC_CTYPE", "LC_NUMERIC", "LC_TIME", "LC_COLLATE", "LC_MONETARY" };
+        for (size_t i = 0; i < sizeof(categories) / sizeof(categories[0]); i++)
+            setenv(categories[i], saved_locale, 1);
+        unsetenv("LC_ALL");
+        free(saved_locale);
+    }
+    setenv("LC_MESSAGES", "ja_JP.UTF-8", 1);
+    setenv("LANGUAGE", "ja", 1);
+    setlocale(LC_MESSAGES, "ja_JP.UTF-8");
+    bindtextdomain("augma", preview_dir ? AUGMA_BUILD_LOCALEDIR : AUGMA_LOCALEDIR);
+    bind_textdomain_codeset("augma", "UTF-8");
 
     AugmaConfig cfg;
     if (preview_dir) {

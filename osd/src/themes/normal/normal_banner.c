@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/normal/normal_style.h"
 #include <stdio.h>
 #include <string.h>
@@ -65,7 +66,7 @@ void norm_paint_banner(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
 
     int32_t left_end = r.x + 410;
     if (meta_x < left_end - 20) {
-        const char *cname = v->current.name[0] ? v->current.name : "チャンネル未選択";
+        const char *cname = v->current.name[0] ? v->current.name : _("normal.no_channel_selected");
         augma_text_draw(&t->tc, cr, t->f_row_bold, pal->ink_primary,
                         (AugmaRect){ meta_x, r.y + 14, left_end - meta_x - 10, 38 },
                         AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, cname);
@@ -111,7 +112,7 @@ void norm_paint_banner(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     double tw = augma_text_measure_width(&t->tc, t->f_small, time_buf, true) + 8.0;
     const char *now_title = (v->now.valid && v->now.title[0])
         ? v->now.title
-        : (v->epg == VIEW_LOADING ? "番組情報を取得中..." : "番組情報なし");
+        : (v->epg == VIEW_LOADING ? _("normal.epg.loading") : _("normal.no_program_info"));
 
     augma_text_draw(&t->tc, cr, t->f_title,
                     v->now.valid ? pal->ink_primary : pal->ink_muted,
@@ -130,9 +131,9 @@ void norm_paint_banner(NormalTheme *t, cairo_t *cr, const AugmaView *v) {
     if (v->next.valid && v->next.title[0]) {
         char ns[8] = "--:--";
         augma_fmt_hhmm(v->next.start_ms, ns);
-        snprintf(next_buf, sizeof(next_buf), "次: %s %s", ns, v->next.title);
+        snprintf(next_buf, sizeof(next_buf), _("normal.next_program"), ns, v->next.title);
     } else {
-        snprintf(next_buf, sizeof(next_buf), "次: 番組情報なし");
+        snprintf(next_buf, sizeof(next_buf), _("normal.banner.next_no_program"));
     }
 
     int32_t sum_w = v->summary[0][0] ? 260 : 0;

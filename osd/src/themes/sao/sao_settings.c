@@ -1,3 +1,4 @@
+#include "core/i18n.h"
 #include "themes/sao/sao_style.h"
 #include "util/qr.h"
 #include <math.h>
@@ -91,7 +92,7 @@ static void draw_setting_control(SaoTheme *t, cairo_t *cr, AugmaRect box,
         break;
     }
     case AUGMA_SET_ACTION: {
-        const char *lbl = row->value_text[0] ? row->value_text : "実行 / EXECUTE";
+        const char *lbl = row->value_text[0] ? row->value_text : _("sao.settings.execute");
         double bw = augma_text_measure_width(&t->tc, t->f_badge, lbl, false) + 52.0;
         if (bw < 248.0) bw = 248.0;
         double bh = 50.0;
@@ -267,10 +268,10 @@ void sao_paint_settings(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
 
         augma_text_draw(&t->tc, cr, t->f_cat, dim_col,
                         (AugmaRect){ card.x + 18, card.y + 10, card.w - 32, 38 },
-                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "LOG OUT");
+                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("sao.settings.logout_badge"));
         augma_text_draw(&t->tc, cr, t->f_small, dim_col,
                         (AugmaRect){ card.x + 18, card.y + 50, card.w - 32, 30 },
-                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, "ログアウト");
+                        AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false, _("sao.settings.logout"));
     }
 
     /* Sleek ───◦─── connector link */
@@ -505,7 +506,7 @@ void sao_paint_settings(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
         augma_text_draw(&t->tc, cr, t->f_small, pal->ink_secondary,
                         (AugmaRect){ 460, 755, 1000, 44 },
                         AUGMA_ALIGN_LEFT, AUGMA_VALIGN_MIDDLE, 1, false,
-                        "[1-9] 数字  [10] .  [11] 0  [12] 決定  [戻る] 取消");
+                        _("sao.settings.qr_hint"));
         cairo_restore(cr);
     }
     if (v->settings.qr_active) {
@@ -546,7 +547,7 @@ void sao_paint_settings(SaoTheme *t, cairo_t *cr, const AugmaView *v) {
                         AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, true, v->settings.qr_text);
         augma_text_draw(&t->tc, cr, t->f_small, pal->ink_secondary,
                         (AugmaRect){ panel.x + 24, panel.y + 530, panel.w - 48, 40 },
-                        AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, "[決定 / 戻る] 閉じる");
+                        AUGMA_ALIGN_CENTER, AUGMA_VALIGN_MIDDLE, 1, false, _("sao.settings.qr_close"));
         cairo_restore(cr);
     }
     /* 3. Bottom Visor Arc + Mini Medallion Dock */
