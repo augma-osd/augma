@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ja\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#, c-format
+msgid "%sが停止しました。接続を確認し、設定を入れ直してください"
+msgstr "%sが停止しました。接続を確認し、設定を入れ直してください"

@@ -6,7 +6,7 @@
 
 typedef struct AugmaProcessPlugins AugmaProcessPlugins;
 
-AugmaProcessPlugins *augma_process_plugins_new(AugmaLoop *loop, const char *state_dir,
+AugmaProcessPlugins *augma_process_plugins_new(AugmaLoop *loop, const char *state_dir, const char *locale,
                                                const AugmaPluginSessionCallbacks *callbacks);
 void augma_process_plugins_free(AugmaProcessPlugins *plugins);
 const AugmaSettingsProvider *augma_process_plugins_settings(AugmaProcessPlugins *plugins);

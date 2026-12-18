@@ -5,6 +5,7 @@ pkgs.mkShell {
     meson
     ninja
     pkg-config
+    gettext
   ];
   buildInputs = with pkgs; [
     cairo

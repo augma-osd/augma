@@ -38,7 +38,7 @@ typedef struct {
     char keymap[128];
     char theme[32];
     AugmaColorScheme color_scheme;
-    char locale[8];
+    char locale[64];
     char font_ui[256];
     char state_dir[256];
     bool startup_mode_nvram;

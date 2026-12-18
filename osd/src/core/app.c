@@ -5,6 +5,9 @@
 #include "core/endpoints.h"
 #include "core/errors.h"
 #include "core/log.h"
+#include "augma-build-config.h"
+#include <libintl.h>
+#include <locale.h>
 #include "core/registry.h"
 #include "core/system.h"
 #include "util/json_util.h"
@@ -1864,6 +1867,13 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
         }
     }
 
+    char message_locale[sizeof(app->cfg.locale)];
+    snprintf(message_locale, sizeof(message_locale), "%s", app->cfg.locale);
+    for (char *p = message_locale; *p; p++) if (*p == '-') *p = '_';
+    setenv("LANGUAGE", message_locale, 1);
+    setlocale(LC_MESSAGES, "C.UTF-8");
+    bindtextdomain("augma", AUGMA_LOCALEDIR);
+    bind_textdomain_codeset("augma", "UTF-8");
     augma_error_set_locale(app->cfg.locale);
     app->loop = augma_loop_new();
     app->worker = inline_worker ? augma_worker_new_inline(app->loop) : augma_worker_new(app->loop);
@@ -1941,7 +1951,7 @@ AugmaApp *augma_app_new(const AugmaConfig *cfg, bool inline_worker) {
         .attach_feed = plugin_attach_feed,
         .detach_feed = plugin_detach_feed,
     };
-    if (!app->inline_worker) app->plugins = augma_process_plugins_new(app->loop, app->cfg.state_dir, &db_cbs);
+    if (!app->inline_worker) app->plugins = augma_process_plugins_new(app->loop, app->cfg.state_dir, app->cfg.locale, &db_cbs);
     app->device = augma_device_create(&app->host, app->cfg.device_modules_json, &err);
     app->logos = augma_logo_cache_new(&app->host, app->cfg.state_dir);
 

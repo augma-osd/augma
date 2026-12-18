@@ -35,12 +35,14 @@ augma_sysconfdir = get_option('prefix') / get_option('sysconfdir') / 'augma'
 build_conf = configuration_data()
 build_conf.set_quoted('AUGMA_VERSION', meson.project_version())
 build_conf.set_quoted('AUGMA_DATADIR', augma_datadir)
+build_conf.set_quoted('AUGMA_LOCALEDIR', get_option('prefix') / get_option('localedir'))
 build_conf.set_quoted('AUGMA_DEFAULT_CONFIG', augma_sysconfdir / 'config.json')
 build_conf.set_quoted('AUGMA_DEFAULT_PROFILE', get_option('default_profile'))
 build_conf.set_quoted('AUGMA_DEFAULT_STATE_DIR', get_option('default_state_dir'))
 build_conf.set_quoted('AUGMA_SOURCE_ROOT', meson.project_source_root())
 configure_file(output : 'augma-build-config.h', configuration : build_conf)
 build_inc = include_directories('.')
+subdir('po')
 
 want_compositor = get_option('compositor').require(is_linux,
   error_message : 'augma-compositor requires Linux (wlroots)')

@@ -2,6 +2,7 @@
 #include "augma-build-config.h"
 #include "core/config.h"
 #include "core/log.h"
+#include "core/i18n.h"
 #include <dirent.h>
 #include <errno.h>
 #include <json-c/json.h>
@@ -34,6 +35,7 @@ typedef struct {
 struct AugmaProcessPlugins {
     AugmaLoop *loop;
     char state_dir[256];
+    char locale[64];
     AugmaSettingsProvider provider;
     ProcessPlugin plugins[MAX_PLUGINS];
     size_t count;
@@ -65,6 +67,7 @@ static void plugin_start(AugmaProcessPlugins *m, ProcessPlugin *p) {
         sigemptyset(&empty);
         sigprocmask(SIG_SETMASK, &empty, NULL);
         signal(SIGTERM, SIG_DFL);
+        setenv("AUGMA_LOCALE", m->locale, 1);
         execl(p->executable, p->executable, "--network-id", nid, "--service-id", sid, (char *)NULL);
         _exit(127);
     }
@@ -112,7 +115,7 @@ static bool status(void *self, AugmaSettingCategory cat, AugmaSettingStatus *out
         out->style = AUGMA_BADGE_ERR;
         out->progress_pct = -1;
         snprintf(out->code, sizeof(out->code), "ERR_PLUGIN_EXIT");
-        snprintf(out->text, sizeof(out->text), "%sが停止しました。接続を確認し、設定を入れ直してください", m->plugins[i].desc.label);
+        snprintf(out->text, sizeof(out->text), _("%sが停止しました。接続を確認し、設定を入れ直してください"), m->plugins[i].desc.label);
         return true;
     }
     return false;
@@ -137,11 +140,12 @@ static void set(void *self, const char *id, const AugmaSettingValue *v,
     }
 }
 
-AugmaProcessPlugins *augma_process_plugins_new(AugmaLoop *loop, const char *state_dir,
+AugmaProcessPlugins *augma_process_plugins_new(AugmaLoop *loop, const char *state_dir, const char *locale,
                                                const AugmaPluginSessionCallbacks *callbacks) {
     AugmaProcessPlugins *m = calloc(1, sizeof(*m));
     if (!m) return NULL;
     m->loop = loop;
+    snprintf(m->locale, sizeof(m->locale), "%s", locale);
     if (callbacks) m->callbacks = *callbacks;
     snprintf(m->state_dir, sizeof(m->state_dir), "%s", state_dir);
     m->provider = (AugmaSettingsProvider){ .name = "external-plugins", .self = m,
@@ -227,7 +231,7 @@ bool augma_process_plugins_open(AugmaProcessPlugins *m, const char *activation,
     ProcessPlugin *p = interactive_for(m, activation);
     if (!p) return false;
     if (m->session) augma_plugin_session_free(m->session);
-    m->session = augma_plugin_session_new(m->loop, p->executable, p->capabilities,
+    m->session = augma_plugin_session_new(m->loop, p->executable, m->locale, p->capabilities,
                                           p->cpu_quota_percent, p->cpu_core, &m->callbacks);
     m->session_plugin = p;
     return augma_plugin_session_open(m->session, metadata, err);

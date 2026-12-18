@@ -2,6 +2,7 @@ cairo_dep = dependency('cairo', version : '>=1.16')
 pangocairo_dep = dependency('pangocairo', version : '>=1.44')
 jsonc_dep = dependency('json-c', version : '>=0.15')
 threads_dep = dependency('threads')
+intl_dep = dependency('intl')
 math_dep = cc.find_library('m', required : false)
 
 curl_dep = dependency('libcurl', version : '>=7.68', required : get_option('curl'))
@@ -16,7 +17,7 @@ osd_c_args = []
 if get_option('buildtype') != 'release'
   osd_c_args += ['-DAUGMA_HAVE_MOCK=1']
 endif
-osd_core_deps = [cairo_dep, pangocairo_dep, jsonc_dep, threads_dep, math_dep]
+osd_core_deps = [cairo_dep, pangocairo_dep, jsonc_dep, threads_dep, math_dep, intl_dep]
 
 augma_proto_fallback_sources = []
 if augma_proto_dep.found()

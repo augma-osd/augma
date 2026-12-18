@@ -4,6 +4,7 @@ Priority: optional
 Maintainer: huggy <augma@huggy.moe>
 Build-Depends:
  debhelper-compat (= 13),
+ gettext,
  libaribtlv-dev (>= 0.6.3),
  libaribcaption-dev,
  libaugma-protocol-dev (>= 1.1.0),

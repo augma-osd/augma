@@ -16,7 +16,7 @@ typedef struct {
     void (*detach_feed)(void *ud);
 } AugmaPluginSessionCallbacks;
 
-AugmaPluginSessionHost *augma_plugin_session_new(AugmaLoop *loop, const char *executable,
+AugmaPluginSessionHost *augma_plugin_session_new(AugmaLoop *loop, const char *executable, const char *locale,
                                                   unsigned capabilities, int cpu_quota_percent, int cpu_core,
                                                   const AugmaPluginSessionCallbacks *callbacks);
 bool augma_plugin_session_active(AugmaPluginSessionHost *session);

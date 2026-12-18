@@ -16,6 +16,7 @@ struct AugmaPluginSessionHost {
     AugmaPluginSessionCallbacks cbs;
 
     char executable[512];
+    char locale[64];
     unsigned capabilities;
     int cpu_quota_percent;
     int cpu_core;
@@ -117,11 +118,13 @@ static int spawn_exec_host(AugmaPluginSessionHost *db) {
         dup2(sv[1], STDIN_FILENO);
         dup2(sv[1], STDOUT_FILENO);
         if (sv[1] > 1) close(sv[1]);
+        setenv("AUGMA_LOCALE", db->locale, 1);
         if (db->cpu_quota_percent > 0) {
-            char quota[32], core[16];
+            char quota[32], core[16], locale_env[96];
             snprintf(quota, sizeof(quota), "CPUQuota=%d%%", db->cpu_quota_percent);
             snprintf(core, sizeof(core), "%d", db->cpu_core);
-            execlp("systemd-run", "systemd-run", "--scope", "--quiet", "-p", quota,
+            snprintf(locale_env, sizeof(locale_env), "AUGMA_LOCALE=%s", db->locale);
+            execlp("systemd-run", "systemd-run", "--scope", "--quiet", "--setenv", locale_env, "-p", quota,
                    "taskset", "-c", core, db->executable, (char *)NULL);
         } else {
             execl(db->executable, db->executable, (char *)NULL);
@@ -332,11 +335,12 @@ void augma_plugin_session_free(AugmaPluginSessionHost *b) {
 }
 
 AugmaPluginSessionHost *augma_plugin_session_new(
-    AugmaLoop *loop, const char *executable, unsigned capabilities, int cpu_quota_percent, int cpu_core,
+    AugmaLoop *loop, const char *executable, const char *locale, unsigned capabilities, int cpu_quota_percent, int cpu_core,
     const AugmaPluginSessionCallbacks *cbs) {
     AugmaPluginSessionHost *db = calloc(1, sizeof(*db));
     if (!db) return NULL;
     db->loop = loop;
+    snprintf(db->locale, sizeof(db->locale), "%s", locale);
     db->capabilities = capabilities;
     db->cpu_quota_percent = cpu_quota_percent;
     db->cpu_core = cpu_core;
