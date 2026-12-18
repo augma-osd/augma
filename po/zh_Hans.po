@@ -1,0 +1,4942 @@
+# Chinese translations for augma package.
+# Copyright (C) 2026 THE augma'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the augma package.
+# Automatically generated, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: augma\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 17:41+0900\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: osd/src/plugin/process.c:118
+#, no-c-format
+msgid "plugin.exit.stopped"
+msgstr ""
+
+#: osd/src/plugin/process.c:138
+#, no-c-format
+msgid "plugin.settings.saved"
+msgstr ""
+
+#: osd/src/plugin/process.c:138
+#, no-c-format
+msgid "plugin.settings.save_failed"
+msgstr ""
+
+#: osd/src/core/errors.c:18
+#, no-c-format
+msgid "error.ota.internal.what"
+msgstr ""
+
+#: osd/src/core/errors.c:18
+#, no-c-format
+msgid "error.ota.internal.why"
+msgstr ""
+
+#: osd/src/core/errors.c:18
+#, no-c-format
+msgid "error.ota.internal.next"
+msgstr ""
+
+#: osd/src/core/errors.c:19
+#, no-c-format
+msgid "error.ota.config.what"
+msgstr ""
+
+#: osd/src/core/errors.c:19
+#, no-c-format
+msgid "error.ota.config.why"
+msgstr ""
+
+#: osd/src/core/errors.c:19
+#, no-c-format
+msgid "error.ota.config.next"
+msgstr ""
+
+#: osd/src/core/errors.c:20
+#, no-c-format
+msgid "error.ota.manifest.download.what"
+msgstr ""
+
+#: osd/src/core/errors.c:20
+#, no-c-format
+msgid "error.ota.manifest.download.why"
+msgstr ""
+
+#: osd/src/core/errors.c:20 osd/src/core/errors.c:23
+#, no-c-format
+msgid "error.network.check_and_retry"
+msgstr ""
+
+#: osd/src/core/errors.c:21
+#, no-c-format
+msgid "error.ota.signature.what"
+msgstr ""
+
+#: osd/src/core/errors.c:21
+#, no-c-format
+msgid "error.ota.signature.why"
+msgstr ""
+
+#: osd/src/core/errors.c:21
+#, no-c-format
+msgid "error.ota.signature.next"
+msgstr ""
+
+#: osd/src/core/errors.c:22
+#, no-c-format
+msgid "error.ota.manifest.invalid.what"
+msgstr ""
+
+#: osd/src/core/errors.c:22
+#, no-c-format
+msgid "error.ota.manifest.invalid.why"
+msgstr ""
+
+#: osd/src/core/errors.c:22
+#, no-c-format
+msgid "error.ota.manifest.invalid.next"
+msgstr ""
+
+#: osd/src/core/errors.c:23
+#, no-c-format
+msgid "error.ota.image.download.what"
+msgstr ""
+
+#: osd/src/core/errors.c:23
+#, no-c-format
+msgid "error.ota.image.download.why"
+msgstr ""
+
+#: osd/src/core/errors.c:24
+#, no-c-format
+msgid "error.ota.image.hash.what"
+msgstr ""
+
+#: osd/src/core/errors.c:24
+#, no-c-format
+msgid "error.ota.image.hash.why"
+msgstr ""
+
+#: osd/src/core/errors.c:24
+#, no-c-format
+msgid "error.ota.image.hash.next"
+msgstr ""
+
+#: osd/src/core/errors.c:25
+#, no-c-format
+msgid "error.ota.write.what"
+msgstr ""
+
+#: osd/src/core/errors.c:25
+#, no-c-format
+msgid "error.ota.write.why"
+msgstr ""
+
+#: osd/src/core/errors.c:25
+#, no-c-format
+msgid "error.ota.write.next"
+msgstr ""
+
+#: osd/src/core/errors.c:26
+#, no-c-format
+msgid "error.ota.select.what"
+msgstr ""
+
+#: osd/src/core/errors.c:26
+#, no-c-format
+msgid "error.ota.select.why"
+msgstr ""
+
+#: osd/src/core/errors.c:26
+#, no-c-format
+msgid "error.ota.select.next"
+msgstr ""
+
+#: osd/src/core/errors.c:27
+#, no-c-format
+msgid "error.ota.control.what"
+msgstr ""
+
+#: osd/src/core/errors.c:27
+#, no-c-format
+msgid "error.ota.control.why"
+msgstr ""
+
+#: osd/src/core/errors.c:27
+#, no-c-format
+msgid "error.ota.control.next"
+msgstr ""
+
+#: osd/src/core/errors.c:30
+#, no-c-format
+msgid "error.tuner.unreachable.what"
+msgstr ""
+
+#: osd/src/core/errors.c:31
+#, no-c-format
+msgid "error.tuner.unreachable.why"
+msgstr ""
+
+#: osd/src/core/errors.c:32
+#, no-c-format
+msgid "error.tuner.unreachable.next"
+msgstr ""
+
+#: osd/src/core/errors.c:39
+#, no-c-format
+msgid "error.tuner.http.what"
+msgstr ""
+
+#: osd/src/core/errors.c:40
+#, no-c-format
+msgid "error.tuner.http.why"
+msgstr ""
+
+#: osd/src/core/errors.c:41
+#, no-c-format
+msgid "error.tuner.http.next"
+msgstr ""
+
+#: osd/src/core/errors.c:48
+#, no-c-format
+msgid "error.no.tuner.available.what"
+msgstr ""
+
+#: osd/src/core/errors.c:49
+#, no-c-format
+msgid "error.no.tuner.available.why"
+msgstr ""
+
+#: osd/src/core/errors.c:50
+#, no-c-format
+msgid "error.no.tuner.available.next"
+msgstr ""
+
+#: osd/src/core/errors.c:57
+#, no-c-format
+msgid "error.no.signal.what"
+msgstr ""
+
+#: osd/src/core/errors.c:58
+#, no-c-format
+msgid "error.no.signal.why"
+msgstr ""
+
+#: osd/src/core/errors.c:59
+#, no-c-format
+msgid "error.no.signal.next"
+msgstr ""
+
+#: osd/src/core/errors.c:66
+#, no-c-format
+msgid "error.scrambled.what"
+msgstr ""
+
+#: osd/src/core/errors.c:67
+#, no-c-format
+msgid "error.scrambled.why"
+msgstr ""
+
+#: osd/src/core/errors.c:68
+#, no-c-format
+msgid "error.scrambled.next"
+msgstr ""
+
+#: osd/src/core/errors.c:75
+#, no-c-format
+msgid "error.stream.open.what"
+msgstr ""
+
+#: osd/src/core/errors.c:76
+#, no-c-format
+msgid "error.stream.open.why"
+msgstr ""
+
+#: osd/src/core/errors.c:77
+#, no-c-format
+msgid "error.stream.open.next"
+msgstr ""
+
+#: osd/src/core/errors.c:84
+#, no-c-format
+msgid "error.stream.eof.what"
+msgstr ""
+
+#: osd/src/core/errors.c:85
+#, no-c-format
+msgid "error.stream.eof.why"
+msgstr ""
+
+#: osd/src/core/errors.c:86
+#, no-c-format
+msgid "error.stream.eof.next"
+msgstr ""
+
+#: osd/src/core/errors.c:93
+#, no-c-format
+msgid "error.tuner.preempted.what"
+msgstr ""
+
+#: osd/src/core/errors.c:94
+#, no-c-format
+msgid "error.tuner.preempted.why"
+msgstr ""
+
+#: osd/src/core/errors.c:95
+#, no-c-format
+msgid "error.tuner.preempted.next"
+msgstr ""
+
+#: osd/src/core/errors.c:102
+#, no-c-format
+msgid "error.stream.format.what"
+msgstr ""
+
+#: osd/src/core/errors.c:103
+#, no-c-format
+msgid "error.stream.format.why"
+msgstr ""
+
+#: osd/src/core/errors.c:104
+#, no-c-format
+msgid "error.stream.format.next"
+msgstr ""
+
+#: osd/src/core/errors.c:111
+#, no-c-format
+msgid "error.ch.not.found.what"
+msgstr ""
+
+#: osd/src/core/errors.c:112
+#, no-c-format
+msgid "error.ch.not.found.why"
+msgstr ""
+
+#: osd/src/core/errors.c:113
+#, no-c-format
+msgid "error.ch.not.found.next"
+msgstr ""
+
+#: osd/src/core/errors.c:120
+#, no-c-format
+msgid "error.player.exit.what"
+msgstr ""
+
+#: osd/src/core/errors.c:121
+#, no-c-format
+msgid "error.player.exit.why"
+msgstr ""
+
+#: osd/src/core/errors.c:122
+#, no-c-format
+msgid "error.player.exit.next"
+msgstr ""
+
+#: osd/src/core/errors.c:129
+#, no-c-format
+msgid "error.device.apply.what"
+msgstr ""
+
+#: osd/src/core/errors.c:130
+#, no-c-format
+msgid "error.device.apply.why"
+msgstr ""
+
+#: osd/src/core/errors.c:131
+#, no-c-format
+msgid "error.device.apply.next"
+msgstr ""
+
+#: osd/src/core/errors.c:138
+#, no-c-format
+msgid "error.cas.offline.what"
+msgstr ""
+
+#: osd/src/core/errors.c:139
+#, no-c-format
+msgid "error.cas.offline.why"
+msgstr ""
+
+#: osd/src/core/errors.c:140
+#, no-c-format
+msgid "error.cas.offline.next"
+msgstr ""
+
+#: osd/src/core/errors.c:147
+#, no-c-format
+msgid "error.scan.failed.what"
+msgstr ""
+
+#: osd/src/core/errors.c:148
+#, no-c-format
+msgid "error.scan.failed.why"
+msgstr ""
+
+#: osd/src/core/errors.c:149
+#, no-c-format
+msgid "error.scan.failed.next"
+msgstr ""
+
+#: osd/src/core/errors.c:156
+#, no-c-format
+msgid "error.config.what"
+msgstr ""
+
+#: osd/src/core/errors.c:157
+#, no-c-format
+msgid "error.config.why"
+msgstr ""
+
+#: osd/src/core/errors.c:158
+#, no-c-format
+msgid "error.config.next"
+msgstr ""
+
+#: osd/src/core/errors.c:165
+#, no-c-format
+msgid "error.plugin.unavailable.what"
+msgstr ""
+
+#: osd/src/core/errors.c:166
+#, no-c-format
+msgid "error.plugin.unavailable.why"
+msgstr ""
+
+#: osd/src/core/errors.c:167
+#, no-c-format
+msgid "error.plugin.unavailable.next"
+msgstr ""
+
+#: osd/src/core/errors.c:174
+#, no-c-format
+msgid "error.dbcast.plugin.missing.what"
+msgstr ""
+
+#: osd/src/core/errors.c:175
+#, no-c-format
+msgid "error.dbcast.plugin.missing.why"
+msgstr ""
+
+#: osd/src/core/errors.c:176
+#, no-c-format
+msgid "error.dbcast.plugin.missing.next"
+msgstr ""
+
+#: osd/src/core/errors.c:183
+#, no-c-format
+msgid "error.dbcast.feed.unsupported.what"
+msgstr ""
+
+#: osd/src/core/errors.c:184
+#, no-c-format
+msgid "error.dbcast.feed.unsupported.why"
+msgstr ""
+
+#: osd/src/core/errors.c:185
+#, no-c-format
+msgid "error.dbcast.feed.unsupported.next"
+msgstr ""
+
+#: osd/src/core/errors.c:192
+#, no-c-format
+msgid "error.dbcast.unavailable.what"
+msgstr ""
+
+#: osd/src/core/errors.c:193
+#, no-c-format
+msgid "error.dbcast.unavailable.why"
+msgstr ""
+
+#: osd/src/core/errors.c:194
+#, no-c-format
+msgid "error.dbcast.unavailable.next"
+msgstr ""
+
+#: osd/src/core/errors.c:201
+#, no-c-format
+msgid "error.dbcast.closed.what"
+msgstr ""
+
+#: osd/src/core/errors.c:202
+#, no-c-format
+msgid "error.dbcast.closed.why"
+msgstr ""
+
+#: osd/src/core/errors.c:203
+#, no-c-format
+msgid "error.dbcast.closed.next"
+msgstr ""
+
+#: osd/src/core/errors.c:264
+#, no-c-format
+msgid "error.system.title"
+msgstr ""
+
+#: osd/src/core/errors.c:267
+#, no-c-format
+msgid "error.system.retry_or_dismiss"
+msgstr ""
+
+#: osd/src/core/app.c:151
+#, no-c-format
+msgid "app.startup.mode.init_failed"
+msgstr ""
+
+#: osd/src/core/app.c:163
+#, no-c-format
+msgid "app.mirakc.stop_failed"
+msgstr ""
+
+#: osd/src/core/app.c:176
+#, no-c-format
+msgid "app.factory_restore.failed"
+msgstr ""
+
+#: osd/src/core/app.c:199
+#, no-c-format
+msgid "app.config.cleared_restart_failed"
+msgstr ""
+
+#: osd/src/core/app.c:253 osd/src/core/app.c:259 osd/src/core/app.c:269
+#: osd/src/core/app.c:299
+#, no-c-format
+msgid "app.remote.ok"
+msgstr ""
+
+#: osd/src/core/app.c:254
+#, no-c-format
+msgid "app.remote.back"
+msgstr ""
+
+#: osd/src/core/app.c:255
+#, no-c-format
+msgid "app.retry.cancel_tune"
+msgstr ""
+
+#: osd/src/core/app.c:260 osd/src/core/app.c:270 osd/src/core/app.c:280
+#: osd/src/core/app.c:300
+#, no-c-format
+msgid "app.remote.channel"
+msgstr ""
+
+#: osd/src/core/app.c:264
+#, no-c-format
+msgid "app.retry.change_channel"
+msgstr ""
+
+#: osd/src/core/app.c:274
+#, no-c-format
+msgid "app.reconnect.change_channel"
+msgstr ""
+
+#: osd/src/core/app.c:279 osd/src/core/app.c:301 osd/src/core/app.c:1142
+#, no-c-format
+msgid "app.remote.home"
+msgstr ""
+
+#: osd/src/core/app.c:284
+#, no-c-format
+msgid "app.change_channel.check_card"
+msgstr ""
+
+#: osd/src/core/app.c:305
+#, no-c-format
+msgid "app.reconnect.priority"
+msgstr ""
+
+#: osd/src/core/app.c:404
+#, no-c-format
+msgid "app.data_broadcast.title"
+msgstr ""
+
+#: osd/src/core/app.c:405
+#, no-c-format
+msgid "app.data_broadcast.check_channel_retry"
+msgstr ""
+
+#: osd/src/core/app.c:438
+#, no-c-format
+msgid "app.service.retry_with_key"
+msgstr ""
+
+#: osd/src/core/app.c:441
+#, no-c-format
+msgid "app.service.retry"
+msgstr ""
+
+#: osd/src/core/app.c:503
+#, no-c-format
+msgid "app.caption.enabled.label"
+msgstr ""
+
+#: osd/src/core/app.c:517 osd/src/core/app.c:520
+#, no-c-format
+msgid "app.caption.language.label"
+msgstr ""
+
+#: osd/src/core/app.c:544
+#, no-c-format
+msgid "app.caption.language.changed"
+msgstr ""
+
+#: osd/src/core/app.c:544
+#, no-c-format
+msgid "app.caption.language.change_failed"
+msgstr ""
+
+#: osd/src/core/app.c:551
+#, no-c-format
+msgid "app.caption.settings.saved"
+msgstr ""
+
+#: osd/src/core/app.c:551
+#, no-c-format
+msgid "app.caption.settings.save_failed"
+msgstr ""
+
+#: osd/src/core/app.c:672
+#, no-c-format
+msgid "app.scan.sync.complete"
+msgstr ""
+
+#: osd/src/core/app.c:680
+#, no-c-format
+msgid "app.scan.sync.added"
+msgstr ""
+
+#: osd/src/core/app.c:684
+#, no-c-format
+msgid "app.scan.sync.complete_empty"
+msgstr ""
+
+#: osd/src/core/app.c:687
+#, no-c-format
+msgid "app.scan.complete"
+msgstr ""
+
+#: osd/src/core/app.c:745
+#, no-c-format
+msgid "app.audio.main"
+msgstr ""
+
+#: osd/src/core/app.c:745
+#, no-c-format
+msgid "app.audio.sub"
+msgstr ""
+
+#: osd/src/core/app.c:745
+#, no-c-format
+msgid "app.audio.main_sub"
+msgstr ""
+
+#: osd/src/core/app.c:747 osd/src/core/app.c:762 osd/src/core/app.c:1688
+#, no-c-format
+msgid "app.audio.switch"
+msgstr ""
+
+#: osd/src/core/app.c:758
+#, no-c-format
+msgid "app.audio.track_position"
+msgstr ""
+
+#: osd/src/core/app.c:760
+#, no-c-format
+msgid "app.audio.no_switch"
+msgstr ""
+
+#: osd/src/core/app.c:760
+#, no-c-format
+msgid "app.audio.info_loading"
+msgstr ""
+
+#: osd/src/core/app.c:786 osd/src/core/app.c:1488
+#, no-c-format
+msgid "app.mirakc.services.syncing"
+msgstr ""
+
+#: osd/src/core/app.c:796 osd/src/core/app.c:1113
+#, no-c-format
+msgid "app.system_update.title"
+msgstr ""
+
+#: osd/src/core/app.c:796
+#, no-c-format
+msgid "app.system_update.available"
+msgstr ""
+
+#: osd/src/core/app.c:1005
+#, no-c-format
+msgid "app.external_client"
+msgstr ""
+
+#: osd/src/core/app.c:1012
+#, no-c-format
+msgid "app.external_client.priority"
+msgstr ""
+
+#: osd/src/core/app.c:1113
+#, no-c-format
+msgid "app.system_update.installed_restart_pending"
+msgstr ""
+
+#: osd/src/core/app.c:1138
+#, no-c-format
+msgid "app.settings.applied"
+msgstr ""
+
+#: osd/src/core/app.c:1143
+#, no-c-format
+msgid "app.hdmi.adjust_hint"
+msgstr ""
+
+#: osd/src/core/app.c:1144
+#, no-c-format
+msgid "app.hdmi.reset.title"
+msgstr ""
+
+#: osd/src/core/app.c:1145
+#, no-c-format
+msgid "app.hdmi.reset.done"
+msgstr ""
+
+#: osd/src/core/app.c:1157
+#, no-c-format
+msgid "app.settings.apply_failed"
+msgstr ""
+
+#: osd/src/core/app.c:1163
+#, no-c-format
+msgid "app.settings.change_failed"
+msgstr ""
+
+#: osd/src/core/app.c:1164
+#, no-c-format
+msgid "app.settings.apply_failed_detail"
+msgstr ""
+
+#: osd/src/core/app.c:1164
+#, no-c-format
+msgid "app.retry.prompt"
+msgstr ""
+
+#: osd/src/core/app.c:1243
+#, no-c-format
+msgid "app.scan.preparing"
+msgstr ""
+
+#: osd/src/core/app.c:1246 osd/src/core/app.c:1982 osd/src/core/app.c:1983
+#, no-c-format
+msgid "app.scan.syncing"
+msgstr ""
+
+#: osd/src/core/app.c:1261
+#, no-c-format
+msgid "app.mirakc.stopping"
+msgstr ""
+
+#: osd/src/core/app.c:1266
+#, no-c-format
+msgid "app.tuner.none_available"
+msgstr ""
+
+#: osd/src/core/app.c:1269
+#, no-c-format
+msgid "app.tuner.not_detected"
+msgstr ""
+
+#: osd/src/core/app.c:1270
+#, no-c-format
+msgid "app.tuner.check_step1"
+msgstr ""
+
+#: osd/src/core/app.c:1345
+#, no-c-format
+msgid "app.scan.cancel_recovering"
+msgstr ""
+
+#: osd/src/core/app.c:1358
+#, no-c-format
+msgid "app.scan.background_sync"
+msgstr ""
+
+#: osd/src/core/app.c:1359
+#, no-c-format
+msgid "app.scan.background_sync_detail"
+msgstr ""
+
+#: osd/src/core/app.c:1373
+#, no-c-format
+msgid "app.scan.sync_waiting"
+msgstr ""
+
+#: osd/src/core/app.c:1374
+#, no-c-format
+msgid "app.scan.sync_autoplay"
+msgstr ""
+
+#: osd/src/core/app.c:1466
+#, no-c-format
+msgid "app.mirakc.restart_wait"
+msgstr ""
+
+#: osd/src/core/app.c:1543
+#, no-c-format
+msgid "app.scan.progress"
+msgstr ""
+
+#: osd/src/core/app.c:1546
+#, no-c-format
+msgid "app.scan.remaining_autoplay"
+msgstr ""
+
+#: osd/src/core/app.c:1550
+#, no-c-format
+msgid "app.scan.epg_wait"
+msgstr ""
+
+#: osd/src/core/app.c:1553
+#, no-c-format
+msgid "app.setup.scan_in_progress"
+msgstr ""
+
+#: osd/src/core/app.c:1688
+#, no-c-format
+msgid "app.audio.unavailable"
+msgstr ""
+
+#: osd/src/core/app.c:1989
+#, no-c-format
+msgid "app.scan.complete_syncing"
+msgstr ""
+
+#: osd/src/core/app.c:1991
+#, no-c-format
+msgid "app.scan.title"
+msgstr ""
+
+#: osd/src/core/app.c:2009
+#, no-c-format
+msgid "app.tuner.added"
+msgstr ""
+
+#: osd/src/core/app.c:2010
+#, no-c-format
+msgid "app.tuner.add.title"
+msgstr ""
+
+#: osd/src/core/app.c:2388
+#, no-c-format
+msgid "app.caption.title"
+msgstr ""
+
+#: osd/src/core/app.c:2388
+#, no-c-format
+msgid "app.toggle.on"
+msgstr ""
+
+#: osd/src/core/app.c:2388
+#, no-c-format
+msgid "app.toggle.off"
+msgstr ""
+
+#: osd/src/core/config.c:88 osd/src/core/config.c:258
+#, no-c-format
+msgid "config.remote.default_name"
+msgstr ""
+
+#: osd/src/core/config.c:90
+#, no-c-format
+msgid "config.remote.ok"
+msgstr ""
+
+#: osd/src/core/config.c:91
+#, no-c-format
+msgid "config.remote.back"
+msgstr ""
+
+#: osd/src/core/config.c:92
+#, no-c-format
+msgid "config.remote.exit"
+msgstr ""
+
+#: osd/src/core/config.c:93
+#, no-c-format
+msgid "config.remote.home"
+msgstr ""
+
+#: osd/src/core/config.c:94
+#, no-c-format
+msgid "config.remote.tools"
+msgstr ""
+
+#: osd/src/core/config.c:95
+#, no-c-format
+msgid "config.remote.epg"
+msgstr ""
+
+#: osd/src/core/config.c:96
+#, no-c-format
+msgid "config.remote.info"
+msgstr ""
+
+#: osd/src/core/config.c:97
+#, no-c-format
+msgid "config.remote.display"
+msgstr ""
+
+#: osd/src/core/config.c:98
+#, no-c-format
+msgid "config.remote.channel_step"
+msgstr ""
+
+#: osd/src/core/config.c:99
+#, no-c-format
+msgid "config.remote.data"
+msgstr ""
+
+#: osd/src/core/config.c:100
+#, no-c-format
+msgid "config.remote.direct_input"
+msgstr ""
+
+#: osd/src/core/config.c:101 osd/src/core/config.c:248
+#, no-c-format
+msgid "config.remote.subtitle"
+msgstr ""
+
+#: osd/src/core/config.c:102 osd/src/core/config.c:249
+#, no-c-format
+msgid "config.remote.audio_track"
+msgstr ""
+
+#: osd/src/core/config.c:103 osd/src/core/config.c:250
+#, no-c-format
+msgid "config.remote.output_reset"
+msgstr ""
+
+#: osd/src/core/config.c:104
+#, no-c-format
+msgid "config.remote.band"
+msgstr ""
+
+#: osd/src/core/config.c:105
+#, no-c-format
+msgid "config.remote.colors"
+msgstr ""
+
+#: osd/src/core/config.c:242
+#, no-c-format
+msgid "config.remote.numpad_12"
+msgstr ""
+
+#: osd/src/core/config.c:243
+#, no-c-format
+msgid "config.remote.numpad_10"
+msgstr ""
+
+#: osd/src/core/config.c:244
+#, no-c-format
+msgid "config.remote.numpad_dpad"
+msgstr ""
+
+#: osd/src/core/config.c:246
+#, no-c-format
+msgid "config.remote.color_keys"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1036
+#, no-c-format
+msgid "tuner.scan.process_start_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1175
+#, no-c-format
+msgid "tuner.scan.network_info_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1177
+#, no-c-format
+msgid "tuner.scan.signal_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1205
+#, no-c-format
+msgid "tuner.scan.bs4k_start_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1297
+#, no-c-format
+msgid "tuner.scan.bs4k_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1618 osd/src/core/tuner_hotplug.c:2006
+#, no-c-format
+msgid "tuner.scan.mirakc_stopping"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1698
+#, no-c-format
+msgid "tuner.scan.gr_open_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1711
+#, no-c-format
+msgid "tuner.scan.channels_updating"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1731
+#, no-c-format
+msgid "tuner.scan.channels_write_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1765
+#, no-c-format
+msgid "tuner.scan.mirakc_starting"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1770
+#, no-c-format
+msgid "tuner.scan.mirakc_start_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1782
+#, no-c-format
+msgid "tuner.scan.cancelled"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1793
+#, no-c-format
+msgid "tuner.scan.mirakc_sync_waiting"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1937 osd/src/core/tuner_hotplug.c:2219
+#, no-c-format
+msgid "tuner.scan.no_enabled_tuner"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1952
+#, no-c-format
+msgid "tuner.scan.channels_not_writable"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1970
+#, no-c-format
+msgid "tuner.scan.no_gr_tuner"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:1972
+#, no-c-format
+msgid "tuner.scan.no_band_tuner"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:2023
+#, no-c-format
+msgid "tuner.scan.thread_start_failed"
+msgstr ""
+
+#: osd/src/core/tuner_hotplug.c:2128
+#, no-c-format
+msgid "tuner.scan.config_unsupported"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:110
+#, no-c-format
+msgid "clock.sync.completed"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:111
+#, no-c-format
+msgid "clock.sync.already_synced"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:112
+#, no-c-format
+msgid "clock.sync.network_active"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:113
+#, no-c-format
+msgid "clock.sync.unavailable"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:114
+#, no-c-format
+msgid "clock.sync.permission_denied"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:116
+#, no-c-format
+msgid "clock.sync.systemd_required"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:164
+#, no-c-format
+msgid "clock.settings.change_failed"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:176 osd/src/broadcast_clock_service.c:196
+#, no-c-format
+msgid "clock.sync.waiting"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:176 osd/src/broadcast_clock_service.c:196
+#, no-c-format
+msgid "clock.sync.disabled"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:179
+#, no-c-format
+msgid "clock.settings.saved"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:179
+#, no-c-format
+msgid "clock.settings.save_failed"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:206
+#, no-c-format
+msgid "clock.sync.enabled_label"
+msgstr ""
+
+#: osd/src/broadcast_clock_service.c:207
+#, no-c-format
+msgid "clock.sync.status_label"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:207
+#, no-c-format
+msgid "device.hdmi.reset_action"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:238
+#, no-c-format
+msgid "device.hdmi.resolution_changed"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:253
+#, no-c-format
+msgid "device.hdmi.hdr_updated"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:268
+#, no-c-format
+msgid "device.hdmi.color_depth_updated"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:281
+#, no-c-format
+msgid "device.hdmi.hdr_force_changed"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:285
+#, no-c-format
+msgid "device.hdmi.change_failed"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:300
+#, no-c-format
+msgid "device.hdmi.reset_applied"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:355
+#, no-c-format
+msgid "device.hdmi.hdr_auto"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:355
+#, no-c-format
+msgid "device.hdmi.hdr_sdr_off"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:355
+#, no-c-format
+msgid "device.hdmi.hdr10_hlg_pq"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:356
+#, no-c-format
+msgid "device.hdmi.sdr_hlg_sdr"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:356
+#, no-c-format
+msgid "device.hdmi.sdr_pq_sdr"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:356
+#, no-c-format
+msgid "device.hdmi.hlg_native"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:356
+#, no-c-format
+msgid "device.hdmi.pq_native"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:369
+#, no-c-format
+msgid "device.hdmi.reset_action01"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:370
+#, no-c-format
+msgid "device.hdmi.reset_action02"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:374
+#, no-c-format
+msgid "device.hdmi.reset_action03"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:375
+#, no-c-format
+msgid "device.hdmi.reset_action04"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:380
+#, no-c-format
+msgid "device.hdmi.reset_action05"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:381
+#, no-c-format
+msgid "device.hdmi.reset_action06"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:386
+#, no-c-format
+msgid "device.hdmi.reset_action07"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:387
+#, no-c-format
+msgid "device.hdmi.reset_action08"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:391
+#, no-c-format
+msgid "device.hdmi.reset_action09"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:392
+#, no-c-format
+msgid "device.hdmi.reset_action10"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:398
+#, no-c-format
+msgid "device.hdmi.reset_action11"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:399
+#, no-c-format
+msgid "device.hdmi.reset_action12"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:449
+#, no-c-format
+msgid "device.hdmi.badge_hdr10_hlg_pq"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:451
+#, no-c-format
+msgid "device.hdmi.badge_hlg"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:453
+#, no-c-format
+msgid "device.hdmi.badge_hdr10_pq"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:455
+#, no-c-format
+msgid "device.hdmi.badge_sdr_tone"
+msgstr ""
+
+#: platforms/xcode6/devmod_hdmi.c:458
+#, no-c-format
+msgid "device.hdmi.badge_sdr"
+msgstr ""
+
+#: platforms/xcode6/devmod_led.c:52
+#, no-c-format
+msgid "device.led.power_indicator_change_failed"
+msgstr ""
+
+#: platforms/xcode6/devmod_led.c:60
+#, no-c-format
+msgid "device.led.settings_updated"
+msgstr ""
+
+#: platforms/xcode6/devmod_led.c:60
+#, no-c-format
+msgid "device.led.save_failed"
+msgstr ""
+
+#: platforms/xcode6/devmod_led.c:63
+#, no-c-format
+msgid "device.led.change_failed"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:49
+#, no-c-format
+msgid "device.antenna.short_detected"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:50
+#, no-c-format
+msgid "device.antenna.power_fault"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:51
+#, no-c-format
+msgid "device.antenna.check_connection"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:80 platforms/xcode6/devmod_antenna.c:84
+#, no-c-format
+msgid "device.antenna.unconfirmed"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:85
+#, no-c-format
+msgid "device.antenna.short_circuit"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:85
+#, no-c-format
+msgid "device.antenna.normal"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:95
+#, no-c-format
+msgid "device.antenna.change_failed"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:113
+#, no-c-format
+msgid "device.antenna.change_requested"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:139
+#, no-c-format
+msgid "device.antenna.short_detected01"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:140
+#, no-c-format
+msgid "device.antenna.short_detected02"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:143
+#, no-c-format
+msgid "device.antenna.short_detected03"
+msgstr ""
+
+#: platforms/xcode6/devmod_antenna.c:144
+#, no-c-format
+msgid "device.antenna.short_detected04"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:392
+#, no-c-format
+msgid "tv.scan.syncing"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:394
+#, no-c-format
+msgid "tv.scan.fetching"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:407
+#, no-c-format
+msgid "tv.scan.sync_complete"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:747
+#, no-c-format
+msgid "tv.scan.complete_updated"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:754 osd/src/backend/tv/mirakurun.c:838
+#: osd/src/backend/tv/mirakurun.c:841
+#, no-c-format
+msgid "tv.scan.stopped"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:830
+#, no-c-format
+msgid "tv.scan.starting"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:834
+#, no-c-format
+msgid "tv.scan.started"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:859
+#, no-c-format
+msgid "tv.server.restart_complete"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:884
+#, no-c-format
+msgid "tv.server.restart_waiting"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:887
+#, no-c-format
+msgid "tv.server.restarting"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:907
+#, no-c-format
+msgid "tv.status.summary"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:916
+#, no-c-format
+msgid "tv.action.open_wizard"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:922
+#, no-c-format
+msgid "tv.action.reload_channels"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:926
+#, no-c-format
+msgid "tv.action.restart_server"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:937
+#, no-c-format
+msgid "tv.scan.band_changed"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:942
+#, no-c-format
+msgid "tv.scan.refresh_setting_changed"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:945
+#, no-c-format
+msgid "tv.settings.change_failed"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:957
+#, no-c-format
+msgid "tv.channels.epg_updated"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:968
+#, no-c-format
+msgid "tv.scan.all_bands_started"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:969
+#, no-c-format
+msgid "tv.tuner.none_available"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1082
+#, no-c-format
+msgid "tv.health.label"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1083
+#, no-c-format
+msgid "tv.health.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1088
+#, no-c-format
+msgid "tv.scan.band.label"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1089
+#, no-c-format
+msgid "tv.scan.band.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1094
+#, no-c-format
+msgid "tv.scan.refresh.label"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1095
+#, no-c-format
+msgid "tv.scan.refresh.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1100
+#, no-c-format
+msgid "tv.scan.wizard.label"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1101
+#, no-c-format
+msgid "tv.scan.wizard.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1106
+#, no-c-format
+msgid "tv.reload.label"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1107
+#, no-c-format
+msgid "tv.reload.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1111
+#, no-c-format
+msgid "tv.restart.label"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1112
+#, no-c-format
+msgid "tv.restart.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1508
+#, no-c-format
+msgid "tv.tuner.usage"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1510
+#, no-c-format
+msgid "tv.tuner.connected"
+msgstr ""
+
+#: osd/src/backend/tv/mirakurun.c:1510
+#, no-c-format
+msgid "tv.tuner.disconnected"
+msgstr ""
+
+#: osd/src/backend/player/exec.c:229
+#, no-c-format
+msgid "player.video.not_detected"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:56
+#, no-c-format
+msgid "device.ota.install_wait_restart"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:58
+#, no-c-format
+msgid "device.ota.downloading"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:60
+#, no-c-format
+msgid "device.ota.writing"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:62
+#, no-c-format
+msgid "device.ota.verifying_signature"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:64
+#, no-c-format
+msgid "device.ota.verifying_data"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:66
+#, no-c-format
+msgid "device.ota.up_to_date"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:99
+#, no-c-format
+msgid "device.ota.background_updating"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:99
+#, no-c-format
+msgid "device.ota.settings_saved"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:166
+#, no-c-format
+msgid "device.ota.checking"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:226
+#, no-c-format
+msgid "device.ota.install_wait_restart0"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:227
+#, no-c-format
+msgid "device.ota.install_wait_restart1"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:231
+#, no-c-format
+msgid "device.ota.install_wait_restart2"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:254
+#, no-c-format
+msgid "device.ota.install_wait_restart3"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:259
+#, no-c-format
+msgid "device.ota.install_wait_restart4"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:273
+#, no-c-format
+msgid "device.ota.install_wait_restart5"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:273
+#, no-c-format
+msgid "device.ota.install_wait_restart6"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:288
+#, no-c-format
+msgid "device.ota.install_wait_restart7"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:314
+#, no-c-format
+msgid "device.ota.install_wait_restart8"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:316
+#, no-c-format
+msgid "device.ota.install_wait_restart9"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:325
+#, no-c-format
+msgid "device.ota.downloading0"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:326
+#, no-c-format
+msgid "device.ota.downloading1"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:326
+#, no-c-format
+msgid "device.ota.downloading2"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:341
+#, no-c-format
+msgid "device.ota.downloading3"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:342
+#, no-c-format
+msgid "device.ota.downloading4"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:349
+#, no-c-format
+msgid "device.ota.downloading5"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:386
+#, no-c-format
+msgid "device.ota.install_wait_restart01"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:387
+#, no-c-format
+msgid "device.ota.install_wait_restart02"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:395
+#, no-c-format
+msgid "device.ota.install_wait_restart03"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:396
+#, no-c-format
+msgid "device.ota.install_wait_restart04"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:403
+#, no-c-format
+msgid "device.ota.install_wait_restart05"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:404
+#, no-c-format
+msgid "device.ota.install_wait_restart06"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:412
+#, no-c-format
+msgid "device.ota.install_wait_restart07"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:413
+#, no-c-format
+msgid "device.ota.install_wait_restart08"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:420
+#, no-c-format
+msgid "device.ota.install_wait_restart09"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:427
+#, no-c-format
+msgid "device.ota.downloading6"
+msgstr ""
+
+#: osd/src/backend/device/ota.c:427
+#, no-c-format
+msgid "device.ota.downloading7"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:78
+#, no-c-format
+msgid "device.pcsc.service_error"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:79
+#, no-c-format
+msgid "device.pcsc.reader_undetected"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:80 osd/src/backend/device/pcsc.c:201
+#, no-c-format
+msgid "device.pcsc.unconfirmed"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:90
+#, no-c-format
+msgid "device.pcsc.reader_missing"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:91
+#, no-c-format
+msgid "device.pcsc.card_missing"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:126
+#, no-c-format
+msgid "device.pcsc.card_inserted"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:132
+#, no-c-format
+msgid "device.pcsc.acas_unavailable"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:137
+#, no-c-format
+msgid "device.pcsc.card_not_inserted"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:158
+#, no-c-format
+msgid "device.pcsc.card_detected"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:158
+#, no-c-format
+msgid "device.pcsc.service_error0"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:205
+#, no-c-format
+msgid "device.pcsc.service_error1"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:230 osd/src/backend/device/pcsc.c:231
+#: osd/src/backend/device/pcsc.c:232
+#, no-c-format
+msgid "device.pcsc.service_error2"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:235
+#, no-c-format
+msgid "device.pcsc.service_error01"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:236
+#, no-c-format
+msgid "device.pcsc.service_error02"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:240
+#, no-c-format
+msgid "device.pcsc.service_error03"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:241
+#, no-c-format
+msgid "device.pcsc.service_error04"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:245
+#, no-c-format
+msgid "device.pcsc.service_error05"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:246
+#, no-c-format
+msgid "device.pcsc.service_error06"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:251
+#, no-c-format
+msgid "device.pcsc.service_error07"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:252
+#, no-c-format
+msgid "device.pcsc.service_error08"
+msgstr ""
+
+#: osd/src/backend/device/pcsc.c:256
+#, no-c-format
+msgid "device.pcsc.service_error09"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:159
+#, no-c-format
+msgid "device.procinfo.link_down"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:197
+#, no-c-format
+msgid "device.procinfo.alsa_missing"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:290
+#, no-c-format
+msgid "device.procinfo.apply"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:294
+#, no-c-format
+msgid "device.procinfo.standby"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:298
+#, no-c-format
+msgid "device.procinfo.reboot"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:302
+#, no-c-format
+msgid "device.procinfo.switch_tty"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:376
+#, no-c-format
+msgid "device.procinfo.adbd_service_missing"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:377
+#, no-c-format
+msgid "device.procinfo.adbd_package_missing"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:390
+#, no-c-format
+msgid "device.procinfo.adb_enabled"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:391
+#, no-c-format
+msgid "device.procinfo.link_down0"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:393
+#, no-c-format
+msgid "device.procinfo.link_down1"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:393
+#, no-c-format
+msgid "device.procinfo.link_down2"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:394
+#, no-c-format
+msgid "device.procinfo.link_down3"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:400
+#, no-c-format
+msgid "device.procinfo.link_down4"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:400
+#, no-c-format
+msgid "device.procinfo.link_down5"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:411
+#, no-c-format
+msgid "device.procinfo.link_down6"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:416
+#, no-c-format
+msgid "device.procinfo.link_down7"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:421
+#, no-c-format
+msgid "device.procinfo.link_down8"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:426
+#, no-c-format
+msgid "device.procinfo.link_down9"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:429
+#, no-c-format
+msgid "device.procinfo.alsa_missing0"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:435
+#, no-c-format
+msgid "device.procinfo.alsa_missing1"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:439
+#, no-c-format
+msgid "device.procinfo.alsa_missing2"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:447 osd/src/backend/device/procinfo.c:453
+#, no-c-format
+msgid "device.procinfo.alsa_missing3"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:461
+#, no-c-format
+msgid "device.procinfo.alsa_missing4"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:463
+#, no-c-format
+msgid "device.procinfo.alsa_missing5"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:464
+#, no-c-format
+msgid "device.procinfo.alsa_missing6"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:468
+#, no-c-format
+msgid "device.procinfo.alsa_missing7"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:478
+#, no-c-format
+msgid "device.procinfo.alsa_missing8"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:484
+#, no-c-format
+msgid "device.procinfo.alsa_missing9"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:485
+#, no-c-format
+msgid "device.procinfo.apply0"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:491
+#, no-c-format
+msgid "device.procinfo.apply1"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:492 osd/src/backend/device/procinfo.c:499
+#, no-c-format
+msgid "device.procinfo.apply2"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:498
+#, no-c-format
+msgid "device.procinfo.apply3"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:509
+#, no-c-format
+msgid "device.procinfo.file_write_failed"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:510
+#, no-c-format
+msgid "device.procinfo.network_write_failed"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:538
+#, no-c-format
+msgid "device.procinfo.apply6"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:538
+#, no-c-format
+msgid "device.procinfo.apply7"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:541
+#, no-c-format
+msgid "device.procinfo.apply8"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:562
+#, no-c-format
+msgid "device.procinfo.apply9"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:564
+#, no-c-format
+msgid "device.procinfo.standby0"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:568
+#, no-c-format
+msgid "device.procinfo.link_down01"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:569
+#, no-c-format
+msgid "device.procinfo.link_down02"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:577
+#, no-c-format
+msgid "device.procinfo.link_down03"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:578
+#, no-c-format
+msgid "device.procinfo.link_down04"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:586
+#, no-c-format
+msgid "device.procinfo.link_down05"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:587
+#, no-c-format
+msgid "device.procinfo.link_down06"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:595
+#, no-c-format
+msgid "device.procinfo.link_down07"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:596
+#, no-c-format
+msgid "device.procinfo.link_down08"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:605
+#, no-c-format
+msgid "device.procinfo.link_down09"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:606
+#, no-c-format
+msgid "device.procinfo.link_down10"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:613
+#, no-c-format
+msgid "device.procinfo.link_down11"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:614
+#, no-c-format
+msgid "device.procinfo.link_down12"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:621
+#, no-c-format
+msgid "device.procinfo.link_down13"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:622
+#, no-c-format
+msgid "device.procinfo.link_down14"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:629
+#, no-c-format
+msgid "device.procinfo.link_down15"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:630
+#, no-c-format
+msgid "device.procinfo.link_down16"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:638
+#, no-c-format
+msgid "device.procinfo.link_down17"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:639
+#, no-c-format
+msgid "device.procinfo.link_down18"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:647
+#, no-c-format
+msgid "device.procinfo.link_down19"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:648
+#, no-c-format
+msgid "device.procinfo.link_down20"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:656
+#, no-c-format
+msgid "device.procinfo.link_down21"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:657
+#, no-c-format
+msgid "device.procinfo.link_down22"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:665
+#, no-c-format
+msgid "device.procinfo.link_down23"
+msgstr ""
+
+#: osd/src/backend/device/procinfo.c:666
+#, no-c-format
+msgid "device.procinfo.link_down24"
+msgstr ""
+
+#: osd/src/backend/device/device.c:52
+#, no-c-format
+msgid "device.module.unavailable"
+msgstr ""
+
+#: osd/src/backend/device/device.c:56
+#, no-c-format
+msgid "device.module.unavailable_detail"
+msgstr ""
+
+#: osd/src/backend/device/device.c:57
+#, no-c-format
+msgid "device.module.not_found"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:62
+#, no-c-format
+msgid "tv.mock.status.summary"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:76
+#, no-c-format
+msgid "tv.mock.scan.cancel"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:81
+#, no-c-format
+msgid "tv.mock.scan.start"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:88
+#, no-c-format
+msgid "tv.mock.channels.reload"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:93
+#, no-c-format
+msgid "tv.mock.server.restart"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:105
+#, no-c-format
+msgid "tv.mock.scan.band_changed"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:110
+#, no-c-format
+msgid "tv.mock.scan.refresh_changed"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:113
+#, no-c-format
+msgid "tv.mock.settings.change_failed"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:131
+#, no-c-format
+msgid "tv.mock.scan.complete"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:154 osd/src/backend/tv/mock.c:158
+#, no-c-format
+msgid "tv.mock.scan.stopped"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:173
+#, no-c-format
+msgid "tv.mock.scan.started"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:181
+#, no-c-format
+msgid "tv.mock.channels.epg_reloaded"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:185
+#, no-c-format
+msgid "tv.mock.server.restarted"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:188
+#, no-c-format
+msgid "tv.mock.operation.unsupported"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:219
+#, no-c-format
+msgid "tv.mock.health.label"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:220
+#, no-c-format
+msgid "tv.mock.health.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:225
+#, no-c-format
+msgid "tv.mock.scan.band.label"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:226
+#, no-c-format
+msgid "tv.mock.scan.band.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:231
+#, no-c-format
+msgid "tv.mock.scan.refresh.label"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:232
+#, no-c-format
+msgid "tv.mock.scan.refresh.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:236
+#, no-c-format
+msgid "tv.mock.scan.label"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:237
+#, no-c-format
+msgid "tv.mock.scan.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:242
+#, no-c-format
+msgid "tv.mock.reload.label"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:243
+#, no-c-format
+msgid "tv.mock.reload.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:247
+#, no-c-format
+msgid "tv.mock.restart.label"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:248
+#, no-c-format
+msgid "tv.mock.restart.hint"
+msgstr ""
+
+#: osd/src/backend/tv/mock.c:417
+#, no-c-format
+msgid "tv.mock.tuner.usage"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:53
+#, no-c-format
+msgid "device.mock.hdmi_reset"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:58
+#, no-c-format
+msgid "device.mock.hdmi_link_status"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:64
+#, no-c-format
+msgid "device.mock.audio_pcm_stereo"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:68
+#, no-c-format
+msgid "device.mock.audio_alsa_active"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:73
+#, no-c-format
+msgid "device.mock.pcsc_active"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:78
+#, no-c-format
+msgid "device.mock.acas_reader"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:82
+#, no-c-format
+msgid "device.mock.acas_identified"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:87
+#, no-c-format
+msgid "device.mock.card_reprobe"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:96
+#, no-c-format
+msgid "device.mock.network_up"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:105
+#, no-c-format
+msgid "device.mock.apply"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:125
+#, no-c-format
+msgid "device.mock.settings_applied"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:134
+#, no-c-format
+msgid "device.mock.hdmi_reset_applied"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:138
+#, no-c-format
+msgid "device.mock.acas_reprobe_success"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:142
+#, no-c-format
+msgid "device.mock.dhcp_applied"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:142
+#, no-c-format
+msgid "device.mock.static_ip_applied"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:145
+#, no-c-format
+msgid "device.mock.hdmi_reset0"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:185
+#, no-c-format
+msgid "device.mock.hdmi_reset1"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:185
+#, no-c-format
+msgid "device.mock.hdmi_reset2"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:204
+#, no-c-format
+msgid "device.mock.hdmi_reset01"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:205
+#, no-c-format
+msgid "device.mock.hdmi_reset02"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:210
+#, no-c-format
+msgid "device.mock.hdmi_reset03"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:211
+#, no-c-format
+msgid "device.mock.hdmi_reset04"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:216
+#, no-c-format
+msgid "device.mock.hdmi_reset05"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:217
+#, no-c-format
+msgid "device.mock.hdmi_reset06"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:222
+#, no-c-format
+msgid "device.mock.hdmi_reset07"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:223
+#, no-c-format
+msgid "device.mock.hdmi_reset08"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:227
+#, no-c-format
+msgid "device.mock.hdmi_reset09"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:228
+#, no-c-format
+msgid "device.mock.hdmi_reset10"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:235
+#, no-c-format
+msgid "device.mock.hdmi_reset11"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:242
+#, no-c-format
+msgid "device.mock.hdmi_reset12"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:243
+#, no-c-format
+msgid "device.mock.hdmi_reset13"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:248
+#, no-c-format
+msgid "device.mock.hdmi_reset14"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:249
+#, no-c-format
+msgid "device.mock.hdmi_reset15"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:253
+#, no-c-format
+msgid "device.mock.hdmi_reset16"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:254
+#, no-c-format
+msgid "device.mock.hdmi_reset17"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:260
+#, no-c-format
+msgid "device.mock.hdmi_reset18"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:261
+#, no-c-format
+msgid "device.mock.hdmi_reset19"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:265
+#, no-c-format
+msgid "device.mock.hdmi_reset20"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:266
+#, no-c-format
+msgid "device.mock.hdmi_reset21"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:271
+#, no-c-format
+msgid "device.mock.hdmi_reset22"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:272
+#, no-c-format
+msgid "device.mock.hdmi_reset23"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:276
+#, no-c-format
+msgid "device.mock.hdmi_reset24"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:277
+#, no-c-format
+msgid "device.mock.hdmi_reset25"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:281
+#, no-c-format
+msgid "device.mock.hdmi_reset26"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:282
+#, no-c-format
+msgid "device.mock.hdmi_reset27"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:286
+#, no-c-format
+msgid "device.mock.hdmi_reset28"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:287
+#, no-c-format
+msgid "device.mock.hdmi_reset29"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:294
+#, no-c-format
+msgid "device.mock.hdmi_reset30"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:295
+#, no-c-format
+msgid "device.mock.hdmi_reset31"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:299
+#, no-c-format
+msgid "device.mock.hdmi_reset32"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:300
+#, no-c-format
+msgid "device.mock.hdmi_reset33"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:304
+#, no-c-format
+msgid "device.mock.hdmi_reset34"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:305
+#, no-c-format
+msgid "device.mock.hdmi_reset35"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:310
+#, no-c-format
+msgid "device.mock.hdmi_reset36"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:311
+#, no-c-format
+msgid "device.mock.hdmi_reset37"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:317
+#, no-c-format
+msgid "device.mock.hdmi_reset38"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:318
+#, no-c-format
+msgid "device.mock.hdmi_reset39"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:323
+#, no-c-format
+msgid "device.mock.hdmi_reset40"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:324
+#, no-c-format
+msgid "device.mock.hdmi_reset41"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:355
+#, no-c-format
+msgid "device.mock.badge_hdr10_hlg_pq"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:357
+#, no-c-format
+msgid "device.mock.badge_acas_ok"
+msgstr ""
+
+#: osd/src/backend/device/mock.c:364
+#, no-c-format
+msgid "device.mock.audio_hdmi_pcm"
+msgstr ""
+
+#: osd/src/caption/session.c:56
+#, no-c-format
+msgid "caption.unspecified"
+msgstr ""
+
+#: osd/src/core/core_settings.c:102 osd/src/core/core_settings.c:310
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable"
+msgstr ""
+
+#: osd/src/core/core_settings.c:102
+#, no-c-format
+msgid "settings.endpoint.delete_selected"
+msgstr ""
+
+#: osd/src/core/core_settings.c:115
+#, no-c-format
+msgid "settings.endpoint.select_local"
+msgstr ""
+
+#: osd/src/core/core_settings.c:116
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input"
+msgstr ""
+
+#: osd/src/core/core_settings.c:116
+#, no-c-format
+msgid "settings.endpoint.save_local"
+msgstr ""
+
+#: osd/src/core/core_settings.c:212
+#, no-c-format
+msgid "settings.endpoint.delete_unavailable"
+msgstr ""
+
+#: osd/src/core/core_settings.c:212
+#, no-c-format
+msgid "settings.endpoint.delete_action"
+msgstr ""
+
+#: osd/src/core/core_settings.c:216 osd/src/core/core_settings.c:220
+#, no-c-format
+msgid "settings.action.open"
+msgstr ""
+
+#: osd/src/core/core_settings.c:229
+#, no-c-format
+msgid "settings.action.save"
+msgstr ""
+
+#: osd/src/core/core_settings.c:232
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable0"
+msgstr ""
+
+#: osd/src/core/core_settings.c:232
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable1"
+msgstr ""
+
+#: osd/src/core/core_settings.c:244
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable2"
+msgstr ""
+
+#: osd/src/core/core_settings.c:248
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable3"
+msgstr ""
+
+#: osd/src/core/core_settings.c:254
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable4"
+msgstr ""
+
+#: osd/src/core/core_settings.c:259
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable5"
+msgstr ""
+
+#: osd/src/core/core_settings.c:264
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable6"
+msgstr ""
+
+#: osd/src/core/core_settings.c:288
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable7"
+msgstr ""
+
+#: osd/src/core/core_settings.c:288
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable8"
+msgstr ""
+
+#: osd/src/core/core_settings.c:290
+#, no-c-format
+msgid "settings.endpoint.delete_last_unavailable9"
+msgstr ""
+
+#: osd/src/core/core_settings.c:298
+#, no-c-format
+msgid "settings.endpoint.delete_selected0"
+msgstr ""
+
+#: osd/src/core/core_settings.c:299
+#, no-c-format
+msgid "settings.endpoint.delete_selected1"
+msgstr ""
+
+#: osd/src/core/core_settings.c:301
+#, no-c-format
+msgid "settings.endpoint.delete_selected2"
+msgstr ""
+
+#: osd/src/core/core_settings.c:306
+#, no-c-format
+msgid "settings.endpoint.delete_selected3"
+msgstr ""
+
+#: osd/src/core/core_settings.c:318
+#, no-c-format
+msgid "settings.endpoint.delete_selected4"
+msgstr ""
+
+#: osd/src/core/core_settings.c:318 osd/src/core/core_settings.c:381
+#: osd/src/core/core_settings.c:395
+#, no-c-format
+msgid "settings.endpoint.delete_selected5"
+msgstr ""
+
+#: osd/src/core/core_settings.c:325
+#, no-c-format
+msgid "settings.endpoint.delete_selected6"
+msgstr ""
+
+#: osd/src/core/core_settings.c:330
+#, no-c-format
+msgid "settings.endpoint.delete_selected7"
+msgstr ""
+
+#: osd/src/core/core_settings.c:330
+#, no-c-format
+msgid "settings.endpoint.delete_selected8"
+msgstr ""
+
+#: osd/src/core/core_settings.c:337
+#, no-c-format
+msgid "settings.endpoint.delete_selected9"
+msgstr ""
+
+#: osd/src/core/core_settings.c:340
+#, no-c-format
+msgid "settings.endpoint.select_local0"
+msgstr ""
+
+#: osd/src/core/core_settings.c:354
+#, no-c-format
+msgid "settings.endpoint.select_local1"
+msgstr ""
+
+#: osd/src/core/core_settings.c:360
+#, no-c-format
+msgid "settings.endpoint.select_local2"
+msgstr ""
+
+#: osd/src/core/core_settings.c:381
+#, no-c-format
+msgid "settings.endpoint.select_local3"
+msgstr ""
+
+#: osd/src/core/core_settings.c:395
+#, no-c-format
+msgid "settings.endpoint.select_local4"
+msgstr ""
+
+#: osd/src/core/core_settings.c:402 osd/src/core/core_settings.c:409
+#, no-c-format
+msgid "settings.endpoint.select_local5"
+msgstr ""
+
+#: osd/src/core/core_settings.c:402
+#, no-c-format
+msgid "settings.endpoint.select_local6"
+msgstr ""
+
+#: osd/src/core/core_settings.c:422
+#, no-c-format
+msgid "settings.endpoint.select_local7"
+msgstr ""
+
+#: osd/src/core/core_settings.c:431
+#, no-c-format
+msgid "settings.endpoint.select_local8"
+msgstr ""
+
+#: osd/src/core/core_settings.c:432
+#, no-c-format
+msgid "settings.endpoint.select_local9"
+msgstr ""
+
+#: osd/src/core/core_settings.c:440
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input0"
+msgstr ""
+
+#: osd/src/core/core_settings.c:450
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input1"
+msgstr ""
+
+#: osd/src/core/core_settings.c:451
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input2"
+msgstr ""
+
+#: osd/src/core/core_settings.c:460
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input3"
+msgstr ""
+
+#: osd/src/core/core_settings.c:472
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input4"
+msgstr ""
+
+#: osd/src/core/core_settings.c:482
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input5"
+msgstr ""
+
+#: osd/src/core/core_settings.c:483
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input6"
+msgstr ""
+
+#: osd/src/core/core_settings.c:492
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input7"
+msgstr ""
+
+#: osd/src/core/core_settings.c:493
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input8"
+msgstr ""
+
+#: osd/src/core/core_settings.c:502
+#, no-c-format
+msgid "settings.endpoint.enter_name_and_input9"
+msgstr ""
+
+#: osd/src/core/core_settings.c:506
+#, no-c-format
+msgid "settings.endpoint.save_local0"
+msgstr ""
+
+#: osd/src/core/core_settings.c:516
+#, no-c-format
+msgid "settings.startup.normal"
+msgstr ""
+
+#: osd/src/core/core_settings.c:517
+#, no-c-format
+msgid "settings.startup.standby"
+msgstr ""
+
+#: osd/src/core/core_settings.c:541
+#, no-c-format
+msgid "settings.timeout.4s"
+msgstr ""
+
+#: osd/src/core/core_settings.c:541
+#, no-c-format
+msgid "settings.timeout.6s"
+msgstr ""
+
+#: osd/src/core/core_settings.c:541
+#, no-c-format
+msgid "settings.timeout.8s"
+msgstr ""
+
+#: osd/src/core/core_settings.c:541
+#, no-c-format
+msgid "settings.timeout.always"
+msgstr ""
+
+#: osd/src/core/core_settings.c:563
+#, no-c-format
+msgid "settings.priority.local"
+msgstr ""
+
+#: osd/src/core/core_settings.c:566
+#, no-c-format
+msgid "settings.priority.remote"
+msgstr ""
+
+#: osd/src/core/core_settings.c:570 osd/src/core/core_settings.c:576
+#, no-c-format
+msgid "settings.broadcast.terrestrial"
+msgstr ""
+
+#: osd/src/core/core_settings.c:578
+#, no-c-format
+msgid "settings.broadcast.all"
+msgstr ""
+
+#: osd/src/core/core_settings.c:611
+#, no-c-format
+msgid "settings.audio.volume"
+msgstr ""
+
+#: osd/src/core/core_settings.c:612
+#, no-c-format
+msgid "settings.audio.volume_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:623
+#, no-c-format
+msgid "settings.audio.mute"
+msgstr ""
+
+#: osd/src/core/core_settings.c:624
+#, no-c-format
+msgid "settings.audio.mute_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:631
+#, no-c-format
+msgid "settings.audio.track"
+msgstr ""
+
+#: osd/src/core/core_settings.c:632
+#, no-c-format
+msgid "settings.audio.track_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:639
+#, no-c-format
+msgid "settings.databroadcast.open"
+msgstr ""
+
+#: osd/src/core/core_settings.c:640
+#, no-c-format
+msgid "settings.databroadcast.open_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:650
+#, no-c-format
+msgid "settings.tv.backend"
+msgstr ""
+
+#: osd/src/core/core_settings.c:651
+#, no-c-format
+msgid "settings.tv.backend_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:660
+#, no-c-format
+msgid "settings.tv.priority"
+msgstr ""
+
+#: osd/src/core/core_settings.c:661
+#, no-c-format
+msgid "settings.tv.priority_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:670
+#, no-c-format
+msgid "settings.tv.endpoint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:671
+#, no-c-format
+msgid "settings.tv.endpoint_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:678
+#, no-c-format
+msgid "settings.tv.url"
+msgstr ""
+
+#: osd/src/core/core_settings.c:679
+#, no-c-format
+msgid "settings.tv.add"
+msgstr ""
+
+#: osd/src/core/core_settings.c:679
+#, no-c-format
+msgid "settings.tv.add_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:680
+#, no-c-format
+msgid "settings.tv.delete"
+msgstr ""
+
+#: osd/src/core/core_settings.c:681
+#, no-c-format
+msgid "settings.tv.remote_tuner"
+msgstr ""
+
+#: osd/src/core/core_settings.c:682
+#, no-c-format
+msgid "settings.tv.bs4k_stream"
+msgstr ""
+
+#: osd/src/core/core_settings.c:682
+#, no-c-format
+msgid "settings.tv.stream_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:683
+#, no-c-format
+msgid "settings.tv.gr_limit"
+msgstr ""
+
+#: osd/src/core/core_settings.c:683 osd/src/core/core_settings.c:684
+#: osd/src/core/core_settings.c:685
+#, no-c-format
+msgid "settings.tv.limit_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:684
+#, no-c-format
+msgid "settings.tv.bscs_limit"
+msgstr ""
+
+#: osd/src/core/core_settings.c:685
+#, no-c-format
+msgid "settings.tv.bs4k_limit"
+msgstr ""
+
+#: osd/src/core/core_settings.c:688
+#, no-c-format
+msgid "settings.endpoint.save_local1"
+msgstr ""
+
+#: osd/src/core/core_settings.c:689 osd/src/core/core_settings.c:694
+#, no-c-format
+msgid "settings.local_channel.save"
+msgstr ""
+
+#: osd/src/core/core_settings.c:689
+#, no-c-format
+msgid "settings.local_channel.open_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:690 osd/src/core/core_settings.c:698
+#, no-c-format
+msgid "settings.local_tuner.save"
+msgstr ""
+
+#: osd/src/core/core_settings.c:690
+#, no-c-format
+msgid "settings.local_tuner.open_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:691
+#, no-c-format
+msgid "settings.local_channel.type"
+msgstr ""
+
+#: osd/src/core/core_settings.c:692
+#, no-c-format
+msgid "settings.local_channel.value"
+msgstr ""
+
+#: osd/src/core/core_settings.c:692
+#, no-c-format
+msgid "settings.local_channel.value_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:693
+#, no-c-format
+msgid "settings.local_channel.name"
+msgstr ""
+
+#: osd/src/core/core_settings.c:695
+#, no-c-format
+msgid "settings.local_tuner.name"
+msgstr ""
+
+#: osd/src/core/core_settings.c:696
+#, no-c-format
+msgid "settings.local_tuner.device"
+msgstr ""
+
+#: osd/src/core/core_settings.c:696
+#, no-c-format
+msgid "settings.local_tuner.device_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:697
+#, no-c-format
+msgid "settings.local_tuner.type"
+msgstr ""
+
+#: osd/src/core/core_settings.c:701
+#, no-c-format
+msgid "settings.channels.hidden"
+msgstr ""
+
+#: osd/src/core/core_settings.c:702
+#, no-c-format
+msgid "settings.channels.hidden_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:710
+#, no-c-format
+msgid "settings.channels.unhide"
+msgstr ""
+
+#: osd/src/core/core_settings.c:711
+#, no-c-format
+msgid "settings.channels.unhide_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:718
+#, no-c-format
+msgid "settings.startup.mode"
+msgstr ""
+
+#: osd/src/core/core_settings.c:718
+#, no-c-format
+msgid "settings.startup.mode_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:719
+#, no-c-format
+msgid "settings.startup.autoplay"
+msgstr ""
+
+#: osd/src/core/core_settings.c:719
+#, no-c-format
+msgid "settings.startup.autoplay_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:720
+#, no-c-format
+msgid "settings.startup.standby_toggle"
+msgstr ""
+
+#: osd/src/core/core_settings.c:720
+#, no-c-format
+msgid "settings.startup.standby_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:721
+#, no-c-format
+msgid "settings.factory_reset"
+msgstr ""
+
+#: osd/src/core/core_settings.c:723
+#, no-c-format
+msgid "settings.factory_reset_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:723
+#, no-c-format
+msgid "settings.factory_reset_unavailable"
+msgstr ""
+
+#: osd/src/core/core_settings.c:728
+#, no-c-format
+msgid "settings.theme.hud"
+msgstr ""
+
+#: osd/src/core/core_settings.c:729
+#, no-c-format
+msgid "settings.theme.hud_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:738
+#, no-c-format
+msgid "settings.theme.appearance"
+msgstr ""
+
+#: osd/src/core/core_settings.c:739
+#, no-c-format
+msgid "settings.theme.appearance_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:748
+#, no-c-format
+msgid "settings.banner.timeout"
+msgstr ""
+
+#: osd/src/core/core_settings.c:749
+#, no-c-format
+msgid "settings.banner.timeout_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:758
+#, no-c-format
+msgid "settings.system.profile"
+msgstr ""
+
+#: osd/src/core/core_settings.c:759
+#, no-c-format
+msgid "settings.system.profile_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:767
+#, no-c-format
+msgid "settings.system.renderer"
+msgstr ""
+
+#: osd/src/core/core_settings.c:768
+#, no-c-format
+msgid "settings.system.renderer_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:776
+#, no-c-format
+msgid "settings.system.telemetry"
+msgstr ""
+
+#: osd/src/core/core_settings.c:777
+#, no-c-format
+msgid "settings.system.telemetry_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:785
+#, no-c-format
+msgid "settings.system.remote"
+msgstr ""
+
+#: osd/src/core/core_settings.c:786
+#, no-c-format
+msgid "settings.system.remote_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:794
+#, no-c-format
+msgid "settings.about.project_url"
+msgstr ""
+
+#: osd/src/core/core_settings.c:795
+#, no-c-format
+msgid "settings.about.project_url_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:802
+#, no-c-format
+msgid "settings.about.device"
+msgstr ""
+
+#: osd/src/core/core_settings.c:803
+#, no-c-format
+msgid "settings.about.device_hint"
+msgstr ""
+
+#: osd/src/core/core_settings.c:868
+#, no-c-format
+msgid "settings.endpoint.save_local2"
+msgstr ""
+
+#: osd/src/core/core_settings.c:870
+#, no-c-format
+msgid "settings.endpoint.save_local3"
+msgstr ""
+
+#: osd/src/core/core_settings.c:878
+#, no-c-format
+msgid "settings.endpoint.save_local4"
+msgstr ""
+
+#: osd/src/core/core_settings.c:880
+#, no-c-format
+msgid "settings.endpoint.save_local5"
+msgstr ""
+
+#: osd/src/core/ui.c:867
+#, no-c-format
+msgid "ui.hdmi.confirm_title"
+msgstr ""
+
+#: osd/src/core/ui.c:868
+#, no-c-format
+msgid "ui.hdmi.confirm_body"
+msgstr ""
+
+#: osd/src/core/ui.c:869
+#, no-c-format
+msgid "ui.hdmi.confirm_actions"
+msgstr ""
+
+#: osd/src/core/ui.c:923
+#, no-c-format
+msgid "ui.tuner.local"
+msgstr ""
+
+#: osd/src/core/ui.c:1049
+#, no-c-format
+msgid "ui.scan.failed"
+msgstr ""
+
+#: osd/src/core/ui.c:1389
+#, no-c-format
+msgid "ui.developer.unlock_remaining"
+msgstr ""
+
+#: osd/src/core/ui.c:1425
+#, no-c-format
+msgid "ui.qr.augma_project"
+msgstr ""
+
+#: osd/src/core/ui.c:1444
+#, no-c-format
+msgid "ui.qr.acas_smartcard"
+msgstr ""
+
+#: osd/src/core/ui.c:1458
+#, no-c-format
+msgid "ui.tty.confirm_title"
+msgstr ""
+
+#: osd/src/core/ui.c:1459
+#, no-c-format
+msgid "ui.tty.confirm_body"
+msgstr ""
+
+#: osd/src/core/ui.c:1460
+#, no-c-format
+msgid "ui.tty.confirm_actions"
+msgstr ""
+
+#: osd/src/core/ui.c:1512
+#, no-c-format
+msgid "ui.adb.confirm_title"
+msgstr ""
+
+#: osd/src/core/ui.c:1513
+#, no-c-format
+msgid "ui.adb.confirm_body"
+msgstr ""
+
+#: osd/src/core/ui.c:1514
+#, no-c-format
+msgid "ui.adb.confirm_actions"
+msgstr ""
+
+#: osd/src/core/ui.c:1572
+#, no-c-format
+msgid "ui.telemetry.crown_enabled"
+msgstr ""
+
+#: osd/src/core/ui.c:1576
+#, no-c-format
+msgid "ui.telemetry.standard_mode"
+msgstr ""
+
+#: osd/src/core/ui.c:1610
+#, no-c-format
+msgid "ui.recording.protected"
+msgstr ""
+
+#: osd/src/core/ui.c:1611
+#, no-c-format
+msgid "ui.recording.protected_body"
+msgstr ""
+
+#: osd/src/core/ui.c:1612
+#, no-c-format
+msgid "ui.recording.protected_actions"
+msgstr ""
+
+#: osd/src/core/ui.c:1783
+#, no-c-format
+msgid "ui.tuner.disable"
+msgstr ""
+
+#: osd/src/core/ui.c:1783
+#, no-c-format
+msgid "ui.tuner.enable"
+msgstr ""
+
+#: osd/src/core/ui.c:1785
+#, no-c-format
+msgid "ui.badge.disable"
+msgstr ""
+
+#: osd/src/core/ui.c:1785
+#, no-c-format
+msgid "ui.badge.enable"
+msgstr ""
+
+#: osd/src/core/ui.c:1789
+#, no-c-format
+msgid "ui.tuner.builtin_pinned"
+msgstr ""
+
+#: osd/src/core/ui.c:1791
+#, no-c-format
+msgid "ui.badge.locked"
+msgstr ""
+
+#: osd/src/core/ui.c:1797
+#, no-c-format
+msgid "ui.tuner.udev_unpin"
+msgstr ""
+
+#: osd/src/core/ui.c:1797
+#, no-c-format
+msgid "ui.tuner.udev_pin"
+msgstr ""
+
+#: osd/src/core/ui.c:1800
+#, no-c-format
+msgid "ui.badge.unpin"
+msgstr ""
+
+#: osd/src/core/ui.c:1800
+#, no-c-format
+msgid "ui.badge.pin"
+msgstr ""
+
+#: osd/src/core/ui.c:1806 osd/src/core/ui.c:1821 osd/src/core/ui.c:1845
+#: osd/src/core/ui.c:1914
+#, no-c-format
+msgid "ui.action.close"
+msgstr ""
+
+#: osd/src/core/ui.c:1808 osd/src/core/ui.c:1823 osd/src/core/ui.c:1847
+#: osd/src/core/ui.c:1876 osd/src/core/ui.c:1896 osd/src/core/ui.c:1908
+#: osd/src/core/ui.c:1916
+#, no-c-format
+msgid "ui.badge.close"
+msgstr ""
+
+#: osd/src/core/ui.c:1817 osd/src/core/ui.c:1840
+#, no-c-format
+msgid "ui.scan.rescan_band"
+msgstr ""
+
+#: osd/src/core/ui.c:1819 osd/src/core/ui.c:1842
+#, no-c-format
+msgid "ui.badge.rescan"
+msgstr ""
+
+#: osd/src/core/ui.c:1830
+#, no-c-format
+msgid "ui.channel.actions"
+msgstr ""
+
+#: osd/src/core/ui.c:1833
+#, no-c-format
+msgid "ui.channel.show_in_guide"
+msgstr ""
+
+#: osd/src/core/ui.c:1833
+#, no-c-format
+msgid "ui.channel.hide"
+msgstr ""
+
+#: osd/src/core/ui.c:1836
+#, no-c-format
+msgid "ui.badge.show"
+msgstr ""
+
+#: osd/src/core/ui.c:1836
+#, no-c-format
+msgid "ui.badge.hide"
+msgstr ""
+
+#: osd/src/core/ui.c:1862 osd/src/core/ui.c:3241
+#, no-c-format
+msgid "ui.status.enabled_on"
+msgstr ""
+
+#: osd/src/core/ui.c:1864 osd/src/core/ui.c:2797 osd/src/core/ui.c:2957
+#, no-c-format
+msgid "ui.status.on"
+msgstr ""
+
+#: osd/src/core/ui.c:1868 osd/src/core/ui.c:3241
+#, no-c-format
+msgid "ui.status.disabled_off"
+msgstr ""
+
+#: osd/src/core/ui.c:1870 osd/src/core/ui.c:2790 osd/src/core/ui.c:2797
+#: osd/src/core/ui.c:2957
+#, no-c-format
+msgid "ui.status.off"
+msgstr ""
+
+#: osd/src/core/ui.c:1874 osd/src/core/ui.c:1894 osd/src/core/ui.c:1906
+#, no-c-format
+msgid "ui.action.cancel"
+msgstr ""
+
+#: osd/src/core/ui.c:1890
+#, no-c-format
+msgid "ui.badge.active"
+msgstr ""
+
+#: osd/src/core/ui.c:1890
+#, no-c-format
+msgid "ui.badge.select"
+msgstr ""
+
+#: osd/src/core/ui.c:1902
+#, no-c-format
+msgid "ui.action.execute"
+msgstr ""
+
+#: osd/src/core/ui.c:1904
+#, no-c-format
+msgid "ui.badge.run"
+msgstr ""
+
+#: osd/src/core/ui.c:1937
+#, no-c-format
+msgid "ui.scan.no_enabled_tuner"
+msgstr ""
+
+#: osd/src/core/ui.c:2787
+#, no-c-format
+msgid "ui.sleep.timer"
+msgstr ""
+
+#: osd/src/core/ui.c:2789
+#, no-c-format
+msgid "ui.sleep.minutes"
+msgstr ""
+
+#: osd/src/core/ui.c:2801
+#, no-c-format
+msgid "ui.action.switch"
+msgstr ""
+
+#: osd/src/core/ui.c:2965
+#, no-c-format
+msgid "ui.action.confirm_execute"
+msgstr ""
+
+#: osd/src/core/ui.c:2970
+#, no-c-format
+msgid "ui.action.execute_english"
+msgstr ""
+
+#: osd/src/core/ui.c:2995
+#, no-c-format
+msgid "ui.remote.ok"
+msgstr ""
+
+#: osd/src/core/ui.c:2996
+#, no-c-format
+msgid "ui.remote.back"
+msgstr ""
+
+#: osd/src/core/ui.c:3001
+#, no-c-format
+msgid "ui.settings.category_navigation"
+msgstr ""
+
+#: osd/src/core/ui.c:3004
+#, no-c-format
+msgid "ui.settings.apply_navigation"
+msgstr ""
+
+#: osd/src/core/ui.c:3007
+#, no-c-format
+msgid "ui.settings.item_navigation"
+msgstr ""
+
+#: osd/src/core/ui.c:3010
+#, no-c-format
+msgid "ui.settings.item_category_navigation"
+msgstr ""
+
+#: osd/src/core/ui.c:3035
+#, no-c-format
+msgid "ui.channel.unregistered"
+msgstr ""
+
+#: osd/src/core/ui.c:3114
+#, no-c-format
+msgid "ui.scan.no_tuner"
+msgstr ""
+
+#: osd/src/core/ui.c:3124
+#, no-c-format
+msgid "ui.scan.no_tuner_summary"
+msgstr ""
+
+#: osd/src/core/ui.c:3128
+#, no-c-format
+msgid "ui.scan.all_bands"
+msgstr ""
+
+#: osd/src/core/ui.c:3211
+#, no-c-format
+msgid "ui.channel.hidden"
+msgstr ""
+
+#: osd/src/core/ui.c:3255
+#, no-c-format
+msgid "ui.action.run"
+msgstr ""
+
+#: osd/src/core/ui.c:3274
+#, no-c-format
+msgid "ui.scan.tuner_count"
+msgstr ""
+
+#: osd/src/core/ui.c:3295
+#, no-c-format
+msgid "ui.hdmi.auto_config"
+msgstr ""
+
+#: osd/src/core/model.c:65
+#, no-c-format
+msgid "model.data_broadcast"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:117
+#, no-c-format
+msgid "settings.category.display_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:118
+#, no-c-format
+msgid "settings.category.display_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:118
+#, no-c-format
+msgid "settings.category.display_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:121
+#, no-c-format
+msgid "settings.category.audio_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:122
+#, no-c-format
+msgid "settings.category.audio_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:122
+#, no-c-format
+msgid "settings.category.audio_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:125
+#, no-c-format
+msgid "settings.category.network_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:126
+#, no-c-format
+msgid "settings.category.network_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:126
+#, no-c-format
+msgid "settings.category.network_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:129
+#, no-c-format
+msgid "settings.category.tuner_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:130
+#, no-c-format
+msgid "settings.category.tuner_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:130
+#, no-c-format
+msgid "settings.category.tuner_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:133
+#, no-c-format
+msgid "settings.category.sources_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:134
+#, no-c-format
+msgid "settings.category.sources_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:134
+#, no-c-format
+msgid "settings.category.sources_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:137
+#, no-c-format
+msgid "settings.category.smartcard_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:138
+#, no-c-format
+msgid "settings.category.smartcard_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:138
+#, no-c-format
+msgid "settings.category.smartcard_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:141
+#, no-c-format
+msgid "settings.category.system_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:142
+#, no-c-format
+msgid "settings.category.system_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:142
+#, no-c-format
+msgid "settings.category.system_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:145
+#, no-c-format
+msgid "settings.category.plugin_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:146
+#, no-c-format
+msgid "settings.category.plugin_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:146
+#, no-c-format
+msgid "settings.category.plugin_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:149
+#, no-c-format
+msgid "settings.category.about_title"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:150
+#, no-c-format
+msgid "settings.category.about_subtitle_en"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:150
+#, no-c-format
+msgid "settings.category.about_subtitle"
+msgstr ""
+
+#: osd/src/core/settings_registry.c:153
+#, no-c-format
+msgid "settings.category.other_title"
+msgstr ""
+
+#: osd/src/themes/normal/normal_banner.c:69
+#, no-c-format
+msgid "normal.no_channel_selected"
+msgstr ""
+
+#: osd/src/themes/normal/normal_banner.c:115
+#, no-c-format
+msgid "normal.epg.loading"
+msgstr ""
+
+#: osd/src/themes/normal/normal_banner.c:115
+#: osd/src/themes/normal/normal_drawer.c:83
+#: osd/src/themes/normal/normal_drawer.c:136
+#, no-c-format
+msgid "normal.no_program_info"
+msgstr ""
+
+#: osd/src/themes/normal/normal_banner.c:134
+#: osd/src/themes/normal/normal_drawer.c:150
+#, no-c-format
+msgid "normal.next_program"
+msgstr ""
+
+#: osd/src/themes/normal/normal_banner.c:136
+#, no-c-format
+msgid "normal.banner.next_no_program"
+msgstr ""
+
+#: osd/src/themes/normal/normal_drawer.c:16
+#, no-c-format
+msgid "normal.channel"
+msgstr ""
+
+#: osd/src/themes/normal/normal_drawer.c:43
+#, no-c-format
+msgid "normal.loading"
+msgstr ""
+
+#: osd/src/themes/normal/normal_drawer.c:43
+#, no-c-format
+msgid "normal.no_channels"
+msgstr ""
+
+#: osd/src/themes/normal/normal_drawer.c:83
+#, no-c-format
+msgid "normal.unsupported"
+msgstr ""
+
+#: osd/src/themes/normal/normal_drawer.c:102
+#, no-c-format
+msgid "normal.nav.select_switch"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:17
+#, no-c-format
+msgid "normal.startup_error"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:17
+#, no-c-format
+msgid "normal.starting"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:29
+#, no-c-format
+msgid "normal.volume.muted"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:29
+#, no-c-format
+msgid "normal.volume.label"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:106
+#, no-c-format
+msgid "normal.update_error"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:106
+#, no-c-format
+msgid "normal.system_update"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:129
+#, no-c-format
+msgid "normal.about.title"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:133
+#, no-c-format
+msgid "normal.about.version"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:134
+#, no-c-format
+msgid "normal.about.profile"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:135
+#, no-c-format
+msgid "normal.about.renderer"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:136
+#: osd/src/themes/normal/normal_scan_wizard.c:16
+#, no-c-format
+msgid "normal.about.tuner"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:137
+#, no-c-format
+msgid "normal.about.player"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:139
+#, no-c-format
+msgid "normal.about.network"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:140
+#, no-c-format
+msgid "normal.about.remote"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:158
+#, no-c-format
+msgid "normal.nav.back_close"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:168
+#, no-c-format
+msgid "normal.tuner_conflict"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:172
+#, no-c-format
+msgid "normal.tuner_conflict.detail"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:178
+#, no-c-format
+msgid "normal.cancel"
+msgstr ""
+
+#: osd/src/themes/normal/normal_overlays.c:178
+#, no-c-format
+msgid "normal.force_switch"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:14
+#, no-c-format
+msgid "normal.setup_scan"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:16
+#: osd/src/themes/normal/normal_scan_wizard.c:169
+#, no-c-format
+msgid "normal.scan"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:16
+#, no-c-format
+msgid "normal.welcome"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:59
+#, no-c-format
+msgid "normal.enabled"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:59
+#, no-c-format
+msgid "normal.disabled"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:59
+#, no-c-format
+msgid "normal.offline"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:73
+#, no-c-format
+msgid "normal.scan.progress"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:75
+#, no-c-format
+msgid "normal.preparing"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:79
+#, no-c-format
+msgid "normal.scan.syncing"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:80
+#, no-c-format
+msgid "normal.waiting"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:83
+#, no-c-format
+msgid "normal.error.detail"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:85
+#, no-c-format
+msgid "normal.scan.failed"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:87
+#, no-c-format
+msgid "normal.scan.complete"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:90
+#, no-c-format
+msgid "normal.scan.channel_count"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:99
+#, no-c-format
+msgid "normal.scan.sync_badge"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:162
+#, no-c-format
+msgid "normal.next.scan"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:163
+#: osd/src/themes/normal/normal_scan_wizard.c:180
+#, no-c-format
+msgid "normal.close"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:165
+#, no-c-format
+msgid "normal.abort"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:166
+#, no-c-format
+msgid "normal.mirakc.syncing"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:167
+#, no-c-format
+msgid "normal.retry"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:168
+#, no-c-format
+msgid "normal.rerun"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:173
+#, no-c-format
+msgid "normal.none"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:175
+#, no-c-format
+msgid "normal.back"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:176
+#, no-c-format
+msgid "normal.next.hdmi"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:178
+#, no-c-format
+msgid "normal.back.scan"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:179
+#, no-c-format
+msgid "normal.next.done"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:182
+#, no-c-format
+msgid "normal.back.hdmi"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:183
+#, no-c-format
+msgid "normal.tuner.manage"
+msgstr ""
+
+#: osd/src/themes/normal/normal_scan_wizard.c:184
+#, no-c-format
+msgid "normal.start_viewing"
+msgstr ""
+
+#: osd/src/themes/normal/normal_settings.c:64
+#, no-c-format
+msgid "normal.quick_tools"
+msgstr ""
+
+#: osd/src/themes/normal/normal_settings.c:87
+#: osd/src/themes/normal/normal_settings.c:193
+#, no-c-format
+msgid "normal.settings.nav"
+msgstr ""
+
+#: osd/src/themes/normal/normal_settings.c:100
+#: osd/src/themes/normal/normal_settings.c:135
+#, no-c-format
+msgid "normal.settings"
+msgstr ""
+
+#: osd/src/themes/normal/normal_settings.c:238
+#, no-c-format
+msgid "normal.input.confirm_close"
+msgstr ""
+
+#: osd/src/themes/normal/normal_settings.c:283
+#, no-c-format
+msgid "normal.input.close"
+msgstr ""
+
+#: osd/src/themes/normal/normal_theme.c:201
+#, no-c-format
+msgid "normal.video.stalled"
+msgstr ""
+
+#: osd/src/themes/sao/sao_settings.c:95
+#, no-c-format
+msgid "sao.settings.execute"
+msgstr ""
+
+#: osd/src/themes/sao/sao_settings.c:271
+#, no-c-format
+msgid "sao.settings.logout_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_settings.c:274
+#, no-c-format
+msgid "sao.settings.logout"
+msgstr ""
+
+#: osd/src/themes/sao/sao_settings.c:509
+#, no-c-format
+msgid "sao.settings.qr_hint"
+msgstr ""
+
+#: osd/src/themes/sao/sao_settings.c:550
+#, no-c-format
+msgid "sao.settings.qr_close"
+msgstr ""
+
+#: osd/src/themes/sao/sao_alert.c:169
+#, no-c-format
+msgid "sao.alert.system_notice"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:95
+#, no-c-format
+msgid "sao.banner.channel_unselected"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:109
+#, no-c-format
+msgid "sao.banner.program_info_missing"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:111
+#, no-c-format
+msgid "sao.banner.program_info_loading"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:113
+#, no-c-format
+msgid "sao.banner.program_info_failed"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:115
+#, no-c-format
+msgid "sao.banner.program_info_missing_alt"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:170
+#, no-c-format
+msgid "sao.banner.next_program_missing"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:172
+#, no-c-format
+msgid "sao.banner.next_program_missing_alt"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:208
+#, no-c-format
+msgid "sao.banner.epg"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:209
+#, no-c-format
+msgid "sao.banner.home"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:210
+#, no-c-format
+msgid "sao.banner.channel_step"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:211
+#, no-c-format
+msgid "sao.banner.data"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:213
+#, no-c-format
+msgid "sao.banner.exit"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:214
+#, no-c-format
+msgid "sao.banner.back"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:217
+#, no-c-format
+msgid "sao.banner.footer_data"
+msgstr ""
+
+#: osd/src/themes/sao/sao_banner.c:221
+#, no-c-format
+msgid "sao.banner.footer_basic"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:208
+#, no-c-format
+msgid "sao.ota.system_update"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:211
+#, no-c-format
+msgid "sao.ota.error_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:212
+#, no-c-format
+msgid "sao.ota.up_to_date_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:212
+#, no-c-format
+msgid "sao.ota.done_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:212
+#, no-c-format
+msgid "sao.ota.updating_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:237
+#, no-c-format
+msgid "sao.ota.error"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:238
+#, no-c-format
+msgid "sao.ota.latest"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:238
+#, no-c-format
+msgid "sao.ota.complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:238
+#, no-c-format
+msgid "sao.ota.updating"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:260
+#, no-c-format
+msgid "sao.ota.update_failed"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:261
+#, no-c-format
+msgid "sao.ota.system_latest"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:261
+#, no-c-format
+msgid "sao.ota.checking_updates"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:332
+#, no-c-format
+msgid "sao.ota.network_retry"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:334
+#, no-c-format
+msgid "sao.ota.continue_using"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:335
+#, no-c-format
+msgid "sao.ota.update_complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:336
+#, no-c-format
+msgid "sao.ota.background_warning"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:344
+#, no-c-format
+msgid "sao.ota.back"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:357
+#, no-c-format
+msgid "sao.ota.continue_background"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:379
+#, no-c-format
+msgid "sao.ota.return_settings"
+msgstr ""
+
+#: osd/src/themes/sao/sao_ota.c:385
+#, no-c-format
+msgid "sao.ota.augma_ota_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:38
+#, no-c-format
+msgid "sao.drawer.program_info_missing"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:60
+#, no-c-format
+msgid "sao.drawer.detail_missing"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:79
+#, no-c-format
+msgid "sao.drawer.channel_epg"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:121
+#, no-c-format
+msgid "sao.drawer.channel_list_loading"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:122
+#, no-c-format
+msgid "sao.drawer.channel_list_failed"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:123
+#, no-c-format
+msgid "sao.drawer.no_channels_on_band"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:192
+#, no-c-format
+msgid "sao.drawer.unsupported_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:193
+#, no-c-format
+msgid "sao.drawer.unsupported_label"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:202
+#, no-c-format
+msgid "sao.drawer.program_info_missing_alt"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:307
+#, no-c-format
+msgid "sao.drawer.ok"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:308
+#, no-c-format
+msgid "sao.drawer.back"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:309
+#, no-c-format
+msgid "sao.drawer.exit"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:310
+#, no-c-format
+msgid "sao.drawer.channel_step"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:311
+#, no-c-format
+msgid "sao.drawer.color_keys"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:314
+#, no-c-format
+msgid "sao.drawer.band_with_colors"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:316
+#, no-c-format
+msgid "sao.drawer.band"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:319
+#, no-c-format
+msgid "sao.drawer.close_with_exit"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:321
+#, no-c-format
+msgid "sao.drawer.close"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:324
+#, no-c-format
+msgid "sao.drawer.footer_with_pages"
+msgstr ""
+
+#: osd/src/themes/sao/sao_drawer.c:327
+#, no-c-format
+msgid "sao.drawer.footer_basic"
+msgstr ""
+
+#: osd/src/themes/sao/sao_volume.c:90
+#, no-c-format
+msgid "sao.volume.muted"
+msgstr ""
+
+#: osd/src/themes/sao/sao_volume.c:90
+#, no-c-format
+msgid "sao.volume.volume"
+msgstr ""
+
+#: osd/src/themes/sao/sao_volume.c:91
+#, no-c-format
+msgid "sao.volume.muted_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_volume.c:91
+#, no-c-format
+msgid "sao.volume.volume_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_volume.c:105
+#, no-c-format
+msgid "sao.volume.mute"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:39
+#, no-c-format
+msgid "sao.scan_wizard.header_tuner"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:40
+#, no-c-format
+msgid "sao.scan_wizard.header_scan"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:41
+#, no-c-format
+msgid "sao.scan_wizard.header_hdmi"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:42
+#, no-c-format
+msgid "sao.scan_wizard.header_complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:55
+#: osd/src/themes/sao/sao_scan_wizard.c:414
+#, no-c-format
+msgid "sao.scan.sync_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:57
+#, no-c-format
+msgid "sao.scan.error_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:63
+#, no-c-format
+msgid "sao.scan.hdmi_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:65
+#, no-c-format
+msgid "sao.scan.ready_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:96
+#, no-c-format
+msgid "sao.scan_wizard.breadcrumb_tuner"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:96
+#, no-c-format
+msgid "sao.scan_wizard.breadcrumb_scan"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:96
+#, no-c-format
+msgid "sao.scan_wizard.breadcrumb_hdmi"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:96
+#, no-c-format
+msgid "sao.scan_wizard.breadcrumb_complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:113
+#, no-c-format
+msgid "sao.scan_wizard.tuner_count"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:122
+#, no-c-format
+msgid "sao.scan_wizard.hdmi_count"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:133
+#, no-c-format
+msgid "sao.scan_wizard.band_unselected"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:136
+#, no-c-format
+msgid "sao.scan_wizard.tuner_summary"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:137
+#, no-c-format
+msgid "sao.scan_wizard.local_tuner"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:139
+#, no-c-format
+msgid "sao.scan_wizard.scan_progress"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:141
+#, no-c-format
+msgid "sao.scan_wizard.scan_preparing"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:145
+#, no-c-format
+msgid "sao.scan_wizard.sync_progress"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:146
+#, no-c-format
+msgid "sao.scan_wizard.sync_waiting"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:150
+#, no-c-format
+msgid "sao.scan_wizard.scan_error"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:152
+#, no-c-format
+msgid "sao.scan_wizard.scan_failed"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:154
+#, no-c-format
+msgid "sao.scan_wizard.scan_complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:160
+#, no-c-format
+msgid "sao.scan_wizard.no_enabled_tuners"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:162
+#, no-c-format
+msgid "sao.scan_wizard.scan_target"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:167
+#, no-c-format
+msgid "sao.scan_wizard.scan_hint"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:170
+#, no-c-format
+msgid "sao.scan_wizard.setup_complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:216
+#, no-c-format
+msgid "sao.scan_wizard.no_tuners_found"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:226
+#, no-c-format
+msgid "sao.scan_wizard.tuner_offline"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:226
+#, no-c-format
+msgid "sao.scan_wizard.tuner_enabled"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:226
+#, no-c-format
+msgid "sao.scan_wizard.tuner_disabled"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:236
+#, no-c-format
+msgid "sao.scan_wizard.tuner_builtin"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:236
+#, no-c-format
+msgid "sao.scan_wizard.tuner_pinned"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:269
+#, no-c-format
+msgid "sao.scan_wizard.searching_channels"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:270
+#, no-c-format
+msgid "sao.scan_wizard.syncing_services"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:272
+#, no-c-format
+msgid "sao.scan_wizard.no_enabled_tuners_step"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:273
+#, no-c-format
+msgid "sao.scan_wizard.no_channels"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:330
+#, no-c-format
+msgid "sao.scan_wizard.no_hdmi_items"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:366
+#, no-c-format
+msgid "sao.scan_wizard.welcome_complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:369
+#, no-c-format
+msgid "sao.scan_wizard.summary_tuners"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:369
+#, no-c-format
+msgid "sao.scan_wizard.summary_channels"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:369
+#, no-c-format
+msgid "sao.scan_wizard.summary_hdmi"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:372
+#, no-c-format
+msgid "sao.scan_wizard.button_next_scan"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:373
+#, no-c-format
+msgid "sao.scan_wizard.button_close"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:374
+#, no-c-format
+msgid "sao.scan_wizard.button_cancel_scan"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:400
+#, no-c-format
+msgid "sao.scan_wizard.button_syncing"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:401
+#, no-c-format
+msgid "sao.scan.next_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:404
+#, no-c-format
+msgid "sao.scan_wizard.button_retry"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:405
+#, no-c-format
+msgid "sao.scan.back_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:409
+#, no-c-format
+msgid "sao.scan_wizard.button_rescan"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:410
+#, no-c-format
+msgid "sao.scan.stop_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:413
+#, no-c-format
+msgid "sao.scan_wizard.button_scan"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:417
+#, no-c-format
+msgid "sao.scan_wizard.button_next_hdmi"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:418
+#, no-c-format
+msgid "sao.scan.retry_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:421
+#, no-c-format
+msgid "sao.scan_wizard.button_back_scan"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:422
+#, no-c-format
+msgid "sao.scan.rescan_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:425
+#, no-c-format
+msgid "sao.scan_wizard.button_next_complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:426
+#, no-c-format
+msgid "sao.scan.start_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:432
+#, no-c-format
+msgid "sao.scan_wizard.button_back_hdmi"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:438
+#, no-c-format
+msgid "sao.scan_wizard.button_manage_tuners"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:442
+#, no-c-format
+msgid "sao.scan_wizard.button_start_tv"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:446
+#, no-c-format
+msgid "sao.scan_wizard.hint_action"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:450
+#, no-c-format
+msgid "sao.scan_wizard.hint_complete"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:454
+#, no-c-format
+msgid "sao.scan_wizard.hint_navigation"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:458
+#, no-c-format
+msgid "sao.scan_wizard.hint_tuners"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:462
+#, no-c-format
+msgid "sao.scan_wizard.hint_channels"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:466
+#, no-c-format
+msgid "sao.scan_wizard.hint_items"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:493
+#, no-c-format
+msgid "sao.scan_wizard.action_select"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:496
+#, no-c-format
+msgid "sao.scan_wizard.modal_hint"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:497
+#, no-c-format
+msgid "sao.scan_wizard.scan_complete_hint"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:499
+#, no-c-format
+msgid "sao.scan_wizard.scan_channel_count"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:501
+#, no-c-format
+msgid "sao.scan_wizard.scan_sync_status"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:503
+#, no-c-format
+msgid "sao.scan_wizard.scan_error_detail"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:529
+#, no-c-format
+msgid "sao.scan_wizard.scan_button_state"
+msgstr ""
+
+#: osd/src/themes/sao/sao_scan_wizard.c:571
+#, no-c-format
+msgid "sao.scan_wizard.scan_footer_hint"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:21
+#, no-c-format
+msgid "sao.conflict.external_recording_locked"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:22
+#, no-c-format
+msgid "sao.conflict.tuner_contention"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:62
+#, no-c-format
+msgid "sao.conflict.in_use_summary"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:63
+#, no-c-format
+msgid "sao.conflict.external_client"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:71
+#, no-c-format
+msgid "sao.conflict.current_channel"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:73
+#, no-c-format
+msgid "sao.conflict.current_route"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:77
+#, no-c-format
+msgid "sao.conflict.current_channel_short"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:92
+#, no-c-format
+msgid "sao.conflict.force_takeover"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:95
+#, no-c-format
+msgid "sao.conflict.recording_protected"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:99
+#, no-c-format
+msgid "sao.conflict.force_acquire"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:106
+#, no-c-format
+msgid "sao.conflict.shared_channel"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:107
+#, no-c-format
+msgid "sao.conflict.shared_viewing"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:112
+#, no-c-format
+msgid "sao.conflict.cancel_return"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:161
+#, no-c-format
+msgid "sao.conflict.ok"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:162
+#, no-c-format
+msgid "sao.conflict.back"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:163
+#, no-c-format
+msgid "sao.conflict.exit"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:166
+#, no-c-format
+msgid "sao.conflict.footer_with_exit"
+msgstr ""
+
+#: osd/src/themes/sao/sao_conflict.c:168
+#, no-c-format
+msgid "sao.conflict.footer_basic"
+msgstr ""
+
+#: osd/src/themes/sao/sao_zap.c:14
+#, no-c-format
+msgid "sao.zap.three_digit_input"
+msgstr ""
+
+#: osd/src/themes/sao/sao_zap.c:14
+#, no-c-format
+msgid "sao.zap.direct_tune"
+msgstr ""
+
+#: osd/src/themes/sao/sao_zap.c:65
+#, no-c-format
+msgid "sao.zap.matched"
+msgstr ""
+
+#: osd/src/themes/sao/sao_zap.c:65
+#, no-c-format
+msgid "sao.zap.candidate"
+msgstr ""
+
+#: osd/src/themes/sao/sao_theme.c:125
+#, no-c-format
+msgid "sao.theme.tools"
+msgstr ""
+
+#: osd/src/themes/sao/sao_theme.c:149
+#, no-c-format
+msgid "sao.theme.navigation_hint"
+msgstr ""
+
+#: osd/src/themes/sao/sao_theme.c:530
+#, no-c-format
+msgid "sao.theme.video_stalled"
+msgstr ""
+
+#: osd/src/themes/sao/sao_about.c:32
+#, no-c-format
+msgid "sao.about.internal_beater_badge"
+msgstr ""
+
+#: osd/src/themes/sao/sao_about.c:118
+#, no-c-format
+msgid "sao.about.back"
+msgstr ""
+
+#: osd/src/themes/sao/sao_about.c:120
+#, no-c-format
+msgid "sao.about.exit"
+msgstr ""
+
+#: osd/src/themes/sao/sao_about.c:125
+#, no-c-format
+msgid "sao.about.settings_clear"
+msgstr ""
+
+#: osd/src/themes/sao/sao_about.c:128
+#, no-c-format
+msgid "sao.about.settings_return"
+msgstr ""
